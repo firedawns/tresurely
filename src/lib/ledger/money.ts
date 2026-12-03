@@ -1,0 +1,40 @@
+const cad = new Intl.NumberFormat("en-CA", {
+  style: "currency",
+  currency: "CAD",
+});
+
+export function money(cents: number): string {
+  return cad.format(cents / 100);
+}
+
+export function signedMoney(kind: "income" | "expense", cents: number): string {
+  const body = money(cents);
+  return kind === "income" ? `+${body}` : `−${body}`;
+}
+
+export function uid(): string {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+export function todayISO(): string {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+export function prettyDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString("en-CA", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function pushDigit(cents: number, key: string): number {
+  if (key === "back") return Math.floor(cents / 10);
+  const next = cents * 10 + Number(key);
+  if (next > 99_999_999) return cents;
+  return next;
+}
