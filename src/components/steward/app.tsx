@@ -1,11 +1,19 @@
 import { useEffect } from "react";
-import { Home, Inbox, Users } from "lucide-react";
+import { Calendar, Home, Inbox, Landmark, Menu, Receipt, Users } from "lucide-react";
+import { queueFor } from "@/lib/ledger/chain";
+import { previewPathPrefix } from "@/lib/preview-path-prefix";
 import { useLedger, useViewer } from "@/lib/ledger/store";
 import type { View } from "@/lib/ledger/types";
+import { EventsScreen, EventScreen } from "./events";
+import { FundEditScreen } from "./fund-edit";
+import { LoginScreen } from "./login";
+import { InstallScreen, MoreScreen, ReceiptsScreen } from "./more";
 import { Notice } from "./ui";
+import { BalancesScreen, ReportScreen } from "./report";
 import {
   ActivityScreen,
   ApprovalsScreen,
+  ClaimsScreen,
   EntryScreen,
   HomeScreen,
   InviteScreen,
@@ -14,25 +22,38 @@ import {
   ProgramsScreen,
   RequestScreen,
 } from "./screens";
+import { SimpleHome } from "./simple";
 
 function viewKey(view: View): string {
-  if (view.name === "program" || view.name === "request") return `${view.name}-${view.id}`;
+  if (view.name === "program" || view.name === "request" || view.name === "event" || view.name === "fund") {
+    return `${view.name}-${view.id}`;
+  }
   if (view.name === "entry") return `entry-${view.kind}-${view.entryId ?? view.programId ?? "new"}`;
   return view.name;
 }
 
 function Screen() {
   const view = useLedger((s) => s.view);
+  const homeMode = useLedger((s) => s.homeMode);
   const viewer = useViewer();
-  if (view.name === "home") return <HomeScreen />;
-  if (view.name === "programs") return <ProgramsScreen tab={viewer.role === "member"} />;
+  if (view.name === "home") return homeMode === "simple" ? <SimpleHome /> : <HomeScreen />;
+  if (view.name === "programs") return <ProgramsScreen tab={viewer.role === "admin" || viewer.role === "treasurer"} />;
   if (view.name === "program") return <ProgramScreen id={view.id} />;
   if (view.name === "entry") return <EntryScreen kind={view.kind} programId={view.programId} entryId={view.entryId} />;
   if (view.name === "approvals") return <ApprovalsScreen tab />;
   if (view.name === "request") return <RequestScreen id={view.id} />;
+  if (view.name === "claims") return <ClaimsScreen />;
   if (view.name === "activity") return <ActivityScreen />;
   if (view.name === "people") return <PeopleScreen />;
-  return <InviteScreen />;
+  if (view.name === "invite") return <InviteScreen />;
+  if (view.name === "events") return <EventsScreen tab={viewer.role === "fund_approver" || viewer.role === "member"} />;
+  if (view.name === "event") return <EventScreen id={view.id} />;
+  if (view.name === "report") return <ReportScreen />;
+  if (view.name === "balances") return <BalancesScreen />;
+  if (view.name === "fund") return <FundEditScreen id={view.id} />;
+  if (view.name === "install") return <InstallScreen />;
+  if (view.name === "receipts") return <ReceiptsScreen />;
+  return <MoreScreen />;
 }
 
 export function StewardApp() {
@@ -40,31 +61,39 @@ export function StewardApp() {
   const notice = useLedger((s) => s.notice);
   const dismiss = useLedger((s) => s.dismissNotice);
   const root = useLedger((s) => s.root);
+  const signedIn = useLedger((s) => s.signedIn);
   const viewer = useViewer();
-  const pending = useLedger((s) => s.entries.filter((entry) => entry.status === "pending").length);
+  const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs).actionable.length);
 
   useEffect(() => {
     void useLedger.persist.rehydrate();
+    if (!("serviceWorker" in navigator)) return;
+    const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
+    void navigator.serviceWorker.register(`${prefix}/sw.js`).catch(() => undefined);
   }, []);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
+
+  if (!signedIn) return <LoginScreen />;
+
+  const home = { name: "home" as const, label: "Home", icon: Home, badge: 0 };
+  const more = { name: "more" as const, label: "More", icon: Menu, badge: 0 };
   const tabs =
     viewer.role === "admin"
-      ? [
-          { name: "home" as const, label: "Home", icon: Home, badge: 0 },
-          { name: "approvals" as const, label: "Review", icon: Inbox, badge: pending },
-          { name: "people" as const, label: "People", icon: Users, badge: 0 },
-        ]
-      : [
-          { name: "home" as const, label: "Home", icon: Home, badge: 0 },
-          { name: "programs" as const, label: "Bands", icon: Inbox, badge: 0 },
-          { name: "people" as const, label: "People", icon: Users, badge: 0 },
-        ];
+      ? [home, { name: "people" as const, label: "People", icon: Users, badge: 0 }, { name: "programs" as const, label: "Funds", icon: Landmark, badge: 0 }, more]
+      : viewer.role === "treasurer"
+        ? [home, { name: "approvals" as const, label: "Queue", icon: Inbox, badge: queueCount }, { name: "programs" as const, label: "Funds", icon: Landmark, badge: 0 }, more]
+        : viewer.role === "fund_approver"
+          ? [home, { name: "approvals" as const, label: "Review", icon: Inbox, badge: queueCount }, { name: "events" as const, label: "Events", icon: Calendar, badge: 0 }, more]
+          : [home, { name: "claims" as const, label: "Claims", icon: Receipt, badge: 0 }, { name: "events" as const, label: "Events", icon: Calendar, badge: 0 }, more];
 
   return (
     <div className="min-h-dvh bg-bg text-fg">
       <div className="relative mx-auto min-h-dvh w-full max-w-md md:border-x md:border-line">
         {notice ? (
-          <div className="px-4 pt-4">
+          <div className="no-print px-4 pt-4">
             <Notice text={notice} onClose={dismiss} />
           </div>
         ) : null}
@@ -72,7 +101,7 @@ export function StewardApp() {
           <Screen />
         </main>
         <nav
-          className="fixed inset-x-0 bottom-0 z-10 mx-auto flex w-full max-w-md border-t border-line bg-bg px-2 pt-1"
+          className="no-print fixed inset-x-0 bottom-0 z-10 mx-auto flex w-full max-w-md border-t border-line bg-bg px-1 pt-1"
           style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
         >
           {tabs.map((tab) => {

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { money } from "@/lib/ledger/money";
 
 export function Progress({ spent, budget }: { spent: number; budget: number }) {
@@ -27,9 +28,9 @@ export function BudgetLine({ spent, budget }: { spent: number; budget: number })
   );
 }
 
-export function StatusLabel({ status }: { status: string }) {
+export function StatusLabel({ status, compact = false }: { status: string; compact?: boolean }) {
   const tone =
-    status === "posted"
+    status === "posted" || status === "approved"
       ? "text-good"
       : status === "rejected"
         ? "text-bad"
@@ -38,13 +39,27 @@ export function StatusLabel({ status }: { status: string }) {
           : "text-muted";
   const label =
     status === "posted"
-      ? "Disbursed"
-      : status === "pending"
-        ? "Waiting"
-        : status === "changes"
-          ? "Needs a note"
-          : status === "rejected"
-            ? "Declined"
-            : status;
+      ? "Recorded"
+      : status === "approved"
+        ? compact
+          ? "Approved"
+          : "Approved — paid outside the app"
+        : status === "pending"
+          ? "In review"
+          : status === "changes"
+            ? "Sent back"
+            : status === "rejected"
+              ? "Rejected"
+              : status;
   return <span className={`text-sm font-medium ${tone}`}>{label}</span>;
+}
+
+export function ComingLater({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  return (
+    <section className="rounded-3xl border border-dashed border-line px-4 py-4">
+      <p className="text-sm font-medium">{title}</p>
+      <p className="mt-1 text-sm text-muted">{body}</p>
+      {children}
+    </section>
+  );
 }

@@ -1,7 +1,7 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { q as require_react, x as require_jsx_runtime, y as Link } from "../_libs/@tanstack/react-router+[...].mjs";
-import { _ as useLedger, a as Field, f as money, g as todayISO, i as EXPENSE_CATEGORIES, l as ORG, m as pushDigit, n as Button, r as Chip, s as Keypad, u as TextInput } from "./ui-BeURcYrJ.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/public-B7zHqOMe.js
+import { A as pushDigit, F as todayISO, I as useLedger, a as EXPENSE_CATEGORIES, c as Keypad, i as Chip, m as TextInput, o as Field, r as Button, u as ORG, w as money } from "./ui-dtL1gt9P.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/public-BYDIbu8g.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function useBooksReady() {
@@ -70,7 +70,7 @@ function PublicGift({ programId }) {
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 			className: "mt-2 text-sm text-muted",
-			children: "This is the church record. An official receipt still comes from the treasurer."
+			children: "This is the parish record. An official CRA receipt is not issued here. That step is still coming later."
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 			className: "mt-6 w-full",
@@ -93,7 +93,7 @@ function PublicGift({ programId }) {
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 			className: "mt-3 text-sm text-muted",
-			children: "Your name is stored with the gift so it can be receipted as tax-deductible."
+			children: "Your name is stored with the gift and marked tax-deductible in the parish books. This is not an official CRA receipt."
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "mt-6 flex flex-col gap-4",
@@ -168,14 +168,14 @@ function PublicExpense({ programId }) {
 			className: "mt-3 text-lg",
 			children: [
 				money(amount),
-				" will come out of ",
+				" for ",
 				program.name,
-				" only after the treasurer approves it."
+				" will follow the fund’s approvers, then the treasurer."
 			]
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 			className: "mt-2 text-sm text-muted",
-			children: "Nothing is deducted while it is waiting."
+			children: "Steward does not send the money. Payment, if approved, happens outside the app."
 		})
 	] });
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
@@ -189,7 +189,7 @@ function PublicExpense({ programId }) {
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 			className: "mt-3 text-sm text-muted",
-			children: "The treasurer reviews this before it is deducted from the fund."
+			children: "The fund’s approvers review this, then the treasurer. Nothing is paid inside the app."
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "mt-6 flex flex-col gap-4",
