@@ -14,8 +14,10 @@ import {
   seesAllFunds,
   visiblePrograms,
 } from "@/lib/ledger/select";
+import { canAddFund, canManageFund, canSeeEntry, churchesInScope, treasurerCovers, visibleEntries, visiblePeople } from "@/lib/ledger/scope";
 import { BANDS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, ORG, ROLES } from "@/lib/ledger/seed";
 import { canSeeProgram, useLedger, useViewer, type ClaimDraft, type Draft } from "@/lib/ledger/store";
+import { ChurchChips } from "./org";
 import type { Entry, Kind, Program, Role, TimelineAction } from "@/lib/ledger/types";
 import { BudgetLine, ComingLater, Progress, StatusLabel } from "./bits";
 import { readReceipt } from "./receipt";
@@ -26,21 +28,26 @@ export function HomeScreen() {
   const programs = useLedger((s) => s.programs);
   const entries = useLedger((s) => s.entries);
   const people = useLedger((s) => s.people);
+  const units = useLedger((s) => s.units);
   const go = useLedger((s) => s.go);
-  const mine = visiblePrograms(viewer, programs);
-  const gifts = entries.reduce((sum, entry) => (entry.kind === "income" && entry.status === "posted" ? sum + entry.amount : sum), 0);
-  const queue = queueFor(viewer, entries, programs);
-  const mineOpen = entries.filter(
+  const mine = visiblePrograms(viewer, programs, units);
+  const visible = visibleEntries(viewer, entries, programs, units);
+  const home = units.find((unit) => unit.id === viewer.unitId);
+  const gifts = visible.reduce((sum, entry) => (entry.kind === "income" && entry.status === "posted" ? sum + entry.amount : sum), 0);
+  const queue = queueFor(viewer, entries, programs, units);
+  const mineOpen = visible.filter(
     (entry) => entry.personId === viewer.id && entry.kind === "expense" && (entry.status === "pending" || entry.status === "changes"),
   );
-  const recent = entries.filter((entry) => seesAllFunds(viewer) || entry.personId === viewer.id).slice(0, 4);
-  const books = viewer.role === "treasurer" || viewer.role === "admin";
+  const wide = seesAllFunds(viewer) || viewer.role === "fund_coordinator";
+  const recent = visible.filter((entry) => wide || entry.personId === viewer.id).slice(0, 4);
+  const books = seesAllFunds(viewer);
+  const manyChurches = churchesInScope(viewer, units).length > 1;
 
   return (
     <div className="flex flex-col gap-6 px-4 pt-6">
       <header className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-muted">{ORG}</p>
+          <p className="text-sm text-muted">{home?.name ?? ORG}</p>
           <h1 className="font-display text-3xl leading-none tracking-tight">Steward</h1>
         </div>
         <button type="button" onClick={() => go({ name: "more" })} className="rounded-full border border-line bg-surface px-3 py-2 text-sm">
@@ -53,8 +60,27 @@ export function HomeScreen() {
           <p className="text-sm text-muted">Gifts on the books</p>
           <p className="font-display text-5xl leading-none tracking-tight tabular-nums">{money(gifts)}</p>
           <p className="mt-3 text-sm text-muted">
-            {queue.actionable.length} claims are waiting for you. Approved claims are paid outside the app.
+            {queue.actionable.length} claims are waiting for you. You see {home?.name} and the churches under it. Approved claims are
+            paid outside the app.
           </p>
+        </section>
+      ) : null}
+
+      {viewer.role === "church_leader" ? (
+        <section className="rounded-3xl bg-surface p-5">
+          <p className="text-sm text-muted">Your church</p>
+          <p className="mt-1 text-lg font-medium">{home?.name}</p>
+          <p className="mt-2 text-sm text-muted">
+            You open funds for this church only. Each fund you create adds you as an approver, and the treasurer still signs last.
+          </p>
+        </section>
+      ) : null}
+
+      {viewer.role === "fund_coordinator" ? (
+        <section className="rounded-3xl bg-surface p-5">
+          <p className="text-sm text-muted">Funds you coordinate</p>
+          <p className="font-display text-5xl leading-none tracking-tight tabular-nums">{mine.length}</p>
+          <p className="mt-3 text-sm text-muted">You see the funds you are named on. Other churches stay off this screen.</p>
         </section>
       ) : null}
 
@@ -62,9 +88,9 @@ export function HomeScreen() {
         <section className="rounded-3xl bg-surface p-5">
           <p className="text-sm text-muted">Parish setup</p>
           <p className="mt-1 text-lg font-medium">
-            {people.length} people · {programs.length} funds
+            {visiblePeople(viewer, people, units).length} people · {mine.length} funds
           </p>
-          <p className="mt-2 text-sm text-muted">You set roles and the approval chain on each fund. You do not sign claims.</p>
+          <p className="mt-2 text-sm text-muted">You set roles and the approval chain for {home?.name}. You do not sign claims.</p>
         </section>
       ) : null}
 
@@ -79,8 +105,8 @@ export function HomeScreen() {
       {viewer.role === "member" ? (
         <section className="rounded-3xl bg-surface p-5">
           <p className="text-sm text-muted">Your bands</p>
-          <p className="mt-1 text-lg font-medium">{viewer.bands.join(" · ") || "No band yet"}</p>
-          <p className="mt-2 text-sm text-muted">Submit an expense. It follows the fund’s approvers, then the treasurer.</p>
+          <p className="mt-1 text-lg font-medium">{viewer.bands.join(" · ") || home?.name || "Your church"}</p>
+          <p className="mt-2 text-sm text-muted">You only see funds you have been added to. A claim follows that fund’s approvers, then the treasurer.</p>
         </section>
       ) : null}
 
@@ -96,7 +122,21 @@ export function HomeScreen() {
             <Button variant="ghost" onClick={() => go({ name: "report" })}>
               Weekly report
             </Button>
+            <Button variant="ghost" onClick={() => go({ name: "fund", id: "new" })}>
+              Add fund
+            </Button>
+            <Button variant="ghost" onClick={() => go({ name: "church" })}>
+              Add church
+            </Button>
+            <Button variant="ghost" className="col-span-2" onClick={() => go({ name: "tree" })}>
+              Org tree
+            </Button>
           </>
+        ) : null}
+        {viewer.role === "church_leader" ? (
+          <Button className="col-span-2" onClick={() => go({ name: "fund", id: "new" })}>
+            Add fund
+          </Button>
         ) : null}
         {viewer.role === "admin" ? (
           <>
@@ -143,8 +183,8 @@ export function HomeScreen() {
             All
           </button>
         </div>
-        {mine.map((program) => (
-          <ProgramCard key={program.id} programId={program.id} />
+        {mine.slice(0, 4).map((program) => (
+          <ProgramCard key={program.id} programId={program.id} showChurch={manyChurches} />
         ))}
       </section>
 
@@ -170,12 +210,14 @@ export function HomeScreen() {
   );
 }
 
-function ProgramCard({ programId }: { programId: string }) {
+function ProgramCard({ programId, showChurch = false }: { programId: string; showChurch?: boolean }) {
   const program = useLedger((s) => s.programs.find((item) => item.id === programId));
   const entries = useLedger((s) => s.entries);
+  const units = useLedger((s) => s.units);
   const go = useLedger((s) => s.go);
   if (!program) return null;
   const spent = committedOn(entries, program.id);
+  const church = units.find((unit) => unit.id === program.unitId)?.name;
   return (
     <button
       type="button"
@@ -184,7 +226,11 @@ function ProgramCard({ programId }: { programId: string }) {
     >
       <div className="min-w-0">
         <p className="truncate font-medium">{program.name}</p>
-        <p className="text-sm text-muted">{program.band}</p>
+        <p className="text-sm text-muted">
+          {program.band}
+          {showChurch && church ? ` · ${church}` : ""}
+          {program.closed ? " · Closed" : ""}
+        </p>
       </div>
       <Progress spent={spent} budget={program.budget} />
       <BudgetLine spent={spent} budget={program.budget} />
@@ -223,20 +269,28 @@ function EntryRow({ entry }: { entry: Entry }) {
 export function ProgramsScreen({ tab = false }: { tab?: boolean }) {
   const viewer = useViewer();
   const programs = useLedger((s) => s.programs);
+  const units = useLedger((s) => s.units);
   const go = useLedger((s) => s.go);
   const [band, setBand] = useState<string>("All");
-  const list = visiblePrograms(viewer, programs).filter((program) => band === "All" || program.band === band);
+  const [church, setChurch] = useState("all");
+  const home = units.find((unit) => unit.id === viewer.unitId);
+  const manyChurches = churchesInScope(viewer, units).length > 1;
+  const list = visiblePrograms(viewer, programs, units).filter((program) => {
+    if (church !== "all" && program.unitId !== church) return false;
+    return band === "All" || program.band === band;
+  });
 
   return (
     <div>
       {tab ? (
         <header className="px-4 pt-6">
-          <p className="text-sm text-muted">{ORG}</p>
+          <p className="text-sm text-muted">{home?.name ?? ORG}</p>
           <h1 className="text-lg font-medium">Funds</h1>
         </header>
       ) : (
-        <BackHeader title="Funds" hint={seesAllFunds(viewer) ? "Every band" : viewer.bands.join(", ")} />
+        <BackHeader title="Funds" hint={manyChurches ? "Your level and the churches under it" : (home?.name ?? viewer.bands.join(", "))} />
       )}
+      <ChurchChips value={church} onChange={setChurch} />
       <div className="flex gap-2 overflow-x-auto px-4 py-3">
         {["All", ...BANDS].map((item) => (
           <Chip key={item} selected={band === item} onClick={() => setBand(item)}>
@@ -246,15 +300,20 @@ export function ProgramsScreen({ tab = false }: { tab?: boolean }) {
       </div>
       <div className="flex flex-col gap-3 px-4">
         {list.map((program) => (
-          <ProgramCard key={program.id} programId={program.id} />
+          <ProgramCard key={program.id} programId={program.id} showChurch={manyChurches} />
         ))}
         {list.length === 0 ? <p className="py-6 text-sm text-muted">Nothing in this band yet.</p> : null}
       </div>
-      {viewer.role === "admin" ? (
-        <div className="px-4 pt-6 pb-4">
-          <Button variant="ghost" className="w-full" onClick={() => go({ name: "fund", id: "new" })}>
-            New fund
+      {canAddFund(viewer) ? (
+        <div className="flex flex-col gap-3 px-4 pt-6 pb-4">
+          <Button className="w-full" onClick={() => go({ name: "fund", id: "new" })}>
+            Add fund
           </Button>
+          {viewer.role === "treasurer" || viewer.role === "admin" ? (
+            <Button variant="ghost" className="w-full" onClick={() => go({ name: "church" })}>
+              Add church
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -265,16 +324,20 @@ export function ProgramScreen({ id }: { id: string }) {
   const program = useLedger((s) => s.programs.find((item) => item.id === id));
   const entries = useLedger((s) => s.entries);
   const people = useLedger((s) => s.people);
+  const units = useLedger((s) => s.units);
   const go = useLedger((s) => s.go);
+  const updateProgram = useLedger((s) => s.updateProgram);
   const viewer = useViewer();
-  if (!program || !canSeeProgram(viewer, program)) {
+  if (!program || !canSeeProgram(viewer, program, units)) {
     return (
       <div>
         <BackHeader title="Fund" />
-        <p className="px-4 py-8 text-sm text-muted">This fund is not on your bands.</p>
+        <p className="px-4 py-8 text-sm text-muted">This fund is not in your church.</p>
       </div>
     );
   }
+  const church = units.find((unit) => unit.id === program.unitId)?.name;
+  const manages = canManageFund(viewer, program, units);
   const approved = committedOn(entries, program.id);
   const gifts = giftsOn(entries, program.id);
   const deductible = deductibleOn(entries, program.id);
@@ -284,9 +347,10 @@ export function ProgramScreen({ id }: { id: string }) {
 
   return (
     <div>
-      <BackHeader title={program.name} hint={program.band} />
+      <BackHeader title={program.name} hint={[church, program.band, program.closed ? "Closed" : ""].filter(Boolean).join(" · ")} />
       <div className="flex flex-col gap-4 px-4 pt-3 pb-4">
         <section className="rounded-3xl bg-surface p-5">
+          {program.purpose ? <p className="mb-3 text-sm text-muted">{program.purpose}</p> : null}
           <p className="text-sm text-muted">Budget still open</p>
           <p className="font-display text-4xl tracking-tight tabular-nums">{money(program.budget - approved)}</p>
           <div className="mt-4">
@@ -317,13 +381,22 @@ export function ProgramScreen({ id }: { id: string }) {
           </ol>
         </section>
 
-        {viewer.role === "admin" ? (
+        {manages ? (
           <Button variant="ghost" onClick={() => go({ name: "fund", id: program.id })}>
-            Edit approvers
+            Edit fund
           </Button>
         ) : null}
-        {seesAllFunds(viewer) ? <ShareLinks programId={program.id} /> : null}
-        <Button onClick={() => go({ name: "entry", kind: "expense", programId: program.id })}>Submit a claim</Button>
+        {manages ? (
+          <Button variant="ghost" onClick={() => updateProgram(program.id, { closed: !program.closed })}>
+            {program.closed ? "Reopen fund" : "Close fund"}
+          </Button>
+        ) : null}
+        {manages ? <ShareLinks programId={program.id} closed={program.closed} /> : null}
+        {program.closed ? (
+          <p className="text-sm text-muted">This fund is closed. The expense link is off.</p>
+        ) : (
+          <Button onClick={() => go({ name: "entry", kind: "expense", programId: program.id })}>Submit a claim</Button>
+        )}
         {seesAllFunds(viewer) ? (
           <Button variant="ghost" onClick={() => go({ name: "entry", kind: "income", programId: program.id })}>
             Record a gift
@@ -340,7 +413,7 @@ export function ProgramScreen({ id }: { id: string }) {
   );
 }
 
-function ShareLinks({ programId }: { programId: string }) {
+function ShareLinks({ programId, closed }: { programId: string; closed: boolean }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-sm font-medium text-muted">Share this fund</h2>
@@ -351,7 +424,11 @@ function ShareLinks({ programId }: { programId: string }) {
       />
       <ShareRow
         title="Expense link"
-        body="A submission starts at the fund approver, then follows the chain. Steward does not send the money."
+        body={
+          closed
+            ? "This fund is closed. The link no longer accepts a claim."
+            : "This link is for this fund only, and it stays open until the fund is closed. Steward does not send the money."
+        }
         href={fundUrl("spend", programId)}
       />
     </section>
@@ -395,13 +472,14 @@ function ShareRow({ title, body, href }: { title: string; body: string; href: st
 export function EntryScreen({ kind, programId, entryId }: { kind: Kind; programId?: string; entryId?: string }) {
   const viewer = useViewer();
   const programs = useLedger((s) => s.programs);
+  const units = useLedger((s) => s.units);
   const existing = useLedger((s) => s.entries.find((entry) => entry.id === entryId));
   const postEntry = useLedger((s) => s.postEntry);
   const submitRequest = useLedger((s) => s.submitRequest);
   const resubmit = useLedger((s) => s.resubmit);
-  const allowed = visiblePrograms(viewer, programs);
-  const books = viewer.role === "admin" || viewer.role === "treasurer";
+  const books = seesAllFunds(viewer);
   const income = kind === "income" && books && !entryId;
+  const allowed = visiblePrograms(viewer, programs, units).filter((program) => income || !program.closed);
   const categories = income ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   const [amount, setAmount] = useState(existing?.amount ?? 0);
@@ -522,8 +600,9 @@ export function EntryScreen({ kind, programId, entryId }: { kind: Kind; programI
 export function ApprovalsScreen({ tab = false }: { tab?: boolean }) {
   const entries = useLedger((s) => s.entries);
   const programs = useLedger((s) => s.programs);
+  const units = useLedger((s) => s.units);
   const viewer = useViewer();
-  const queue = queueFor(viewer, entries, programs);
+  const queue = queueFor(viewer, entries, programs, units);
   const treasurer = viewer.role === "treasurer";
   return (
     <div>
@@ -566,6 +645,7 @@ export function RequestScreen({ id }: { id: string }) {
   const entry = useLedger((s) => s.entries.find((item) => item.id === id));
   const people = useLedger((s) => s.people);
   const programs = useLedger((s) => s.programs);
+  const units = useLedger((s) => s.units);
   const viewer = useViewer();
   const approveStep = useLedger((s) => s.approveStep);
   const sendBack = useLedger((s) => s.sendBack);
@@ -576,11 +656,11 @@ export function RequestScreen({ id }: { id: string }) {
   const [paidDate, setPaidDate] = useState(todayISO());
   const [paidMethod, setPaidMethod] = useState("");
 
-  if (!entry) {
+  if (!entry || !canSeeEntry(viewer, entry, programs, units)) {
     return (
       <div>
         <BackHeader title="Claim" />
-        <p className="px-4 py-8 text-sm text-muted">That entry is gone.</p>
+        <p className="px-4 py-8 text-sm text-muted">That claim is not in your books.</p>
       </div>
     );
   }
@@ -588,8 +668,8 @@ export function RequestScreen({ id }: { id: string }) {
   const program: Program | undefined = programs.find((item) => item.id === entry.programId);
   const steps = program && entry.kind === "expense" ? approvalChain(program) : [];
   const step = steps[entry.stepIndex];
-  const gate = program && entry.kind === "expense" ? canDecide(viewer, entry, program) : { ok: false as const, reason: "" };
-  const onStep = program ? isOnStep(viewer, entry, program) : false;
+  const gate = program && entry.kind === "expense" ? canDecide(viewer, entry, program, units) : { ok: false as const, reason: "" };
+  const onStep = program ? isOnStep(viewer, entry, program, units) : false;
   const mine = entry.personId === viewer.id;
 
   return (
@@ -697,7 +777,7 @@ export function RequestScreen({ id }: { id: string }) {
           </Button>
         ) : null}
 
-        {entry.status === "approved" && viewer.role === "treasurer" && !entry.paidNote && viewer.id !== entry.personId ? (
+        {entry.status === "approved" && program && treasurerCovers(viewer, program, units) && !entry.paidNote && viewer.id !== entry.personId ? (
           <form
             className="flex flex-col gap-3"
             onSubmit={(submit) => {
@@ -750,17 +830,20 @@ function actionLabel(action: TimelineAction): string {
 export function ActivityScreen({ tab = false }: { tab?: boolean }) {
   const viewer = useViewer();
   const entries = useLedger((s) => s.entries);
+  const programs = useLedger((s) => s.programs);
+  const units = useLedger((s) => s.units);
   const [filter, setFilter] = useState<"all" | "approved" | "waiting">("all");
-  const wide = seesAllFunds(viewer);
+  const wide = seesAllFunds(viewer) || viewer.role === "fund_coordinator";
+  const visible = visibleEntries(viewer, entries, programs, units);
 
   const rows = useMemo(() => {
-    return entries.filter((entry) => {
+    return visible.filter((entry) => {
       if (!wide && entry.personId !== viewer.id) return false;
       if (filter === "approved") return entry.status === "approved" || entry.status === "posted";
       if (filter === "waiting") return entry.status === "pending" || entry.status === "changes";
       return true;
     });
-  }, [entries, filter, viewer.id, wide]);
+  }, [visible, filter, viewer.id, wide]);
 
   return (
     <div>
@@ -802,7 +885,9 @@ export function ClaimsScreen() {
 export function PeopleScreen() {
   const viewer = useViewer();
   const people = useLedger((s) => s.people);
+  const units = useLedger((s) => s.units);
   const go = useLedger((s) => s.go);
+  const list = visiblePeople(viewer, people, units);
   if (viewer.role !== "admin") {
     return (
       <div>
@@ -817,7 +902,7 @@ export function PeopleScreen() {
       <h1 className="text-lg font-medium">People and roles</h1>
       <p className="mt-1 mb-4 text-sm text-muted">Roles decide which screens someone sees. Fund approvers are also named on each fund.</p>
       <div className="flex flex-col gap-3">
-        {people.map((person) => (
+        {list.map((person) => (
           <PersonCard key={`${person.id}-${person.role}-${person.bands.join("-")}`} personId={person.id} />
         ))}
         <Button variant="ghost" onClick={() => go({ name: "invite" })}>
@@ -830,6 +915,7 @@ export function PeopleScreen() {
 
 function PersonCard({ personId }: { personId: string }) {
   const person = useLedger((s) => s.people.find((item) => item.id === personId));
+  const units = useLedger((s) => s.units);
   const updatePerson = useLedger((s) => s.updatePerson);
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<Role>(person?.role ?? "member");
@@ -846,7 +932,8 @@ function PersonCard({ personId }: { personId: string }) {
         <span>
           <span className="block font-medium">{person.name}</span>
           <span className="text-sm text-muted">
-            {roleLabel(person.role)} · {person.bands.join(" · ") || "All funds via role"}
+            {roleLabel(person.role)} · {units.find((unit) => unit.id === person.unitId)?.name}
+            {person.bands.length > 0 ? ` · ${person.bands.join(" · ")}` : ""}
           </span>
         </span>
         <span className="text-sm text-muted">{open ? "Close" : "Edit"}</span>

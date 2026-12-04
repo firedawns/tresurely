@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { approvalChain, canDecide, fundConfigValid } from "./chain.ts";
 import { weekBounds, weeklySummary } from "./report.ts";
-import { seedEntries, seedPeople, seedPrograms } from "./seed.ts";
+import { seedEntries, seedPeople, seedPrograms, seedUnits } from "./seed.ts";
 import type { Person } from "./types.ts";
 
 const people = seedPeople();
 const programs = seedPrograms();
 const entries = seedEntries();
+const units = seedUnits();
 
 function person(id: string): Person {
   const found = people.find((item) => item.id === id);
@@ -26,6 +27,13 @@ describe("approval chain", () => {
     );
     assert.equal(approvalChain(building).length, 4);
     assert.equal(approvalChain(building).at(-1)?.kind, "treasurer");
+    const choir = programs.find((item) => item.id === "anne-choir");
+    assert.ok(choir);
+    assert.deepEqual(
+      approvalChain(choir).map((step) => step.label),
+      ["Fund approver", "Fund creator", "Treasurer"],
+    );
+    assert.equal(approvalChain(choir).at(-1)?.kind, "treasurer");
   });
 
   it("refuses a blank approver or a backup who is the same person", () => {
@@ -42,21 +50,27 @@ describe("approval chain", () => {
     const bus = entries.find((item) => item.id === "claim-bus");
     assert.ok(youth && building && own && kettle && bus);
 
-    const daniel = canDecide(person("daniel"), own, youth);
+    const daniel = canDecide(person("daniel"), own, youth, units);
     assert.equal(daniel.ok, false);
     if (!daniel.ok) assert.match(daniel.reason, /own claim/);
 
-    const priya = canDecide(person("priya"), own, youth);
+    const priya = canDecide(person("priya"), own, youth, units);
     assert.equal(priya.ok, true);
 
-    const thomas = canDecide(person("thomas"), kettle, building);
+    const thomas = canDecide(person("thomas"), kettle, building, units);
     assert.equal(thomas.ok, false);
     if (!thomas.ok) assert.match(thomas.reason, /treasurer/);
 
-    const danielOnBus = canDecide(person("daniel"), bus, youth);
+    const danielOnBus = canDecide(person("daniel"), bus, youth, units);
     assert.equal(danielOnBus.ok, true);
-    const jonah = canDecide(person("jonah"), bus, youth);
+    const jonah = canDecide(person("jonah"), bus, youth, units);
     assert.equal(jonah.ok, false);
+
+    const london = canDecide(person("owen"), kettle, building, units);
+    assert.equal(london.ok, false);
+
+    const ontario = canDecide(person("claire"), kettle, building, units);
+    assert.equal(ontario.ok, true);
   });
 });
 

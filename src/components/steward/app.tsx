@@ -7,6 +7,7 @@ import type { View } from "@/lib/ledger/types";
 import { EventsScreen, EventScreen } from "./events";
 import { FundEditScreen } from "./fund-edit";
 import { LoginScreen } from "./login";
+import { AddChurchScreen, OrgTreeScreen } from "./org";
 import { InstallScreen, MoreScreen, ReceiptsScreen } from "./more";
 import { Notice } from "./ui";
 import { BalancesScreen, ReportScreen } from "./report";
@@ -37,7 +38,13 @@ function Screen() {
   const homeMode = useLedger((s) => s.homeMode);
   const viewer = useViewer();
   if (view.name === "home") return homeMode === "simple" ? <SimpleHome /> : <HomeScreen />;
-  if (view.name === "programs") return <ProgramsScreen tab={viewer.role === "admin" || viewer.role === "treasurer"} />;
+  if (view.name === "programs") {
+    return (
+      <ProgramsScreen
+        tab={viewer.role === "admin" || viewer.role === "treasurer" || viewer.role === "church_leader" || viewer.role === "fund_coordinator"}
+      />
+    );
+  }
   if (view.name === "program") return <ProgramScreen id={view.id} />;
   if (view.name === "entry") return <EntryScreen kind={view.kind} programId={view.programId} entryId={view.entryId} />;
   if (view.name === "approvals") return <ApprovalsScreen tab />;
@@ -51,6 +58,8 @@ function Screen() {
   if (view.name === "report") return <ReportScreen />;
   if (view.name === "balances") return <BalancesScreen />;
   if (view.name === "fund") return <FundEditScreen id={view.id} />;
+  if (view.name === "tree") return <OrgTreeScreen />;
+  if (view.name === "church") return <AddChurchScreen />;
   if (view.name === "install") return <InstallScreen />;
   if (view.name === "receipts") return <ReceiptsScreen />;
   return <MoreScreen />;
@@ -63,7 +72,8 @@ export function StewardApp() {
   const root = useLedger((s) => s.root);
   const signedIn = useLedger((s) => s.signedIn);
   const viewer = useViewer();
-  const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs).actionable.length);
+  const units = useLedger((s) => s.units);
+  const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs, units).actionable.length);
 
   useEffect(() => {
     void useLedger.persist.rehydrate();
@@ -85,6 +95,10 @@ export function StewardApp() {
       ? [home, { name: "people" as const, label: "People", icon: Users, badge: 0 }, { name: "programs" as const, label: "Funds", icon: Landmark, badge: 0 }, more]
       : viewer.role === "treasurer"
         ? [home, { name: "approvals" as const, label: "Queue", icon: Inbox, badge: queueCount }, { name: "programs" as const, label: "Funds", icon: Landmark, badge: 0 }, more]
+        : viewer.role === "church_leader"
+          ? [home, { name: "approvals" as const, label: "Review", icon: Inbox, badge: queueCount }, { name: "programs" as const, label: "Funds", icon: Landmark, badge: 0 }, more]
+          : viewer.role === "fund_coordinator"
+            ? [home, { name: "programs" as const, label: "Funds", icon: Landmark, badge: 0 }, more]
         : viewer.role === "fund_approver"
           ? [home, { name: "approvals" as const, label: "Review", icon: Inbox, badge: queueCount }, { name: "events" as const, label: "Events", icon: Calendar, badge: 0 }, more]
           : [home, { name: "claims" as const, label: "Claims", icon: Receipt, badge: 0 }, { name: "events" as const, label: "Events", icon: Calendar, badge: 0 }, more];

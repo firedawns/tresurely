@@ -1,19 +1,30 @@
 import { useMemo, useState } from "react";
 import { ComingLater } from "./bits";
-import { ORG } from "@/lib/ledger/seed";
-import { committedOn, giftsOn, pendingOn } from "@/lib/ledger/select";
+import { committedOn, giftsOn, pendingOn, visibleEntries, visiblePrograms } from "@/lib/ledger/select";
 import { money, prettyDate, todayISO } from "@/lib/ledger/money";
 import { addWeeks, shiftISODate, weekBounds, weeklyCsv, weeklySummary } from "@/lib/ledger/report";
-import { useLedger } from "@/lib/ledger/store";
+import { useLedger, useViewer } from "@/lib/ledger/store";
+import { ChurchChips } from "./org";
 import { BackHeader, Button } from "./ui";
 
 export function ReportScreen() {
+  const viewer = useViewer();
   const entries = useLedger((s) => s.entries);
   const programs = useLedger((s) => s.programs);
+  const units = useLedger((s) => s.units);
   const [anchor, setAnchor] = useState(todayISO());
   const [light, setLight] = useState(false);
+  const [church, setChurch] = useState("all");
   const { start, end } = weekBounds(anchor);
-  const rows = useMemo(() => weeklySummary(entries, programs, start, end), [entries, programs, start, end]);
+  const home = units.find((unit) => unit.id === viewer.unitId);
+  const scoped = visiblePrograms(viewer, programs, units).filter((program) => church === "all" || program.unitId === church);
+  const rows = useMemo(
+    () =>
+      weeklySummary(visibleEntries(viewer, entries, programs, units), scoped, start, end, (program) => {
+        return units.find((unit) => unit.id === program.unitId)?.name ?? "";
+      }),
+    [entries, programs, scoped, start, end, units, viewer],
+  );
   const totals = addWeeks(rows);
 
   function download() {
@@ -32,16 +43,19 @@ export function ReportScreen() {
   return (
     <div>
       <div className="no-print">
-        <BackHeader title="Weekly report" hint="Claims by fund. Nothing here moves money." />
+        <BackHeader title="Weekly report" hint={home ? `${home.name} and the churches under it` : "Claims by fund. Nothing here moves money."} />
       </div>
       <div className={`report-page flex flex-col gap-4 px-4 pt-3 pb-6 ${light ? "print-sheet" : ""}`}>
         <header className="no-print-hide">
-          <p className="report-muted text-sm">{ORG}</p>
+          <p className="report-muted text-sm">{home?.name}</p>
           <h1 className="font-display text-3xl leading-none tracking-tight">Week of {prettyDate(start, true)}</h1>
           <p className="report-muted mt-2 text-sm">
             {prettyDate(start, true)} – {prettyDate(end, true)} · Monday to Sunday · CAD
           </p>
         </header>
+        <div className="no-print">
+          <ChurchChips value={church} onChange={setChurch} />
+        </div>
         <div className="no-print flex gap-2">
           <Button variant="ghost" className="flex-1" onClick={() => setAnchor(shiftISODate(start, -7))}>
             Previous
@@ -56,6 +70,7 @@ export function ReportScreen() {
         {rows.map((row) => (
           <article key={row.programId} className="report-card rounded-3xl bg-surface p-4">
             <h2 className="font-medium">{row.name}</h2>
+            {row.church ? <p className="report-muted text-sm">{row.church}</p> : null}
             <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
               <Stat label="Approved" count={row.approvedCount} total={row.approvedTotal} />
               <Stat label="Rejected" count={row.rejectedCount} total={row.rejectedTotal} />
@@ -69,7 +84,7 @@ export function ReportScreen() {
           </article>
         ))}
         <article className="report-card rounded-3xl bg-surface p-4">
-          <h2 className="font-medium">Parish total</h2>
+          <h2 className="font-medium">{church === "all" ? `${home?.name ?? "All"} total` : "Church total"}</h2>
           <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
             <Stat label="Approved" count={totals.approvedCount} total={totals.approvedTotal} />
             <Stat label="Rejected" count={totals.rejectedCount} total={totals.rejectedTotal} />
@@ -109,18 +124,25 @@ function Stat({ label, count, total }: { label: string; count: number; total: nu
 }
 
 export function BalancesScreen() {
+  const viewer = useViewer();
   const programs = useLedger((s) => s.programs);
   const entries = useLedger((s) => s.entries);
-  const gifts = entries.reduce((sum, entry) => {
+  const units = useLedger((s) => s.units);
+  const [church, setChurch] = useState("all");
+  const home = units.find((unit) => unit.id === viewer.unitId);
+  const visible = visibleEntries(viewer, entries, programs, units);
+  const list = visiblePrograms(viewer, programs, units).filter((program) => church === "all" || program.unitId === church);
+  const gifts = visible.reduce((sum, entry) => {
     if (entry.kind !== "income" || entry.status !== "posted") return sum;
     return sum + entry.amount;
   }, 0);
-  const approved = entries.filter((entry) => entry.kind === "expense" && entry.status === "approved");
+  const approved = visible.filter((entry) => entry.kind === "expense" && entry.status === "approved");
   const marked = approved.filter((entry) => entry.paidNote);
 
   return (
     <div>
-      <BackHeader title="Fund balances" hint="A summary, not a bank account" />
+      <BackHeader title="Fund balances" hint={home ? `Consolidated for ${home.name}` : "A summary, not a bank account"} />
+      <ChurchChips value={church} onChange={setChurch} />
       <div className="flex flex-col gap-4 px-4 pt-3 pb-6">
         <section className="rounded-3xl bg-surface p-5">
           <p className="text-sm text-muted">Gifts recorded</p>
@@ -129,7 +151,7 @@ export function BalancesScreen() {
             {approved.length} approved claims · {marked.length} marked paid outside the app.
           </p>
         </section>
-        {programs.map((program) => {
+        {list.map((program) => {
           const committed = committedOn(entries, program.id);
           const waiting = pendingOn(entries, program.id);
           const given = giftsOn(entries, program.id);
@@ -137,7 +159,12 @@ export function BalancesScreen() {
           return (
             <article key={program.id} className="rounded-3xl bg-surface p-4">
               <p className="font-medium">{program.name}</p>
-              <p className="text-sm text-muted">{program.band}</p>
+              <p className="text-sm text-muted">
+                {program.band}
+                {units.find((unit) => unit.id === program.unitId)?.name
+                  ? ` · ${units.find((unit) => unit.id === program.unitId)?.name}`
+                  : ""}
+              </p>
               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                 <div>
                   <dt className="text-muted">Budget</dt>

@@ -16,6 +16,15 @@ export function SimpleHome() {
     actions.push({ label: "People and roles", onClick: () => go({ name: "people" }) });
     actions.push({ label: "Funds", onClick: () => go({ name: "programs" }) });
   }
+  if (role === "church_leader") {
+    actions.push({ label: "Add fund", onClick: () => go({ name: "fund", id: "new" }) });
+    actions.push({ label: "Church funds", onClick: () => go({ name: "programs" }) });
+  }
+  if (role === "treasurer") {
+    actions.push({ label: "Add fund", onClick: () => go({ name: "fund", id: "new" }) });
+    actions.push({ label: "Add church", onClick: () => go({ name: "church" }) });
+    actions.push({ label: "Org tree", onClick: () => go({ name: "tree" }) });
+  }
   if (role !== "admin") {
     actions.push({ label: "Submit an expense", onClick: () => go({ name: "entry", kind: "expense" }) });
   }

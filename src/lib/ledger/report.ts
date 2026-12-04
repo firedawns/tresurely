@@ -3,6 +3,7 @@ import type { Entry, Program, Status } from "./types";
 export type FundWeek = {
   programId: string;
   name: string;
+  church: string;
   approvedCount: number;
   approvedTotal: number;
   rejectedCount: number;
@@ -50,7 +51,13 @@ function ofStatus(rows: Entry[], status: Status): Entry[] {
 }
 
 /** Expense claims whose expense date falls in the week, grouped by fund. */
-export function weeklySummary(entries: Entry[], programs: Program[], start: string, end: string): FundWeek[] {
+export function weeklySummary(
+  entries: Entry[],
+  programs: Program[],
+  start: string,
+  end: string,
+  churchOf: (program: Program) => string = () => "",
+): FundWeek[] {
   return programs.map((program) => {
     const rows = entries.filter(
       (entry) =>
@@ -63,6 +70,7 @@ export function weeklySummary(entries: Entry[], programs: Program[], start: stri
     return {
       programId: program.id,
       name: program.name,
+      church: churchOf(program),
       approvedCount: approved.length,
       approvedTotal: sumAmount(approved),
       rejectedCount: rejected.length,
@@ -80,6 +88,7 @@ export function addWeeks(rows: FundWeek[]): FundWeek {
     (total, row) => ({
       programId: "all",
       name: "All funds",
+      church: "",
       approvedCount: total.approvedCount + row.approvedCount,
       approvedTotal: total.approvedTotal + row.approvedTotal,
       rejectedCount: total.rejectedCount + row.rejectedCount,
@@ -92,6 +101,7 @@ export function addWeeks(rows: FundWeek[]): FundWeek {
     {
       programId: "all",
       name: "All funds",
+      church: "",
       approvedCount: 0,
       approvedTotal: 0,
       rejectedCount: 0,
@@ -113,6 +123,7 @@ export function weeklyCsv(rows: FundWeek[], start: string, end: string): string 
     "Week start",
     "Week end",
     "Fund",
+    "Church",
     "Approved count",
     "Approved CAD",
     "Rejected count",
@@ -129,6 +140,7 @@ export function weeklyCsv(rows: FundWeek[], start: string, end: string): string 
         start,
         end,
         `"${row.name.replaceAll('"', '""')}"`,
+        `"${row.church.replaceAll('"', '""')}"`,
         row.approvedCount,
         dollars(row.approvedTotal),
         row.rejectedCount,

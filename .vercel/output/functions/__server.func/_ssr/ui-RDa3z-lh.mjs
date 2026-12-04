@@ -2,10 +2,11 @@ import { x as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].
 import { l as ArrowLeft } from "../_libs/lucide-react.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
 import { t as twMerge } from "../_libs/tailwind-merge.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/ui-dtL1gt9P.js
+//#region node_modules/.nitro/vite/services/ssr/assets/ui-RDa3z-lh.js
 var import_jsx_runtime = require_jsx_runtime();
 var ORG = "St. Brigid Parish";
-var ORG_PLACE = "Toronto";
+var DEMO_TITLE = "Church family";
+var DEMO_PLACE = "Canada";
 var BANDS = [
 	"Youth",
 	"Outreach",
@@ -29,87 +30,253 @@ var INCOME_CATEGORIES = [
 ];
 var ADMIN_ID = "amelia";
 var TREASURER_ID = "thomas";
+var ONTARIO_TREASURER_ID = "claire";
+var CANADA_TREASURER_ID = "naomi";
+var CHURCH_LEADER_ID = "ruth";
+var UNIT_CANADA = "canada";
+var UNIT_ONTARIO = "ontario";
+var UNIT_TORONTO = "toronto";
+var UNIT_LONDON = "london";
+var UNIT_BRIGID = "brigid";
+var UNIT_ANNE = "anne";
+var UNIT_PAUL = "paul";
 var ROLES = [
 	"member",
 	"fund_approver",
+	"fund_coordinator",
+	"church_leader",
 	"treasurer",
 	"admin"
 ];
 function receiptSvg(title, amount) {
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#f4f1ea"/><rect x="28" y="28" width="584" height="304" fill="none" stroke="#1e201b" stroke-width="3"/><text x="52" y="92" font-family="Georgia, serif" font-size="28" fill="#141510">${title}</text><text x="52" y="156" font-family="Georgia, serif" font-size="48" fill="#141510">${amount}</text><text x="52" y="214" font-family="sans-serif" font-size="18" fill="#6f6b62">St. Brigid Parish · sample receipt</text><text x="52" y="252" font-family="sans-serif" font-size="16" fill="#6f6b62">Demo only. Not a real invoice.</text></svg>`;
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#f4f1ea"/><rect x="28" y="28" width="584" height="304" fill="none" stroke="#1e201b" stroke-width="3"/><text x="52" y="92" font-family="Georgia, serif" font-size="28" fill="#141510">${title}</text><text x="52" y="156" font-family="Georgia, serif" font-size="48" fill="#141510">${amount}</text><text x="52" y="214" font-family="sans-serif" font-size="18" fill="#6f6b62">Sample receipt</text><text x="52" y="252" font-family="sans-serif" font-size="16" fill="#6f6b62">Demo only. Not a real invoice.</text></svg>`;
 	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+function seedUnits() {
+	return [
+		{
+			id: UNIT_CANADA,
+			name: "Canada",
+			kind: "national",
+			parentId: null
+		},
+		{
+			id: UNIT_ONTARIO,
+			name: "Ontario",
+			kind: "province",
+			parentId: UNIT_CANADA
+		},
+		{
+			id: UNIT_TORONTO,
+			name: "Toronto",
+			kind: "local",
+			parentId: UNIT_ONTARIO
+		},
+		{
+			id: UNIT_LONDON,
+			name: "London",
+			kind: "local",
+			parentId: UNIT_ONTARIO
+		},
+		{
+			id: UNIT_BRIGID,
+			name: "St. Brigid",
+			kind: "church",
+			parentId: UNIT_TORONTO
+		},
+		{
+			id: UNIT_ANNE,
+			name: "St. Anne",
+			kind: "church",
+			parentId: UNIT_TORONTO
+		},
+		{
+			id: UNIT_PAUL,
+			name: "St. Paul",
+			kind: "church",
+			parentId: UNIT_LONDON
+		}
+	];
 }
 function seedPeople() {
 	const all = [...BANDS];
 	return [
 		{
-			id: ADMIN_ID,
-			name: "Amelia Costa",
-			role: "admin",
-			bands: all
+			id: CANADA_TREASURER_ID,
+			name: "Naomi Singh",
+			role: "treasurer",
+			bands: all,
+			unitId: UNIT_CANADA
+		},
+		{
+			id: ONTARIO_TREASURER_ID,
+			name: "Claire Beaulieu",
+			role: "treasurer",
+			bands: all,
+			unitId: UNIT_ONTARIO
 		},
 		{
 			id: TREASURER_ID,
 			name: "Thomas Reid",
 			role: "treasurer",
-			bands: all
+			bands: all,
+			unitId: UNIT_TORONTO
+		},
+		{
+			id: "owen",
+			name: "Owen Blake",
+			role: "treasurer",
+			bands: all,
+			unitId: UNIT_LONDON
+		},
+		{
+			id: ADMIN_ID,
+			name: "Amelia Costa",
+			role: "admin",
+			bands: all,
+			unitId: UNIT_BRIGID
 		},
 		{
 			id: "daniel",
 			name: "Daniel Mathew",
 			role: "fund_approver",
-			bands: ["Youth", "Facilities"]
+			bands: ["Youth", "Facilities"],
+			unitId: UNIT_BRIGID
 		},
 		{
 			id: "priya",
 			name: "Priya Nair",
 			role: "fund_approver",
-			bands: ["Youth", "Outreach"]
+			bands: ["Youth", "Outreach"],
+			unitId: UNIT_BRIGID
 		},
 		{
 			id: "sara",
 			name: "Sara Joseph",
 			role: "fund_approver",
-			bands: ["Outreach", "Facilities"]
+			bands: ["Outreach", "Facilities"],
+			unitId: UNIT_BRIGID
 		},
 		{
 			id: "helen",
 			name: "Helen Okonkwo",
 			role: "fund_approver",
-			bands: ["Facilities", "Outreach"]
+			bands: ["Facilities", "Outreach"],
+			unitId: UNIT_BRIGID
 		},
 		{
 			id: "jonah",
 			name: "Jonah Lee",
 			role: "member",
-			bands: ["Youth"]
+			bands: ["Youth"],
+			unitId: UNIT_BRIGID
 		},
 		{
 			id: "grace",
 			name: "Grace Fernandes",
 			role: "member",
-			bands: ["Outreach", "Facilities"]
+			bands: ["Outreach", "Facilities"],
+			unitId: UNIT_BRIGID
+		},
+		{
+			id: CHURCH_LEADER_ID,
+			name: "Ruth Abebe",
+			role: "church_leader",
+			bands: [],
+			unitId: UNIT_ANNE
+		},
+		{
+			id: "leah",
+			name: "Leah Thomas",
+			role: "fund_approver",
+			bands: ["Youth", "Outreach"],
+			unitId: UNIT_ANNE
+		},
+		{
+			id: "sam",
+			name: "Sam Patel",
+			role: "fund_approver",
+			bands: ["Outreach", "Facilities"],
+			unitId: UNIT_ANNE
+		},
+		{
+			id: "imani",
+			name: "Imani Brooks",
+			role: "fund_coordinator",
+			bands: ["Youth"],
+			unitId: UNIT_ANNE
+		},
+		{
+			id: "noah",
+			name: "Noah Kim",
+			role: "member",
+			bands: ["Outreach"],
+			unitId: UNIT_ANNE
+		},
+		{
+			id: "nora",
+			name: "Nora Ellis",
+			role: "church_leader",
+			bands: [],
+			unitId: UNIT_PAUL
+		},
+		{
+			id: "maya",
+			name: "Maya Singh",
+			role: "fund_approver",
+			bands: ["Outreach"],
+			unitId: UNIT_PAUL
+		},
+		{
+			id: "chris",
+			name: "Chris Doyle",
+			role: "fund_approver",
+			bands: ["Facilities"],
+			unitId: UNIT_PAUL
+		},
+		{
+			id: "ada",
+			name: "Ada Mensah",
+			role: "member",
+			bands: ["Outreach", "Facilities"],
+			unitId: UNIT_PAUL
 		}
 	];
 }
+function fund(partial) {
+	return {
+		purpose: "",
+		closed: false,
+		coordinatorId: null,
+		creatorId: null,
+		memberIds: [],
+		...partial
+	};
+}
 function seedPrograms() {
 	return [
-		{
+		fund({
 			id: "youth",
 			name: "Youth Ministry",
 			band: "Youth",
 			budget: 8e5,
+			purpose: "Youth nights, retreats, and the Saturday van.",
+			unitId: UNIT_BRIGID,
+			memberIds: ["jonah"],
 			primary: {
 				approverId: "daniel",
 				backupId: "priya"
 			},
 			extraLevels: []
-		},
-		{
+		}),
+		fund({
 			id: "outreach",
 			name: "Parish Outreach",
 			band: "Outreach",
 			budget: 45e4,
+			purpose: "Welcome table, neighbourhood flyers, and the food drive.",
+			unitId: UNIT_BRIGID,
+			memberIds: ["grace"],
 			primary: {
 				approverId: "sara",
 				backupId: "helen"
@@ -118,12 +285,15 @@ function seedPrograms() {
 				approverId: "priya",
 				backupId: "daniel"
 			}]
-		},
-		{
+		}),
+		fund({
 			id: "facilities",
 			name: "Building Care",
 			band: "Facilities",
 			budget: 12e5,
+			purpose: "Hall, rectory, and ordinary building upkeep.",
+			unitId: UNIT_BRIGID,
+			memberIds: ["grace"],
 			primary: {
 				approverId: "helen",
 				backupId: "daniel"
@@ -135,7 +305,68 @@ function seedPrograms() {
 				approverId: "priya",
 				backupId: "sara"
 			}]
-		}
+		}),
+		fund({
+			id: "anne-choir",
+			name: "Choir and music",
+			band: "Youth",
+			budget: 18e4,
+			purpose: "Sheet music, guest musicians, and piano tuning.",
+			unitId: UNIT_ANNE,
+			coordinatorId: "imani",
+			creatorId: CHURCH_LEADER_ID,
+			primary: {
+				approverId: "leah",
+				backupId: "sam"
+			},
+			extraLevels: []
+		}),
+		fund({
+			id: "anne-meals",
+			name: "Community meals",
+			band: "Outreach",
+			budget: 24e4,
+			purpose: "Thursday supper for neighbours.",
+			unitId: UNIT_ANNE,
+			creatorId: CHURCH_LEADER_ID,
+			memberIds: ["noah"],
+			primary: {
+				approverId: "sam",
+				backupId: "leah"
+			},
+			extraLevels: []
+		}),
+		fund({
+			id: "paul-food",
+			name: "Food bank",
+			band: "Outreach",
+			budget: 3e5,
+			purpose: "Groceries for the Friday pantry.",
+			unitId: UNIT_PAUL,
+			memberIds: ["ada"],
+			primary: {
+				approverId: "maya",
+				backupId: "chris"
+			},
+			extraLevels: []
+		}),
+		fund({
+			id: "paul-hall",
+			name: "Hall upkeep",
+			band: "Facilities",
+			budget: 5e5,
+			purpose: "Heat, small repairs, and hall supplies.",
+			unitId: UNIT_PAUL,
+			memberIds: ["ada"],
+			primary: {
+				approverId: "chris",
+				backupId: "maya"
+			},
+			extraLevels: [{
+				approverId: "maya",
+				backupId: "chris"
+			}]
+		})
 	];
 }
 function stamp(id, at, actorId, action, comment, step) {
@@ -174,7 +405,8 @@ function seedEntries() {
 			receiptDataUrl: "",
 			stepIndex: 0,
 			timeline: [],
-			paidNote: null
+			paidNote: null,
+			unitId: UNIT_BRIGID
 		},
 		{
 			id: "gift-potluck",
@@ -357,6 +589,78 @@ function seedEntries() {
 			receiptDataUrl: "",
 			stepIndex: 0,
 			timeline: [stamp("tl-books-1", "2026-11-18T20:00:00.000Z", "jonah", "submitted", "Still open from November.", "Submitted")]
+		},
+		{
+			id: "gift-anne",
+			kind: "income",
+			amount: 12500,
+			programId: "anne-meals",
+			category: "Donation",
+			note: "Thursday supper gift",
+			date: "2026-12-03",
+			status: "posted",
+			personId: CHURCH_LEADER_ID,
+			reviewNote: "",
+			externalName: "",
+			taxDeductible: false,
+			receiptName: "",
+			receiptDataUrl: "",
+			stepIndex: 0,
+			timeline: [],
+			paidNote: null
+		},
+		{
+			id: "claim-scores",
+			...emptyClaim,
+			amount: 6400,
+			programId: "anne-choir",
+			category: "Supplies",
+			note: "Advent anthem copies",
+			date: "2026-12-03",
+			status: "pending",
+			personId: "noah",
+			receiptName: "",
+			receiptDataUrl: "",
+			stepIndex: 0,
+			timeline: [stamp("tl-scores-1", "2026-12-03T19:00:00.000Z", "noah", "submitted", "Choir copies for Sunday.", "Submitted")]
+		},
+		{
+			id: "claim-pantry",
+			...emptyClaim,
+			amount: 18200,
+			programId: "paul-food",
+			category: "Food",
+			note: "Friday pantry restock",
+			date: "2026-12-02",
+			status: "approved",
+			personId: "ada",
+			receiptName: "",
+			receiptDataUrl: "",
+			stepIndex: 1,
+			timeline: [
+				stamp("tl-pantry-1", "2026-12-02T15:00:00.000Z", "ada", "submitted", "Rice, oil, and tins.", "Submitted"),
+				stamp("tl-pantry-2", "2026-12-02T18:00:00.000Z", "maya", "approved", "Matches the pantry list.", "Fund approver"),
+				stamp("tl-pantry-3", "2026-12-03T11:00:00.000Z", "owen", "approved", "Approved. Pay outside the app.", "Treasurer")
+			]
+		},
+		{
+			id: "claim-heat",
+			...emptyClaim,
+			amount: 42e3,
+			programId: "paul-hall",
+			category: "Other",
+			note: "Hall gas bill",
+			date: "2026-12-04",
+			status: "pending",
+			personId: "ada",
+			receiptName: "",
+			receiptDataUrl: "",
+			stepIndex: 2,
+			timeline: [
+				stamp("tl-heat-1", "2026-12-04T09:00:00.000Z", "ada", "submitted", "December bill.", "Submitted"),
+				stamp("tl-heat-2", "2026-12-04T10:30:00.000Z", "chris", "approved", "Hall account.", "Fund approver"),
+				stamp("tl-heat-3", "2026-12-04T12:00:00.000Z", "maya", "approved", "Second look done.", "Second approver")
+			]
 		}
 	];
 }
@@ -367,14 +671,16 @@ function seedEvents() {
 		date: "2026-12-14",
 		time: "12:30",
 		place: "Parish hall",
-		blurb: "Bring a dish to share. Families sign up with a headcount so the hall can set tables."
+		blurb: "Bring a dish to share. Families sign up with a headcount so the hall can set tables.",
+		unitId: UNIT_BRIGID
 	}, {
 		id: "retreat",
 		title: "Youth winter retreat",
 		date: "2027-01-17",
 		time: "09:00",
 		place: "Queen of Apostles centre",
-		blurb: "One night away for the youth group. Register yourself and say if a parent is coming along."
+		blurb: "One night away for the youth group. Register yourself and say if a parent is coming along.",
+		unitId: UNIT_BRIGID
 	}];
 }
 function seedRegistrations() {
@@ -453,26 +759,148 @@ function pushDigit(cents, key) {
 	if (next > 99999999) return cents;
 	return next;
 }
-/** Fund approver, up to two optional levels, then the treasurer. */
+/** Ids of `rootId` and every unit under it. Parents and siblings are absent. */
+function subtreeIds(units, rootId) {
+	const children = /* @__PURE__ */ new Map();
+	for (const unit of units) {
+		if (!unit.parentId) continue;
+		const list = children.get(unit.parentId) ?? [];
+		list.push(unit.id);
+		children.set(unit.parentId, list);
+	}
+	const ids = /* @__PURE__ */ new Set();
+	const stack = [rootId];
+	while (stack.length > 0) {
+		const id = stack.pop();
+		if (!id || ids.has(id)) continue;
+		ids.add(id);
+		for (const child of children.get(id) ?? []) stack.push(child);
+	}
+	return ids;
+}
+function isInSubtree(units, rootId, unitId) {
+	return subtreeIds(units, rootId).has(unitId);
+}
+function visibleUnits(person, units) {
+	const ids = subtreeIds(units, person.unitId);
+	return units.filter((unit) => ids.has(unit.id));
+}
+function churchesInScope(person, units) {
+	return visibleUnits(person, units).filter((unit) => unit.kind === "church");
+}
+function unitDepth(units, id) {
+	let depth = 0;
+	let current = units.find((unit) => unit.id === id);
+	const seen = /* @__PURE__ */ new Set();
+	while (current?.parentId) {
+		if (seen.has(current.id)) break;
+		seen.add(current.id);
+		depth += 1;
+		current = units.find((unit) => unit.id === current?.parentId);
+	}
+	return depth;
+}
+function unitKindLabel(kind) {
+	if (kind === "national") return "National";
+	if (kind === "province") return "Province";
+	if (kind === "local") return "City";
+	return "Church";
+}
+function assigned(person, program) {
+	if (person.id === program.primary.approverId || person.id === program.primary.backupId) return true;
+	return program.extraLevels.some((level) => level.approverId === person.id || level.backupId === person.id);
+}
+/**
+* Visibility lives here, not in the screen. A person sees their own level and
+* the units under it. They never see a parent or a sibling branch.
+* Members only see funds they have been added to.
+*/
+function canSeeProgram(person, program, units) {
+	if (!isInSubtree(units, person.unitId, program.unitId)) return false;
+	if (person.role === "treasurer" || person.role === "admin" || person.role === "church_leader") return true;
+	if (program.coordinatorId === person.id || program.creatorId === person.id) return true;
+	if (assigned(person, program)) return true;
+	return program.memberIds.includes(person.id);
+}
+function canManageFund(person, program, units) {
+	if (!isInSubtree(units, person.unitId, program.unitId)) return false;
+	if (person.role === "church_leader") return program.unitId === person.unitId;
+	return person.role === "treasurer" || person.role === "admin";
+}
+function canAddChurch(person) {
+	return person.role === "treasurer" || person.role === "admin";
+}
+function canAddFund(person) {
+	return person.role === "treasurer" || person.role === "admin" || person.role === "church_leader";
+}
+/** Treasurer step: this person sits at the fund's level or on a level above it. */
+function treasurerCovers(person, program, units) {
+	return person.role === "treasurer" && isInSubtree(units, person.unitId, program.unitId);
+}
+function visiblePrograms(person, programs, units) {
+	return programs.filter((program) => canSeeProgram(person, program, units));
+}
+function canSeeEntry(person, entry, programs, units) {
+	if (entry.programId) {
+		const program = programs.find((item) => item.id === entry.programId);
+		if (!program) return false;
+		if (canSeeProgram(person, program, units)) return true;
+		return entry.personId === person.id && isInSubtree(units, person.unitId, program.unitId);
+	}
+	const unitId = entry.unitId;
+	if (!unitId || !isInSubtree(units, person.unitId, unitId)) return false;
+	return person.role === "treasurer" || person.role === "admin" || entry.personId === person.id;
+}
+function visibleEntries(person, entries, programs, units) {
+	return entries.filter((entry) => canSeeEntry(person, entry, programs, units));
+}
+function visiblePeople(person, people, units) {
+	const ids = subtreeIds(units, person.unitId);
+	if (person.role === "treasurer" || person.role === "admin" || person.role === "church_leader") return people.filter((item) => ids.has(item.unitId));
+	return people.filter((item) => item.id === person.id);
+}
+function fundAcceptsClaims(program) {
+	return !program.closed;
+}
+function namedOnFund(program, personId) {
+	if (personId === program.primary.approverId || personId === program.primary.backupId) return true;
+	return program.extraLevels.some((level) => level.approverId === personId || level.backupId === personId);
+}
+/** Church leader who opened the fund, when they are not already an approver or backup. */
+function creatorSlot(program) {
+	const creatorId = program.creatorId;
+	if (!creatorId || namedOnFund(program, creatorId)) return null;
+	const backup = program.primary.backupId !== creatorId ? program.primary.backupId : program.primary.approverId;
+	if (!backup || backup === creatorId) return null;
+	return {
+		approverId: creatorId,
+		backupId: backup
+	};
+}
+/** Fund approver, up to two optional levels, the fund creator when needed, then the treasurer. */
 function approvalChain(program) {
 	const extra = program.extraLevels.slice(0, 2);
-	return [
-		{
-			label: "Fund approver",
-			kind: "fund",
-			slot: program.primary
-		},
-		...extra.map((slot, index) => ({
-			label: index === 0 ? "Second approver" : "Third approver",
-			kind: "fund",
-			slot
-		})),
-		{
-			label: "Treasurer",
-			kind: "treasurer",
-			slot: null
-		}
-	];
+	const steps = [{
+		label: "Fund approver",
+		kind: "fund",
+		slot: program.primary
+	}, ...extra.map((slot, index) => ({
+		label: index === 0 ? "Second approver" : "Third approver",
+		kind: "fund",
+		slot
+	}))];
+	const creator = creatorSlot(program);
+	if (creator) steps.push({
+		label: "Fund creator",
+		kind: "fund",
+		slot: creator
+	});
+	steps.push({
+		label: "Treasurer",
+		kind: "treasurer",
+		slot: null
+	});
+	return steps;
 }
 function slotValid(slot, people) {
 	if (!slot?.approverId || !slot.backupId) return false;
@@ -486,7 +914,7 @@ function fundConfigValid(program, people) {
 	return program.extraLevels.every((slot) => slotValid(slot, people));
 }
 /** Whether this person may approve, send back, or decline the claim at its current step. */
-function canDecide(person, entry, program) {
+function canDecide(person, entry, program, units) {
 	if (entry.kind !== "expense") return {
 		ok: false,
 		reason: "Gifts are not claims."
@@ -495,13 +923,17 @@ function canDecide(person, entry, program) {
 		ok: false,
 		reason: "This claim is not waiting for a decision."
 	};
+	if (!canSeeProgram(person, program, units)) return {
+		ok: false,
+		reason: "This fund is outside your church."
+	};
 	const step = approvalChain(program)[entry.stepIndex];
 	if (!step) return {
 		ok: false,
 		reason: "This claim has no approval step."
 	};
 	if (step.kind === "treasurer") {
-		if (person.role !== "treasurer") return {
+		if (!treasurerCovers(person, program, units)) return {
 			ok: false,
 			reason: "Waiting on the treasurer."
 		};
@@ -526,24 +958,25 @@ function canDecide(person, entry, program) {
 	};
 	return { ok: true };
 }
-function isOnStep(person, entry, program) {
+function isOnStep(person, entry, program, units) {
 	if (entry.kind !== "expense" || entry.status !== "pending") return false;
+	if (!canSeeProgram(person, program, units)) return false;
 	const step = approvalChain(program)[entry.stepIndex];
 	if (!step) return false;
-	if (step.kind === "treasurer") return person.role === "treasurer";
+	if (step.kind === "treasurer") return treasurerCovers(person, program, units);
 	const slot = step.slot;
 	if (!slot) return false;
 	return person.id === slot.approverId || person.id === slot.backupId;
 }
 /** Claims sitting on a step this person is assigned to. Own claims are blocked, not actionable. */
-function queueFor(person, entries, programs) {
+function queueFor(person, entries, programs, units) {
 	const actionable = [];
 	const blocked = [];
 	for (const entry of entries) {
 		if (!entry.programId) continue;
 		const program = programs.find((item) => item.id === entry.programId);
-		if (!program || !isOnStep(person, entry, program)) continue;
-		if (canDecide(person, entry, program).ok) actionable.push(entry);
+		if (!program || !isOnStep(person, entry, program, units)) continue;
+		if (canDecide(person, entry, program, units).ok) actionable.push(entry);
 		else if (person.id === entry.personId) blocked.push(entry);
 	}
 	return {
@@ -595,21 +1028,15 @@ function programName(programs, id) {
 }
 function roleLabel(role) {
 	if (role === "fund_approver") return "Fund approver";
+	if (role === "fund_coordinator") return "Fund coordinator";
+	if (role === "church_leader") return "Church leader";
 	if (role === "treasurer") return "Treasurer";
 	if (role === "admin") return "Admin";
 	return "Member";
 }
+/** Books for this person's own level: funds, gifts, and the weekly report. */
 function seesAllFunds(person) {
-	return person.role === "admin" || person.role === "treasurer";
-}
-function visiblePrograms(person, programs) {
-	if (seesAllFunds(person)) return programs;
-	return programs.filter((program) => person.bands.includes(program.band) || assignedToFund(person, program));
-}
-function assignedToFund(person, program) {
-	const ids = [program.primary.approverId, program.primary.backupId];
-	for (const level of program.extraLevels) ids.push(level.approverId, level.backupId);
-	return ids.includes(person.id);
+	return person.role === "admin" || person.role === "treasurer" || person.role === "church_leader";
 }
 function blankEntry(partial) {
 	return {
@@ -628,6 +1055,7 @@ function fresh() {
 		viewerId: ADMIN_ID,
 		signedIn: false,
 		homeMode: "dashboard",
+		units: seedUnits(),
 		people: seedPeople(),
 		programs: seedPrograms(),
 		entries: seedEntries(),
@@ -656,16 +1084,26 @@ function eventStamp(actorId, action, comment, step) {
 		step
 	};
 }
+function viewerOf(state) {
+	return state.people.find((item) => item.id === state.viewerId);
+}
 function findClaim(state, id) {
 	const entry = state.entries.find((item) => item.id === id);
-	const person = state.people.find((item) => item.id === state.viewerId);
+	const person = viewerOf(state);
 	const program = state.programs.find((item) => item.id === entry?.programId);
 	if (!entry || !person || !program) return null;
+	if (!canSeeProgram(person, program, state.units)) return null;
 	return {
 		entry,
 		program,
 		person
 	};
+}
+function peopleInScope(state, ids, rootId) {
+	return ids.every((id) => {
+		const person = state.people.find((item) => item.id === id);
+		return Boolean(person && isInSubtree(state.units, rootId, person.unitId));
+	});
 }
 var useLedger = create()(persist((set, get) => ({
 	...fresh(),
@@ -721,13 +1159,26 @@ var useLedger = create()(persist((set, get) => ({
 	setHomeMode: (homeMode) => set({ homeMode }),
 	dismissNotice: () => set({ notice: null }),
 	postEntry: (draft) => {
-		const personId = get().viewerId;
+		const state = get();
+		const viewer = viewerOf(state);
+		if (!viewer || viewer.role !== "treasurer" && viewer.role !== "admin" && viewer.role !== "church_leader") {
+			set({ notice: "Only the treasurer records a gift." });
+			return;
+		}
+		if (draft.programId) {
+			const program = state.programs.find((item) => item.id === draft.programId);
+			if (!program || !canSeeProgram(viewer, program, state.units)) {
+				set({ notice: "That fund is outside your church." });
+				return;
+			}
+		}
 		const entry = blankEntry({
 			id: uid(),
 			...draft,
 			status: "posted",
-			personId,
-			reviewNote: ""
+			personId: viewer.id,
+			reviewNote: "",
+			unitId: draft.programId ? void 0 : viewer.unitId
 		});
 		const nav = pop(get);
 		set({
@@ -737,16 +1188,26 @@ var useLedger = create()(persist((set, get) => ({
 		});
 	},
 	submitRequest: (draft) => {
-		const personId = get().viewerId;
+		const state = get();
+		const viewer = viewerOf(state);
+		const program = state.programs.find((item) => item.id === draft.programId);
+		if (!viewer || !program || !canSeeProgram(viewer, program, state.units)) {
+			set({ notice: "That fund is not open for you." });
+			return;
+		}
+		if (!fundAcceptsClaims(program)) {
+			set({ notice: "This fund is closed." });
+			return;
+		}
 		const entry = blankEntry({
 			id: uid(),
 			...draft,
 			kind: "expense",
 			status: "pending",
-			personId,
+			personId: viewer.id,
 			reviewNote: "",
 			stepIndex: 0,
-			timeline: [eventStamp(personId, "submitted", draft.note, "Submitted")]
+			timeline: [eventStamp(viewer.id, "submitted", draft.note, "Submitted")]
 		});
 		const nav = pop(get);
 		set({
@@ -756,10 +1217,21 @@ var useLedger = create()(persist((set, get) => ({
 		});
 	},
 	resubmit: (id, draft) => {
-		const personId = get().viewerId;
+		const state = get();
+		const viewer = viewerOf(state);
+		const current = state.entries.find((entry) => entry.id === id);
+		const program = state.programs.find((item) => item.id === (draft.programId ?? current?.programId));
+		if (!viewer || !current || current.personId !== viewer.id || !program || !canSeeProgram(viewer, program, state.units)) {
+			set({ notice: "That claim is not yours to update." });
+			return;
+		}
+		if (!fundAcceptsClaims(program)) {
+			set({ notice: "This fund is closed." });
+			return;
+		}
 		const nav = pop(get);
 		set({
-			entries: get().entries.map((entry) => entry.id === id ? {
+			entries: state.entries.map((entry) => entry.id === id ? {
 				...entry,
 				...draft,
 				kind: "expense",
@@ -767,7 +1239,7 @@ var useLedger = create()(persist((set, get) => ({
 				reviewNote: "",
 				stepIndex: 0,
 				paidNote: null,
-				timeline: [...entry.timeline, eventStamp(personId, "resubmitted", draft.note, "Resubmitted")]
+				timeline: [...entry.timeline, eventStamp(viewer.id, "resubmitted", draft.note, "Resubmitted")]
 			} : entry),
 			notice: "Updated and sent back to the first approver.",
 			...nav
@@ -777,7 +1249,7 @@ var useLedger = create()(persist((set, get) => ({
 		const state = get();
 		const found = findClaim(state, id);
 		if (!found) return;
-		const gate = canDecide(found.person, found.entry, found.program);
+		const gate = canDecide(found.person, found.entry, found.program, state.units);
 		if (!gate.ok) {
 			set({ notice: gate.reason });
 			return;
@@ -802,7 +1274,7 @@ var useLedger = create()(persist((set, get) => ({
 		const state = get();
 		const found = findClaim(state, id);
 		if (!found) return;
-		const gate = canDecide(found.person, found.entry, found.program);
+		const gate = canDecide(found.person, found.entry, found.program, state.units);
 		if (!gate.ok) {
 			set({ notice: gate.reason });
 			return;
@@ -826,7 +1298,7 @@ var useLedger = create()(persist((set, get) => ({
 		const state = get();
 		const found = findClaim(state, id);
 		if (!found) return;
-		const gate = canDecide(found.person, found.entry, found.program);
+		const gate = canDecide(found.person, found.entry, found.program, state.units);
 		if (!gate.ok) {
 			set({ notice: gate.reason });
 			return;
@@ -862,9 +1334,10 @@ var useLedger = create()(persist((set, get) => ({
 		const state = get();
 		const person = state.people.find((item) => item.id === state.viewerId);
 		const entry = state.entries.find((item) => item.id === id);
-		if (!person || !entry) return;
-		if (person.role !== "treasurer") {
-			set({ notice: "Only the treasurer marks a claim paid." });
+		const program = state.programs.find((item) => item.id === entry?.programId);
+		if (!person || !entry || !program) return;
+		if (!treasurerCovers(person, program, state.units)) {
+			set({ notice: "Only the treasurer for this church marks a claim paid." });
 			return;
 		}
 		if (entry.status !== "approved") {
@@ -893,22 +1366,37 @@ var useLedger = create()(persist((set, get) => ({
 		});
 	},
 	invite: (name, role, bands) => {
+		const state = get();
+		const viewer = viewerOf(state);
+		if (!viewer || viewer.role !== "admin") {
+			set({ notice: "Only an admin adds people." });
+			return;
+		}
 		const person = {
 			id: uid(),
 			name: name.trim(),
 			role,
-			bands
+			bands,
+			unitId: viewer.unitId
 		};
+		if (!person.name) return;
 		set({
-			people: [...get().people, person],
+			people: [...state.people, person],
 			notice: `${person.name} added as ${roleLabel(role)}. Switch person to open Steward as them.`
 		});
 	},
 	updatePerson: (id, patch) => {
-		const people = get().people;
+		const state = get();
+		const viewer = viewerOf(state);
+		const people = state.people;
+		const target = people.find((person) => person.id === id);
+		if (!viewer || viewer.role !== "admin" || !target || !isInSubtree(state.units, viewer.unitId, target.unitId)) {
+			set({ notice: "That person is outside your church." });
+			return;
+		}
 		const nextRole = patch.role;
 		if (nextRole && nextRole !== "admin") {
-			if (people.filter((person) => person.role === "admin" && person.id !== id).length === 0 && people.find((person) => person.id === id)?.role === "admin") {
+			if (people.filter((person) => person.role === "admin" && person.id !== id).length === 0 && target.role === "admin") {
 				set({ notice: "Keep at least one admin." });
 				return;
 			}
@@ -922,25 +1410,62 @@ var useLedger = create()(persist((set, get) => ({
 			notice: "Person updated."
 		});
 	},
-	addProgram: (name, band, budget, primary, extraLevels) => {
+	addProgram: (input) => {
+		const state = get();
+		const viewer = viewerOf(state);
+		if (!viewer || !canAddFund(viewer)) {
+			set({ notice: "You cannot open a fund at this level." });
+			return;
+		}
+		const unitId = viewer.role === "church_leader" ? viewer.unitId : input.unitId;
+		if (!isInSubtree(state.units, viewer.unitId, unitId)) {
+			set({ notice: "That church is outside your level." });
+			return;
+		}
+		const name = input.name.trim();
+		const purpose = input.purpose.trim();
+		if (!name || !purpose) {
+			set({ notice: "Name the fund and say what it is for." });
+			return;
+		}
 		const draft = {
-			primary,
-			extraLevels: extraLevels.slice(0, 2)
+			primary: input.primary,
+			extraLevels: input.extraLevels.slice(0, 2)
 		};
-		if (!fundConfigValid(draft, get().people)) {
+		if (!fundConfigValid(draft, state.people)) {
 			set({ notice: "Each level needs an approver and a different backup." });
+			return;
+		}
+		if (!peopleInScope(state, [
+			draft.primary.approverId,
+			draft.primary.backupId,
+			...draft.extraLevels.flatMap((level) => [level.approverId, level.backupId])
+		], viewer.unitId)) {
+			set({ notice: "Approvers have to be people you can see." });
+			return;
+		}
+		const coordinator = applyCoordinator(state, input.coordinatorId, viewer.unitId);
+		if (input.coordinatorId && !coordinator) {
+			set({ notice: "The coordinator has to be someone you can see." });
 			return;
 		}
 		const program = {
 			id: uid(),
-			name: name.trim(),
-			band,
-			budget,
+			name,
+			purpose,
+			band: input.band,
+			budget: input.budget,
+			unitId,
+			closed: false,
+			coordinatorId: input.coordinatorId || null,
+			creatorId: viewer.role === "church_leader" ? viewer.id : null,
+			memberIds: input.memberIds ?? [],
 			...draft
 		};
 		set({
-			programs: [...get().programs, program],
-			notice: `${program.name} is open.`,
+			people: coordinator?.people ?? state.people,
+			programs: [...state.programs, program],
+			notice: program.creatorId ? `${program.name} is open. You are an approver on it.` : `${program.name} is open.`,
 			view: {
 				name: "program",
 				id: program.id
@@ -949,21 +1474,48 @@ var useLedger = create()(persist((set, get) => ({
 		});
 	},
 	updateProgram: (id, patch) => {
-		const current = get().programs.find((program) => program.id === id);
-		if (!current) return;
+		const state = get();
+		const viewer = viewerOf(state);
+		const current = state.programs.find((program) => program.id === id);
+		if (!viewer || !current || !canManageFund(viewer, current, state.units)) {
+			set({ notice: "You cannot change this fund." });
+			return;
+		}
+		const unitId = patch.unitId ?? current.unitId;
+		if (!isInSubtree(state.units, viewer.unitId, unitId) || viewer.role === "church_leader" && unitId !== viewer.unitId) {
+			set({ notice: "That church is outside your level." });
+			return;
+		}
 		const next = {
 			...current,
 			...patch,
+			unitId,
 			name: patch.name?.trim() || current.name,
+			purpose: patch.purpose?.trim() || current.purpose,
+			coordinatorId: patch.coordinatorId === void 0 ? current.coordinatorId : patch.coordinatorId || null,
 			extraLevels: (patch.extraLevels ?? current.extraLevels).slice(0, 2)
 		};
-		if (!fundConfigValid(next, get().people)) {
+		if (!fundConfigValid(next, state.people)) {
 			set({ notice: "Each level needs an approver and a different backup." });
 			return;
 		}
+		if (!peopleInScope(state, [
+			next.primary.approverId,
+			next.primary.backupId,
+			...next.extraLevels.flatMap((level) => [level.approverId, level.backupId])
+		], viewer.unitId)) {
+			set({ notice: "Approvers have to be people you can see." });
+			return;
+		}
+		const coordinator = applyCoordinator(state, next.coordinatorId, viewer.unitId);
+		if (next.coordinatorId && !coordinator) {
+			set({ notice: "The coordinator has to be someone you can see." });
+			return;
+		}
 		set({
-			programs: get().programs.map((program) => program.id === id ? next : program),
-			notice: "Fund saved.",
+			people: coordinator?.people ?? state.people,
+			programs: state.programs.map((program) => program.id === id ? next : program),
+			notice: next.closed ? `${next.name} is closed. The expense link is off.` : "Fund saved.",
 			view: {
 				name: "program",
 				id
@@ -971,7 +1523,90 @@ var useLedger = create()(persist((set, get) => ({
 			history: []
 		});
 	},
+	addChurch: (input) => {
+		const state = get();
+		const viewer = viewerOf(state);
+		if (!viewer || !canAddChurch(viewer)) {
+			set({ notice: "Only a treasurer adds a church under their own level." });
+			return;
+		}
+		const name = input.name.trim();
+		if (!name) return;
+		const churchId = uid();
+		let people = state.people;
+		let leaderName = "";
+		if (input.leaderId) {
+			const target = people.find((person) => person.id === input.leaderId);
+			if (!target || !isInSubtree(state.units, viewer.unitId, target.unitId)) {
+				set({ notice: "Choose a person you can see." });
+				return;
+			}
+			if (target.role === "treasurer" || target.role === "admin" || target.id === viewer.id) {
+				set({ notice: "Treasurers and admins keep their seat. Pick a member, or add a new church leader." });
+				return;
+			}
+			leaderName = target.name;
+			people = people.map((person) => person.id === target.id ? {
+				...person,
+				role: "church_leader",
+				unitId: churchId
+			} : person);
+		} else {
+			leaderName = input.leaderName?.trim() ?? "";
+			if (!leaderName) {
+				set({ notice: "Name the church leader." });
+				return;
+			}
+			people = [...people, {
+				id: uid(),
+				name: leaderName,
+				role: "church_leader",
+				bands: [],
+				unitId: churchId
+			}];
+		}
+		const church = {
+			id: churchId,
+			name,
+			kind: "church",
+			parentId: viewer.unitId
+		};
+		set({
+			units: [...state.units, church],
+			people,
+			notice: `${church.name} is under you. ${leaderName} can sign in as church leader.`,
+			view: { name: "tree" },
+			history: []
+		});
+	},
+	addUnitPerson: (name, role, unitId) => {
+		const state = get();
+		const viewer = viewerOf(state);
+		const trimmed = name.trim();
+		if (!viewer || !canAddFund(viewer) || !trimmed) return null;
+		if (!isInSubtree(state.units, viewer.unitId, unitId)) {
+			set({ notice: "That church is outside your level." });
+			return null;
+		}
+		if (role !== "member" && role !== "fund_approver" && role !== "fund_coordinator") {
+			set({ notice: "Add a member, an approver, or a coordinator." });
+			return null;
+		}
+		const person = {
+			id: uid(),
+			name: trimmed,
+			role,
+			bands: [],
+			unitId
+		};
+		set({
+			people: [...state.people, person],
+			notice: `${person.name} can sign in as ${roleLabel(role)}.`
+		});
+		return person.id;
+	},
 	recordGift: (programId, draft) => {
+		if (!get().programs.find((item) => item.id === programId)) return;
 		set({ entries: [blankEntry({
 			id: uid(),
 			kind: "income",
@@ -988,6 +1623,8 @@ var useLedger = create()(persist((set, get) => ({
 		}), ...get().entries] });
 	},
 	submitPublicExpense: (programId, draft) => {
+		const program = get().programs.find((item) => item.id === programId);
+		if (!program || !fundAcceptsClaims(program)) return false;
 		set({ entries: [blankEntry({
 			id: uid(),
 			kind: "expense",
@@ -1003,9 +1640,17 @@ var useLedger = create()(persist((set, get) => ({
 			stepIndex: 0,
 			timeline: [eventStamp("link", "submitted", draft.note, "Submitted")]
 		}), ...get().entries] });
+		return true;
 	},
 	register: (eventId, headcount, note) => {
-		const personId = get().viewerId;
+		const state = get();
+		const viewer = viewerOf(state);
+		const event = state.events.find((item) => item.id === eventId);
+		if (!viewer || !event || !isInSubtree(state.units, viewer.unitId, event.unitId)) {
+			set({ notice: "That event is not in your church." });
+			return;
+		}
+		const personId = viewer.id;
 		const count = Math.max(1, Math.min(20, Math.round(headcount)));
 		const existing = get().registrations.find((item) => item.eventId === eventId && item.personId === personId);
 		const row = {
@@ -1043,12 +1688,13 @@ var useLedger = create()(persist((set, get) => ({
 	}
 }), {
 	name: "steward-ledger-v1",
-	version: 3,
+	version: 4,
 	skipHydration: true,
 	partialize: (state) => ({
 		viewerId: state.viewerId,
 		signedIn: state.signedIn,
 		homeMode: state.homeMode,
+		units: state.units,
 		people: state.people,
 		programs: state.programs,
 		entries: state.entries,
@@ -1057,12 +1703,13 @@ var useLedger = create()(persist((set, get) => ({
 	}),
 	merge: (persisted, current) => {
 		const saved = persisted;
-		if (!saved?.people || !saved.programs || !saved.entries || !saved.viewerId) return current;
+		if (!saved?.people || !saved.programs || !saved.entries || !saved.units || !saved.viewerId) return current;
 		return {
 			...current,
 			viewerId: saved.viewerId,
 			signedIn: saved.signedIn ?? false,
 			homeMode: saved.homeMode ?? "dashboard",
+			units: saved.units,
 			people: saved.people,
 			programs: saved.programs,
 			entries: saved.entries,
@@ -1071,19 +1718,22 @@ var useLedger = create()(persist((set, get) => ({
 		};
 	},
 	migrate: (persisted, version) => {
-		if (version < 3) return fresh();
+		if (version < 4) return fresh();
 		return persisted;
 	}
 }));
 function useViewer() {
 	return useLedger((s) => s.people.find((p) => p.id === s.viewerId) ?? s.people[0]);
 }
-function canSeeProgram(person, program) {
-	if (person.role === "admin" || person.role === "treasurer") return true;
-	if (person.bands.includes(program.band)) return true;
-	const ids = [program.primary.approverId, program.primary.backupId];
-	for (const level of program.extraLevels) ids.push(level.approverId, level.backupId);
-	return ids.includes(person.id);
+function applyCoordinator(state, coordinatorId, rootId) {
+	if (!coordinatorId) return { people: state.people };
+	const coordinator = state.people.find((person) => person.id === coordinatorId);
+	if (!coordinator || !isInSubtree(state.units, rootId, coordinator.unitId)) return null;
+	if (coordinator.role !== "member") return { people: state.people };
+	return { people: state.people.map((person) => person.id === coordinator.id ? {
+		...person,
+		role: "fund_coordinator"
+	} : person) };
 }
 function cn(...parts) {
 	return twMerge(parts.filter(Boolean).join(" "));
@@ -1177,4 +1827,4 @@ function Notice({ text, onClose }) {
 	});
 }
 //#endregion
-export { pushDigit as A, isOnStep as C, prettyDate as D, personName as E, todayISO as F, useLedger as I, useViewer as L, roleLabel as M, seesAllFunds as N, prettyWhen as O, signedMoney as P, visiblePrograms as R, giftsOn as S, pendingOn as T, canSeeProgram as _, EXPENSE_CATEGORIES as a, entryPerson as b, Keypad as c, ORG_PLACE as d, ROLES as f, canDecide as g, approvalChain as h, Chip as i, queueFor as j, programName as k, Notice as l, TextInput as m, BackHeader as n, Field as o, SelectInput as p, Button as r, INCOME_CATEGORIES as s, BANDS as t, ORG as u, committedOn as v, money as w, fundConfigValid as x, deductibleOn as y };
+export { isOnStep as A, seesAllFunds as B, churchesInScope as C, fundConfigValid as D, entryPerson as E, prettyWhen as F, unitKindLabel as G, todayISO as H, programName as I, visibleEntries as J, useLedger as K, pushDigit as L, pendingOn as M, personName as N, giftsOn as O, prettyDate as P, queueFor as R, canSeeProgram as S, deductibleOn as T, treasurerCovers as U, signedMoney as V, unitDepth as W, visiblePrograms as X, visiblePeople as Y, visibleUnits as Z, canAddChurch as _, DEMO_PLACE as a, canManageFund as b, Field as c, Notice as d, ORG as f, approvalChain as g, TextInput as h, Chip as i, money as j, isInSubtree as k, INCOME_CATEGORIES as l, SelectInput as m, BackHeader as n, DEMO_TITLE as o, ROLES as p, useViewer as q, Button as r, EXPENSE_CATEGORIES as s, BANDS as t, Keypad as u, canAddFund as v, committedOn as w, canSeeEntry as x, canDecide as y, roleLabel as z };

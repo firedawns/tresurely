@@ -1,5 +1,7 @@
 import type { Entry, Person, Program, Role } from "./types";
 
+export { churchesInScope, visibleEntries, visiblePrograms, visibleUnits } from "./scope";
+
 export function isPosted(entry: Entry): boolean {
   return entry.status === "posted";
 }
@@ -66,22 +68,14 @@ export function programName(programs: Program[], id: string | null): string {
 
 export function roleLabel(role: Role): string {
   if (role === "fund_approver") return "Fund approver";
+  if (role === "fund_coordinator") return "Fund coordinator";
+  if (role === "church_leader") return "Church leader";
   if (role === "treasurer") return "Treasurer";
   if (role === "admin") return "Admin";
   return "Member";
 }
 
+/** Books for this person's own level: funds, gifts, and the weekly report. */
 export function seesAllFunds(person: Person): boolean {
-  return person.role === "admin" || person.role === "treasurer";
-}
-
-export function visiblePrograms(person: Person, programs: Program[]): Program[] {
-  if (seesAllFunds(person)) return programs;
-  return programs.filter((program) => person.bands.includes(program.band) || assignedToFund(person, program));
-}
-
-function assignedToFund(person: Person, program: Program): boolean {
-  const ids = [program.primary.approverId, program.primary.backupId];
-  for (const level of program.extraLevels) ids.push(level.approverId, level.backupId);
-  return ids.includes(person.id);
+  return person.role === "admin" || person.role === "treasurer" || person.role === "church_leader";
 }
