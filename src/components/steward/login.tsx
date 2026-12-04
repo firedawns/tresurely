@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ORG, ORG_PLACE, ROLES } from "@/lib/ledger/seed";
+import { DEMO_PLACE, DEMO_TITLE, ROLES } from "@/lib/ledger/seed";
 import { roleLabel } from "@/lib/ledger/select";
 import { useLedger } from "@/lib/ledger/store";
 import type { Role } from "@/lib/ledger/types";
 
 export function LoginScreen() {
   const people = useLedger((s) => s.people);
+  const units = useLedger((s) => s.units);
   const signIn = useLedger((s) => s.signIn);
   const [role, setRole] = useState<Role | null>(null);
   const list = people.filter((person) => person.role === role);
@@ -14,11 +15,11 @@ export function LoginScreen() {
     <div className="min-h-dvh bg-bg text-fg">
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line">
         <p className="text-sm text-muted">
-          {ORG} · {ORG_PLACE}
+          {DEMO_TITLE} · {DEMO_PLACE}
         </p>
         <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">Steward</h1>
         <p className="mt-4 max-w-sm text-sm text-muted">
-          Demo sign-in for the parish treasury. Pick a role, then a person. There is no password, SSO, or code.
+          Sample books for a church family. Pick a role, then a person. There is no password. Canadian dollars, and nothing is paid inside the app.
         </p>
 
         {role === null ? (
@@ -57,7 +58,7 @@ export function LoginScreen() {
                 className="rounded-3xl bg-surface px-5 py-4 text-left"
               >
                 <span className="block font-medium">Sign in as {person.name}</span>
-                <span className="text-sm text-muted">{person.bands.join(" · ")}</span>
+                <span className="text-sm text-muted">{units.find((unit) => unit.id === person.unitId)?.name}</span>
               </button>
             ))}
           </div>

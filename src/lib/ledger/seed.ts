@@ -70,13 +70,17 @@ export function seedPeople(): Person[] {
     { id: "sam", name: "Sam Patel", role: "fund_approver", bands: ["Outreach", "Facilities"], unitId: UNIT_ANNE },
     { id: "imani", name: "Imani Brooks", role: "fund_coordinator", bands: ["Youth"], unitId: UNIT_ANNE },
     { id: "noah", name: "Noah Kim", role: "member", bands: ["Outreach"], unitId: UNIT_ANNE },
+    { id: "nora", name: "Nora Ellis", role: "church_leader", bands: [], unitId: UNIT_PAUL },
     { id: "maya", name: "Maya Singh", role: "fund_approver", bands: ["Outreach"], unitId: UNIT_PAUL },
     { id: "chris", name: "Chris Doyle", role: "fund_approver", bands: ["Facilities"], unitId: UNIT_PAUL },
     { id: "ada", name: "Ada Mensah", role: "member", bands: ["Outreach", "Facilities"], unitId: UNIT_PAUL },
   ];
 }
 
-function fund(partial: Program): Program {
+function fund(
+  partial: Omit<Program, "purpose" | "closed" | "coordinatorId" | "creatorId" | "memberIds"> &
+    Partial<Pick<Program, "purpose" | "closed" | "coordinatorId" | "creatorId" | "memberIds">>,
+): Program {
   return {
     purpose: "",
     closed: false,

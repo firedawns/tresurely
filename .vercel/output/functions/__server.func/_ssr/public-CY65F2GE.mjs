@@ -1,7 +1,7 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { q as require_react, x as require_jsx_runtime, y as Link } from "../_libs/@tanstack/react-router+[...].mjs";
-import { A as pushDigit, F as todayISO, I as useLedger, a as EXPENSE_CATEGORIES, c as Keypad, i as Chip, m as TextInput, o as Field, r as Button, u as ORG, w as money } from "./ui-dtL1gt9P.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/public-BYDIbu8g.js
+import { H as todayISO, K as useLedger, L as pushDigit, c as Field, f as ORG, h as TextInput, i as Chip, j as money, r as Button, s as EXPENSE_CATEGORIES, u as Keypad } from "./ui-RDa3z-lh.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/public-CY65F2GE.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function useBooksReady() {
@@ -152,7 +152,7 @@ function PublicExpense({ programId }) {
 		className: "pt-8 text-sm text-muted",
 		children: "Opening the fund…"
 	}) });
-	if (!program) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+	if (!program || program.closed) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 		className: "font-display mt-6 text-3xl tracking-tight",
 		children: "This link is closed"
 	}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -229,14 +229,13 @@ function PublicExpense({ programId }) {
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 					disabled: amount <= 0 || !name.trim(),
 					onClick: () => {
-						submit(program.id, {
+						if (submit(program.id, {
 							amount,
 							category,
 							note: note.trim(),
 							date: todayISO(),
 							externalName: name
-						});
-						setDone(true);
+						})) setDone(true);
 					},
 					children: "Submit for approval"
 				})

@@ -140,7 +140,7 @@ export function PublicExpense({ programId }: { programId: string }) {
     );
   }
 
-  if (!program) {
+  if (!program || program.closed) {
     return (
       <Shell>
         <h1 className="font-display mt-6 text-3xl tracking-tight">This link is closed</h1>
@@ -187,14 +187,14 @@ export function PublicExpense({ programId }: { programId: string }) {
         <Button
           disabled={amount <= 0 || !name.trim()}
           onClick={() => {
-            submit(program.id, {
+            const accepted = submit(program.id, {
               amount,
               category,
               note: note.trim(),
               date: todayISO(),
               externalName: name,
             });
-            setDone(true);
+            if (accepted) setDone(true);
           }}
         >
           Submit for approval

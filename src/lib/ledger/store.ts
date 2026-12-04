@@ -58,6 +58,7 @@ export type FundInput = {
   primary: ApproverSlot;
   extraLevels: ApproverSlot[];
   coordinatorId: string | null;
+  memberIds?: string[];
 };
 
 export type ChurchInput = {
@@ -526,7 +527,7 @@ export const useLedger = create<Ledger>()(
           closed: false,
           coordinatorId: input.coordinatorId || null,
           creatorId: viewer.role === "church_leader" ? viewer.id : null,
-          memberIds: [],
+          memberIds: input.memberIds ?? [],
           ...draft,
         };
         set({

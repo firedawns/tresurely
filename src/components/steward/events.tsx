@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { ORG } from "@/lib/ledger/seed";
 import { personName } from "@/lib/ledger/select";
+import { isInSubtree } from "@/lib/ledger/scope";
 import { prettyDate } from "@/lib/ledger/money";
 import { useLedger, useViewer } from "@/lib/ledger/store";
 import { BackHeader, Button, Field, TextInput } from "./ui";
 
 export function EventsScreen({ tab = false }: { tab?: boolean }) {
   const events = useLedger((s) => s.events);
+  const units = useLedger((s) => s.units);
   const registrations = useLedger((s) => s.registrations);
+  const viewer = useViewer();
   const go = useLedger((s) => s.go);
-  const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = events.filter((event) => isInSubtree(units, viewer.unitId, event.unitId)).sort((a, b) => a.date.localeCompare(b.date));
 
   return (
     <div>
@@ -49,6 +52,7 @@ export function EventsScreen({ tab = false }: { tab?: boolean }) {
 
 export function EventScreen({ id }: { id: string }) {
   const event = useLedger((s) => s.events.find((item) => item.id === id));
+  const units = useLedger((s) => s.units);
   const registrations = useLedger((s) => s.registrations);
   const people = useLedger((s) => s.people);
   const register = useLedger((s) => s.register);
@@ -60,11 +64,11 @@ export function EventScreen({ id }: { id: string }) {
   const staff = viewer.role === "admin" || viewer.role === "treasurer";
   const rows = registrations.filter((row) => row.eventId === id);
 
-  if (!event) {
+  if (!event || !isInSubtree(units, viewer.unitId, event.unitId)) {
     return (
       <div>
         <BackHeader title="Event" />
-        <p className="px-4 py-8 text-sm text-muted">That event is not on the list.</p>
+        <p className="px-4 py-8 text-sm text-muted">That event is not in your church.</p>
       </div>
     );
   }

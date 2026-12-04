@@ -12,11 +12,14 @@ export function MoreScreen() {
   const go = useLedger((s) => s.go);
   const signOut = useLedger((s) => s.signOut);
   const reset = useLedger((s) => s.reset);
-  const books = viewer.role === "admin" || viewer.role === "treasurer";
+  const units = useLedger((s) => s.units);
+  const books = viewer.role === "admin" || viewer.role === "treasurer" || viewer.role === "church_leader";
+  const treasurer = viewer.role === "treasurer" || viewer.role === "admin";
+  const home = units.find((unit) => unit.id === viewer.unitId);
 
   return (
     <div className="px-4 pt-6 pb-4">
-      <p className="text-sm text-muted">{ORG}</p>
+      <p className="text-sm text-muted">{home?.name ?? ORG}</p>
       <h1 className="text-lg font-medium">{viewer.name}</h1>
       <p className="mt-1 text-sm text-muted">{roleLabel(viewer.role)}</p>
 
@@ -39,7 +42,22 @@ export function MoreScreen() {
         <Button variant="ghost" onClick={() => go({ name: "entry", kind: "expense" })}>
           Submit an expense
         </Button>
-        {books ? (
+        {viewer.role === "church_leader" || treasurer ? (
+          <Button variant="ghost" onClick={() => go({ name: "fund", id: "new" })}>
+            Add fund
+          </Button>
+        ) : null}
+        {treasurer ? (
+          <Button variant="ghost" onClick={() => go({ name: "church" })}>
+            Add church
+          </Button>
+        ) : null}
+        {treasurer ? (
+          <Button variant="ghost" onClick={() => go({ name: "tree" })}>
+            Org tree
+          </Button>
+        ) : null}
+        {treasurer ? (
           <Button variant="ghost" onClick={() => go({ name: "report" })}>
             Weekly report
           </Button>
