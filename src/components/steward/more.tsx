@@ -1,0 +1,178 @@
+import { useEffect, useState } from "react";
+import { ORG } from "@/lib/ledger/seed";
+import { roleLabel } from "@/lib/ledger/select";
+import { useLedger, useViewer } from "@/lib/ledger/store";
+import type { HomeMode } from "@/lib/ledger/types";
+import { Button, Chip } from "./ui";
+
+export function MoreScreen() {
+  const viewer = useViewer();
+  const homeMode = useLedger((s) => s.homeMode);
+  const setHomeMode = useLedger((s) => s.setHomeMode);
+  const go = useLedger((s) => s.go);
+  const signOut = useLedger((s) => s.signOut);
+  const reset = useLedger((s) => s.reset);
+  const books = viewer.role === "admin" || viewer.role === "treasurer";
+
+  return (
+    <div className="px-4 pt-6 pb-4">
+      <p className="text-sm text-muted">{ORG}</p>
+      <h1 className="text-lg font-medium">{viewer.name}</h1>
+      <p className="mt-1 text-sm text-muted">{roleLabel(viewer.role)}</p>
+
+      <section className="mt-6">
+        <h2 className="text-sm font-medium text-muted">Home</h2>
+        <p className="mt-1 mb-3 text-sm text-muted">Switch between the full dashboard and a quiet screen of actions.</p>
+        <div className="flex gap-2">
+          <ModeChip mode="dashboard" current={homeMode} label="Dashboard" onPick={setHomeMode} />
+          <ModeChip mode="simple" current={homeMode} label="Simple home" onPick={setHomeMode} />
+        </div>
+      </section>
+
+      <div className="mt-6 flex flex-col gap-3">
+        <Button variant="ghost" onClick={() => go({ name: "claims" })}>
+          My claims
+        </Button>
+        <Button variant="ghost" onClick={() => go({ name: "events" })}>
+          Upcoming events
+        </Button>
+        <Button variant="ghost" onClick={() => go({ name: "entry", kind: "expense" })}>
+          Submit an expense
+        </Button>
+        {books ? (
+          <Button variant="ghost" onClick={() => go({ name: "report" })}>
+            Weekly report
+          </Button>
+        ) : null}
+        {books ? (
+          <Button variant="ghost" onClick={() => go({ name: "balances" })}>
+            Fund balances
+          </Button>
+        ) : null}
+        {viewer.role === "treasurer" || viewer.role === "admin" ? (
+          <Button variant="ghost" onClick={() => go({ name: "entry", kind: "income" })}>
+            Record a gift
+          </Button>
+        ) : null}
+        <Button variant="ghost" onClick={() => go({ name: "activity" })}>
+          Activity
+        </Button>
+        <Button variant="ghost" onClick={() => go({ name: "install" })}>
+          Install on your phone
+        </Button>
+        <Button variant="ghost" onClick={() => go({ name: "receipts" })}>
+          CRA donation receipts
+        </Button>
+        <Button variant="ghost" onClick={signOut}>
+          Switch person
+        </Button>
+        <button type="button" onClick={reset} className="h-11 text-sm text-muted">
+          Restore sample parish
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ModeChip({
+  mode,
+  current,
+  label,
+  onPick,
+}: {
+  mode: HomeMode;
+  current: HomeMode;
+  label: string;
+  onPick: (mode: HomeMode) => void;
+}) {
+  return (
+    <Chip selected={current === mode} onClick={() => onPick(mode)}>
+      {label}
+    </Chip>
+  );
+}
+
+type InstallPrompt = Event & { prompt: () => Promise<void> };
+
+export function InstallScreen() {
+  const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setPrompt(event as InstallPrompt);
+    };
+    const onInstalled = () => setInstalled(true);
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  return (
+    <div className="px-4 pt-6 pb-8">
+      <button type="button" onClick={() => useLedger.getState().back()} className="text-sm text-muted">
+        Back
+      </button>
+      <h1 className="font-display mt-4 text-4xl leading-none tracking-tight">Add Steward to your home screen</h1>
+      <p className="mt-4 text-sm text-muted">
+        The first rollout is this installable web app. A native App Store or Play Store build comes later. Steward works in the browser and can open like an app once it is installed.
+      </p>
+      {installed ? <p className="mt-4 text-sm text-good">Steward is installed on this device.</p> : null}
+      {prompt ? (
+        <Button
+          className="mt-4 w-full"
+          onClick={() => {
+            void prompt.prompt();
+          }}
+        >
+          Install app
+        </Button>
+      ) : null}
+
+      <section className="mt-8 rounded-3xl bg-surface p-5">
+        <h2 className="font-medium">iPhone · Safari</h2>
+        <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
+          <li>Open Steward in Safari. Other browsers on iPhone cannot add a home screen icon this way.</li>
+          <li>Tap the Share button in the toolbar.</li>
+          <li>Scroll the sheet and tap Add to Home Screen.</li>
+          <li>Confirm the name Steward, then tap Add.</li>
+        </ol>
+      </section>
+      <section className="mt-3 rounded-3xl bg-surface p-5">
+        <h2 className="font-medium">Android · Chrome</h2>
+        <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
+          <li>Open Steward in Chrome.</li>
+          <li>Tap the menu, the three dots at the top of the browser.</li>
+          <li>Tap Install app, or Add to Home Screen if Install app is not listed.</li>
+          <li>Confirm. Steward opens from the home screen without the browser bar.</li>
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+export function ReceiptsScreen() {
+  const go = useLedger((s) => s.go);
+  return (
+    <div className="px-4 pt-6">
+      <button type="button" onClick={() => useLedger.getState().back()} className="text-sm text-muted">
+        Back
+      </button>
+      <p className="mt-4 text-sm text-muted">{ORG}</p>
+      <h1 className="font-display mt-2 text-4xl leading-none tracking-tight">CRA donation receipts</h1>
+      <section className="mt-6 rounded-3xl border border-dashed border-line p-5">
+        <p className="font-medium">Coming later</p>
+        <p className="mt-2 text-sm text-muted">
+          Official Canada Revenue Agency donation receipts are not issued in this demo. A gift recorded in Steward can be marked tax-deductible in the parish books. The treasurer still prepares any official receipt outside the app.
+        </p>
+      </section>
+      <Button className="mt-6 w-full" variant="ghost" onClick={() => go({ name: "home" })}>
+        Back to home
+      </Button>
+    </div>
+  );
+}

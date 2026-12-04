@@ -1,0 +1,68 @@
+import { useState } from "react";
+import { ORG, ORG_PLACE, ROLES } from "@/lib/ledger/seed";
+import { roleLabel } from "@/lib/ledger/select";
+import { useLedger } from "@/lib/ledger/store";
+import type { Role } from "@/lib/ledger/types";
+
+export function LoginScreen() {
+  const people = useLedger((s) => s.people);
+  const signIn = useLedger((s) => s.signIn);
+  const [role, setRole] = useState<Role | null>(null);
+  const list = people.filter((person) => person.role === role);
+
+  return (
+    <div className="min-h-dvh bg-bg text-fg">
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line">
+        <p className="text-sm text-muted">
+          {ORG} · {ORG_PLACE}
+        </p>
+        <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">Steward</h1>
+        <p className="mt-4 max-w-sm text-sm text-muted">
+          Demo sign-in for the parish treasury. Pick a role, then a person. There is no password, SSO, or code.
+        </p>
+
+        {role === null ? (
+          <div className="mt-8 flex flex-col gap-3">
+            {ROLES.map((item) => {
+              const count = people.filter((person) => person.role === item).length;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setRole(item)}
+                  className="flex items-center justify-between rounded-3xl bg-surface px-5 py-4 text-left"
+                >
+                  <span>
+                    <span className="block font-medium">{roleLabel(item)}</span>
+                    <span className="text-sm text-muted">
+                      {count} {count === 1 ? "person" : "people"}
+                    </span>
+                  </span>
+                  <span className="text-sm text-muted">Open</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-8 flex flex-col gap-3">
+            <button type="button" onClick={() => setRole(null)} className="self-start text-sm text-muted">
+              All roles
+            </button>
+            <h2 className="text-lg font-medium">{roleLabel(role)}</h2>
+            {list.map((person) => (
+              <button
+                key={person.id}
+                type="button"
+                onClick={() => signIn(person.id)}
+                className="rounded-3xl bg-surface px-5 py-4 text-left"
+              >
+                <span className="block font-medium">Sign in as {person.name}</span>
+                <span className="text-sm text-muted">{person.bands.join(" · ")}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

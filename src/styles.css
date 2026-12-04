@@ -46,8 +46,45 @@
     outline-offset: 2px;
   }
 
-  input[type="date"] {
+  input[type="date"],
+  select {
     color-scheme: dark;
+  }
+}
+
+.report-muted {
+  color: var(--color-muted);
+}
+
+.print-sheet,
+.print-sheet .report-card {
+  background: #f4f1ea;
+  color: #141510;
+}
+
+.print-sheet .report-muted {
+  color: #5c584f;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #141510 !important;
+  }
+
+  .report-page,
+  .report-page .report-card {
+    background: #fff !important;
+    color: #141510 !important;
+    box-shadow: none !important;
+  }
+
+  .report-page .report-muted {
+    color: #5c584f !important;
   }
 }
 

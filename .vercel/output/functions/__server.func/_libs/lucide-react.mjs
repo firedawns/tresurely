@@ -95,6 +95,34 @@ var ArrowLeft = createLucideIcon("arrow-left", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Calendar = createLucideIcon("calendar", [
+	["path", {
+		d: "M8 2v4",
+		key: "1cmpym"
+	}],
+	["path", {
+		d: "M16 2v4",
+		key: "4m81vk"
+	}],
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "4",
+		rx: "2",
+		key: "1hopcy"
+	}],
+	["path", {
+		d: "M3 10h18",
+		key: "8toen8"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var House = createLucideIcon("house", [["path", {
 	d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
 	key: "5wwlr5"
@@ -115,6 +143,93 @@ var Inbox = createLucideIcon("inbox", [["polyline", {
 	d: "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z",
 	key: "oot6mr"
 }]]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Landmark = createLucideIcon("landmark", [
+	["line", {
+		x1: "3",
+		x2: "21",
+		y1: "22",
+		y2: "22",
+		key: "j8o0r"
+	}],
+	["line", {
+		x1: "6",
+		x2: "6",
+		y1: "18",
+		y2: "11",
+		key: "10tf0k"
+	}],
+	["line", {
+		x1: "10",
+		x2: "10",
+		y1: "18",
+		y2: "11",
+		key: "54lgf6"
+	}],
+	["line", {
+		x1: "14",
+		x2: "14",
+		y1: "18",
+		y2: "11",
+		key: "380y"
+	}],
+	["line", {
+		x1: "18",
+		x2: "18",
+		y1: "18",
+		y2: "11",
+		key: "1kevvc"
+	}],
+	["polygon", {
+		points: "12 2 20 7 4 7",
+		key: "jkujk7"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Menu = createLucideIcon("menu", [
+	["path", {
+		d: "M4 12h16",
+		key: "1lakjw"
+	}],
+	["path", {
+		d: "M4 18h16",
+		key: "19g7jn"
+	}],
+	["path", {
+		d: "M4 6h16",
+		key: "1o0s65"
+	}]
+]);
+/**
+* @license lucide-react v0.510.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Receipt = createLucideIcon("receipt", [
+	["path", {
+		d: "M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z",
+		key: "q3az6g"
+	}],
+	["path", {
+		d: "M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8",
+		key: "1h4pet"
+	}],
+	["path", {
+		d: "M12 17.5v-11",
+		key: "1jc1ny"
+	}]
+]);
 /**
 * @license lucide-react v0.510.0 - ISC
 *
@@ -162,4 +277,4 @@ var Users = createLucideIcon("users", [
 	}]
 ]);
 //#endregion
-export { ArrowLeft as a, House as i, TriangleAlert as n, Inbox as r, Users as t };
+export { Landmark as a, Calendar as c, Menu as i, ArrowLeft as l, TriangleAlert as n, Inbox as o, Receipt as r, House as s, Users as t };

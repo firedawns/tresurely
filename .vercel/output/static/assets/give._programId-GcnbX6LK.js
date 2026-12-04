@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-Dk72oS4N.js";import{n as t}from"./index-BSr0VgK0.js";import{n}from"./public-jycr-RwF.js";var r=e();function i(){let{programId:e}=t.useParams();return(0,r.jsx)(n,{programId:e})}export{i as component};

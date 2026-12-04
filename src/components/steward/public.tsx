@@ -69,7 +69,7 @@ export function PublicGift({ programId }: { programId: string }) {
           {money(amount)} to {program.name} is marked tax-deductible for {name.trim()}.
         </p>
         <p className="mt-2 text-sm text-muted">
-          This is the church record. An official receipt still comes from the treasurer.
+          This is the parish record. An official CRA receipt is not issued here. That step is still coming later.
         </p>
         <Button
           className="mt-6 w-full"
@@ -89,7 +89,9 @@ export function PublicGift({ programId }: { programId: string }) {
     <Shell>
       <p className="mt-6 text-sm text-muted">{program.band}</p>
       <h1 className="font-display text-4xl leading-none tracking-tight">Give to {program.name}</h1>
-      <p className="mt-3 text-sm text-muted">Your name is stored with the gift so it can be receipted as tax-deductible.</p>
+      <p className="mt-3 text-sm text-muted">
+        Your name is stored with the gift and marked tax-deductible in the parish books. This is not an official CRA receipt.
+      </p>
       <div className="mt-6 flex flex-col gap-4">
         <div className="rounded-3xl bg-surface px-4 py-6 text-center">
           <p className="font-display text-5xl tracking-tight tabular-nums">{money(amount)}</p>
@@ -152,9 +154,9 @@ export function PublicExpense({ programId }: { programId: string }) {
       <Shell>
         <h1 className="font-display mt-6 text-4xl tracking-tight">Sent for approval</h1>
         <p className="mt-3 text-lg">
-          {money(amount)} will come out of {program.name} only after the treasurer approves it.
+          {money(amount)} for {program.name} will follow the fund’s approvers, then the treasurer.
         </p>
-        <p className="mt-2 text-sm text-muted">Nothing is deducted while it is waiting.</p>
+        <p className="mt-2 text-sm text-muted">Steward does not send the money. Payment, if approved, happens outside the app.</p>
       </Shell>
     );
   }
@@ -163,7 +165,7 @@ export function PublicExpense({ programId }: { programId: string }) {
     <Shell>
       <p className="mt-6 text-sm text-muted">{program.band}</p>
       <h1 className="font-display text-4xl leading-none tracking-tight">Expense for {program.name}</h1>
-      <p className="mt-3 text-sm text-muted">The treasurer reviews this before it is deducted from the fund.</p>
+      <p className="mt-3 text-sm text-muted">The fund’s approvers review this, then the treasurer. Nothing is paid inside the app.</p>
       <div className="mt-6 flex flex-col gap-4">
         <div className="rounded-3xl bg-surface px-4 py-6 text-center">
           <p className="font-display text-5xl tracking-tight tabular-nums">{money(amount)}</p>

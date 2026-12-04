@@ -1,4 +1,6 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { ArrowLeft } from "lucide-react";
+import { useLedger } from "@/lib/ledger/store";
 import { cn } from "./cn";
 
 export function Button({
@@ -61,6 +63,38 @@ export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
         props.className,
       )}
     />
+  );
+}
+
+export function SelectInput(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      {...props}
+      className={cn(
+        "h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-base text-fg",
+        props.className,
+      )}
+    />
+  );
+}
+
+export function BackHeader({ title, hint }: { title: string; hint?: string }) {
+  const back = useLedger((s) => s.back);
+  return (
+    <header className="flex items-center gap-3 px-4 pt-5 pb-2">
+      <button
+        type="button"
+        onClick={back}
+        aria-label="Back"
+        className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface"
+      >
+        <ArrowLeft className="size-5" />
+      </button>
+      <div className="min-w-0">
+        <h1 className="truncate text-lg font-medium">{title}</h1>
+        {hint ? <p className="truncate text-sm text-muted">{hint}</p> : null}
+      </div>
+    </header>
   );
 }
 

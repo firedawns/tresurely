@@ -2,7 +2,7 @@ import { i as __toESM } from "../_runtime.mjs";
 import { _ as createFileRoute, b as useRouter, d as Scripts, f as HeadContent, g as lazyRouteComponent, h as Outlet, m as createRouter, q as require_react, v as createRootRoute, x as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-DRLF2OZU.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-BgsjPtSq.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -340,8 +340,9 @@ function PreviewHostBridge() {
 	}, [router]);
 	return null;
 }
-var styles_default = "/assets/styles-BW9xvzsL.css";
+var styles_default = "/assets/styles-DTjrhgJr.css";
 var APP_NAME = "Steward";
+var THEME = "#0c0d0b";
 var Route$3 = createRootRoute({
 	head: () => ({
 		meta: [
@@ -353,11 +354,15 @@ var Route$3 = createRootRoute({
 			{ title: APP_NAME },
 			{
 				name: "description",
-				content: "Program money for churches and movements. Fast to log, clear to approve."
+				content: "Parish treasury for St. Brigid. Expense claims, approvals, and events. Demo data stays on this device."
 			},
 			{
 				name: "theme-color",
-				content: "#0c0d0b"
+				content: THEME
+			},
+			{
+				name: "apple-mobile-web-app-title",
+				content: APP_NAME
 			}
 		],
 		links: [
@@ -385,16 +390,16 @@ var Route$3 = createRootRoute({
 			},
 			{
 				rel: "manifest",
-				href: "/__grok/manifest.webmanifest"
+				href: "/manifest.webmanifest"
 			},
 			{
 				rel: "apple-touch-icon",
-				href: "/__grok/icon-180.png"
+				href: "/icons/icon-180.png"
 			}
 		]
 	}),
 	component: () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("html", {
-		lang: "en",
+		lang: "en-CA",
 		suppressHydrationWarning: true,
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("head", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeadContent, {}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("body", { children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PreviewHostBridge, {}),
@@ -403,11 +408,11 @@ var Route$3 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter$2 = () => import("./routes-BQVxnWwB.mjs");
+var $$splitComponentImporter$2 = () => import("./routes-D9fg00Dv.mjs");
 var Route$2 = createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter$2, "component") });
-var $$splitComponentImporter$1 = () => import("./give._programId-_U-Y9kro.mjs");
+var $$splitComponentImporter$1 = () => import("./give._programId-CNn-fvH7.mjs");
 var Route$1 = createFileRoute("/give/$programId")({ component: lazyRouteComponent($$splitComponentImporter$1, "component") });
-var $$splitComponentImporter = () => import("./spend._programId-DsqLBR9u.mjs");
+var $$splitComponentImporter = () => import("./spend._programId-UHGkXWV9.mjs");
 var Route = createFileRoute("/spend/$programId")({ component: lazyRouteComponent($$splitComponentImporter, "component") });
 var rootRouteChildren = {
 	IndexRoute: Route$2.update({

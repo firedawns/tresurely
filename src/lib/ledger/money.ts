@@ -23,12 +23,27 @@ export function todayISO(): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-export function prettyDate(iso: string): string {
+export function prettyDate(iso: string, withYear = false): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
   return new Date(y, m - 1, d).toLocaleDateString("en-CA", {
     month: "short",
     day: "numeric",
+    year: withYear ? "numeric" : undefined,
+  });
+}
+
+/** Timeline stamps in America/Toronto, civil dates as en-CA. */
+export function prettyWhen(iso: string): string {
+  if (!iso.includes("T")) return prettyDate(iso, true);
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString("en-CA", {
+    timeZone: "America/Toronto",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
