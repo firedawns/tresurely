@@ -4,12 +4,22 @@ import { approvalChain, canDecide, fundConfigValid } from "./chain";
 import { uid } from "./money";
 import { roleLabel } from "./select";
 import {
+  canAddChurch,
+  canAddFund,
+  canManageFund,
+  canSeeProgram,
+  fundAcceptsClaims,
+  isInSubtree,
+  treasurerCovers,
+} from "./scope";
+import {
   ADMIN_ID,
   seedEntries,
   seedEvents,
   seedPeople,
   seedPrograms,
   seedRegistrations,
+  seedUnits,
 } from "./seed";
 import type {
   ApproverSlot,
@@ -23,6 +33,7 @@ import type {
   Registration,
   Role,
   TimelineEvent,
+  Unit,
   View,
 } from "./types";
 
@@ -30,11 +41,29 @@ type Data = {
   viewerId: string;
   signedIn: boolean;
   homeMode: HomeMode;
+  units: Unit[];
   people: Person[];
   programs: Program[];
   entries: Entry[];
   events: ParishEvent[];
   registrations: Registration[];
+};
+
+export type FundInput = {
+  name: string;
+  purpose: string;
+  band: string;
+  budget: number;
+  unitId: string;
+  primary: ApproverSlot;
+  extraLevels: ApproverSlot[];
+  coordinatorId: string | null;
+};
+
+export type ChurchInput = {
+  name: string;
+  leaderId?: string;
+  leaderName?: string;
 };
 
 type Ledger = Data & {
@@ -61,13 +90,17 @@ type Ledger = Data & {
   markPaid: (id: string, date: string, method: string) => void;
   invite: (name: string, role: Role, bands: string[]) => void;
   updatePerson: (id: string, patch: { name?: string; role?: Role; bands?: string[] }) => void;
-  addProgram: (name: string, band: string, budget: number, primary: ApproverSlot, extraLevels: ApproverSlot[]) => void;
+  addProgram: (input: FundInput) => void;
   updateProgram: (
     id: string,
-    patch: Partial<Pick<Program, "name" | "band" | "budget" | "primary" | "extraLevels">>,
+    patch: Partial<
+      Pick<Program, "name" | "purpose" | "band" | "budget" | "unitId" | "primary" | "extraLevels" | "coordinatorId" | "closed" | "memberIds">
+    >,
   ) => void;
+  addChurch: (input: ChurchInput) => void;
+  addUnitPerson: (name: string, role: Role, unitId: string) => string | null;
   recordGift: (programId: string, draft: GiftDraft) => void;
-  submitPublicExpense: (programId: string, draft: PublicExpenseDraft) => void;
+  submitPublicExpense: (programId: string, draft: PublicExpenseDraft) => boolean;
   register: (eventId: string, headcount: number, note: string) => void;
   cancelRegistration: (id: string) => void;
   reset: () => void;
@@ -123,6 +156,7 @@ function fresh(): Data {
     viewerId: ADMIN_ID,
     signedIn: false,
     homeMode: "dashboard",
+    units: seedUnits(),
     people: seedPeople(),
     programs: seedPrograms(),
     entries: seedEntries(),
@@ -141,12 +175,24 @@ function eventStamp(actorId: string, action: TimelineEvent["action"], comment: s
   return { id: uid(), at: new Date().toISOString(), actorId, action, comment, step };
 }
 
+function viewerOf(state: Ledger): Person | undefined {
+  return state.people.find((item) => item.id === state.viewerId);
+}
+
 function findClaim(state: Ledger, id: string): { entry: Entry; program: Program; person: Person } | null {
   const entry = state.entries.find((item) => item.id === id);
-  const person = state.people.find((item) => item.id === state.viewerId);
+  const person = viewerOf(state);
   const program = state.programs.find((item) => item.id === entry?.programId);
   if (!entry || !person || !program) return null;
+  if (!canSeeProgram(person, program, state.units)) return null;
   return { entry, program, person };
+}
+
+function peopleInScope(state: Ledger, ids: string[], rootId: string): boolean {
+  return ids.every((id) => {
+    const person = state.people.find((item) => item.id === id);
+    return Boolean(person && isInSubtree(state.units, rootId, person.unitId));
+  });
 }
 
 export const useLedger = create<Ledger>()(
@@ -173,8 +219,27 @@ export const useLedger = create<Ledger>()(
       setHomeMode: (homeMode) => set({ homeMode }),
       dismissNotice: () => set({ notice: null }),
       postEntry: (draft) => {
-        const personId = get().viewerId;
-        const entry = blankEntry({ id: uid(), ...draft, status: "posted", personId, reviewNote: "" });
+        const state = get();
+        const viewer = viewerOf(state);
+        if (!viewer || (viewer.role !== "treasurer" && viewer.role !== "admin" && viewer.role !== "church_leader")) {
+          set({ notice: "Only the treasurer records a gift." });
+          return;
+        }
+        if (draft.programId) {
+          const program = state.programs.find((item) => item.id === draft.programId);
+          if (!program || !canSeeProgram(viewer, program, state.units)) {
+            set({ notice: "That fund is outside your church." });
+            return;
+          }
+        }
+        const entry = blankEntry({
+          id: uid(),
+          ...draft,
+          status: "posted",
+          personId: viewer.id,
+          reviewNote: "",
+          unitId: draft.programId ? undefined : viewer.unitId,
+        });
         const nav = pop(get);
         set({
           entries: [entry, ...get().entries],
@@ -183,16 +248,26 @@ export const useLedger = create<Ledger>()(
         });
       },
       submitRequest: (draft) => {
-        const personId = get().viewerId;
+        const state = get();
+        const viewer = viewerOf(state);
+        const program = state.programs.find((item) => item.id === draft.programId);
+        if (!viewer || !program || !canSeeProgram(viewer, program, state.units)) {
+          set({ notice: "That fund is not open for you." });
+          return;
+        }
+        if (!fundAcceptsClaims(program)) {
+          set({ notice: "This fund is closed." });
+          return;
+        }
         const entry = blankEntry({
           id: uid(),
           ...draft,
           kind: "expense",
           status: "pending",
-          personId,
+          personId: viewer.id,
           reviewNote: "",
           stepIndex: 0,
-          timeline: [eventStamp(personId, "submitted", draft.note, "Submitted")],
+          timeline: [eventStamp(viewer.id, "submitted", draft.note, "Submitted")],
         });
         const nav = pop(get);
         set({
@@ -202,10 +277,21 @@ export const useLedger = create<Ledger>()(
         });
       },
       resubmit: (id, draft) => {
-        const personId = get().viewerId;
+        const state = get();
+        const viewer = viewerOf(state);
+        const current = state.entries.find((entry) => entry.id === id);
+        const program = state.programs.find((item) => item.id === (draft.programId ?? current?.programId));
+        if (!viewer || !current || current.personId !== viewer.id || !program || !canSeeProgram(viewer, program, state.units)) {
+          set({ notice: "That claim is not yours to update." });
+          return;
+        }
+        if (!fundAcceptsClaims(program)) {
+          set({ notice: "This fund is closed." });
+          return;
+        }
         const nav = pop(get);
         set({
-          entries: get().entries.map((entry) =>
+          entries: state.entries.map((entry) =>
             entry.id === id
               ? {
                   ...entry,
@@ -215,7 +301,7 @@ export const useLedger = create<Ledger>()(
                   reviewNote: "",
                   stepIndex: 0,
                   paidNote: null,
-                  timeline: [...entry.timeline, eventStamp(personId, "resubmitted", draft.note, "Resubmitted")],
+                  timeline: [...entry.timeline, eventStamp(viewer.id, "resubmitted", draft.note, "Resubmitted")],
                 }
               : entry,
           ),
@@ -227,7 +313,7 @@ export const useLedger = create<Ledger>()(
         const state = get();
         const found = findClaim(state, id);
         if (!found) return;
-        const gate = canDecide(found.person, found.entry, found.program);
+        const gate = canDecide(found.person, found.entry, found.program, state.units);
         if (!gate.ok) {
           set({ notice: gate.reason });
           return;
@@ -261,7 +347,7 @@ export const useLedger = create<Ledger>()(
         const state = get();
         const found = findClaim(state, id);
         if (!found) return;
-        const gate = canDecide(found.person, found.entry, found.program);
+        const gate = canDecide(found.person, found.entry, found.program, state.units);
         if (!gate.ok) {
           set({ notice: gate.reason });
           return;
@@ -289,7 +375,7 @@ export const useLedger = create<Ledger>()(
         const state = get();
         const found = findClaim(state, id);
         if (!found) return;
-        const gate = canDecide(found.person, found.entry, found.program);
+        const gate = canDecide(found.person, found.entry, found.program, state.units);
         if (!gate.ok) {
           set({ notice: gate.reason });
           return;
@@ -327,9 +413,10 @@ export const useLedger = create<Ledger>()(
         const state = get();
         const person = state.people.find((item) => item.id === state.viewerId);
         const entry = state.entries.find((item) => item.id === id);
-        if (!person || !entry) return;
-        if (person.role !== "treasurer") {
-          set({ notice: "Only the treasurer marks a claim paid." });
+        const program = state.programs.find((item) => item.id === entry?.programId);
+        if (!person || !entry || !program) return;
+        if (!treasurerCovers(person, program, state.units)) {
+          set({ notice: "Only the treasurer for this church marks a claim paid." });
           return;
         }
         if (entry.status !== "approved") {
@@ -357,18 +444,32 @@ export const useLedger = create<Ledger>()(
         });
       },
       invite: (name, role, bands) => {
-        const person: Person = { id: uid(), name: name.trim(), role, bands };
+        const state = get();
+        const viewer = viewerOf(state);
+        if (!viewer || viewer.role !== "admin") {
+          set({ notice: "Only an admin adds people." });
+          return;
+        }
+        const person: Person = { id: uid(), name: name.trim(), role, bands, unitId: viewer.unitId };
+        if (!person.name) return;
         set({
-          people: [...get().people, person],
+          people: [...state.people, person],
           notice: `${person.name} added as ${roleLabel(role)}. Switch person to open Steward as them.`,
         });
       },
       updatePerson: (id, patch) => {
-        const people = get().people;
+        const state = get();
+        const viewer = viewerOf(state);
+        const people = state.people;
+        const target = people.find((person) => person.id === id);
+        if (!viewer || viewer.role !== "admin" || !target || !isInSubtree(state.units, viewer.unitId, target.unitId)) {
+          set({ notice: "That person is outside your church." });
+          return;
+        }
         const nextRole = patch.role;
         if (nextRole && nextRole !== "admin") {
           const admins = people.filter((person) => person.role === "admin" && person.id !== id);
-          if (admins.length === 0 && people.find((person) => person.id === id)?.role === "admin") {
+          if (admins.length === 0 && target.role === "admin") {
             set({ notice: "Keep at least one admin." });
             return;
           }
@@ -378,41 +479,178 @@ export const useLedger = create<Ledger>()(
           notice: "Person updated.",
         });
       },
-      addProgram: (name, band, budget, primary, extraLevels) => {
-        const draft = { primary, extraLevels: extraLevels.slice(0, 2) };
-        if (!fundConfigValid(draft, get().people)) {
+      addProgram: (input) => {
+        const state = get();
+        const viewer = viewerOf(state);
+        if (!viewer || !canAddFund(viewer)) {
+          set({ notice: "You cannot open a fund at this level." });
+          return;
+        }
+        const unitId = viewer.role === "church_leader" ? viewer.unitId : input.unitId;
+        if (!isInSubtree(state.units, viewer.unitId, unitId)) {
+          set({ notice: "That church is outside your level." });
+          return;
+        }
+        const name = input.name.trim();
+        const purpose = input.purpose.trim();
+        if (!name || !purpose) {
+          set({ notice: "Name the fund and say what it is for." });
+          return;
+        }
+        const draft = { primary: input.primary, extraLevels: input.extraLevels.slice(0, 2) };
+        if (!fundConfigValid(draft, state.people)) {
           set({ notice: "Each level needs an approver and a different backup." });
           return;
         }
-        const program: Program = { id: uid(), name: name.trim(), band, budget, ...draft };
+        const named = [
+          draft.primary.approverId,
+          draft.primary.backupId,
+          ...draft.extraLevels.flatMap((level) => [level.approverId, level.backupId]),
+        ];
+        if (!peopleInScope(state, named, viewer.unitId)) {
+          set({ notice: "Approvers have to be people you can see." });
+          return;
+        }
+        const coordinator = applyCoordinator(state, input.coordinatorId, viewer.unitId);
+        if (input.coordinatorId && !coordinator) {
+          set({ notice: "The coordinator has to be someone you can see." });
+          return;
+        }
+        const program: Program = {
+          id: uid(),
+          name,
+          purpose,
+          band: input.band,
+          budget: input.budget,
+          unitId,
+          closed: false,
+          coordinatorId: input.coordinatorId || null,
+          creatorId: viewer.role === "church_leader" ? viewer.id : null,
+          memberIds: [],
+          ...draft,
+        };
         set({
-          programs: [...get().programs, program],
-          notice: `${program.name} is open.`,
+          people: coordinator?.people ?? state.people,
+          programs: [...state.programs, program],
+          notice: program.creatorId ? `${program.name} is open. You are an approver on it.` : `${program.name} is open.`,
           view: { name: "program", id: program.id },
           history: [],
         });
       },
       updateProgram: (id, patch) => {
-        const current = get().programs.find((program) => program.id === id);
-        if (!current) return;
+        const state = get();
+        const viewer = viewerOf(state);
+        const current = state.programs.find((program) => program.id === id);
+        if (!viewer || !current || !canManageFund(viewer, current, state.units)) {
+          set({ notice: "You cannot change this fund." });
+          return;
+        }
+        const unitId = patch.unitId ?? current.unitId;
+        if (!isInSubtree(state.units, viewer.unitId, unitId) || (viewer.role === "church_leader" && unitId !== viewer.unitId)) {
+          set({ notice: "That church is outside your level." });
+          return;
+        }
         const next: Program = {
           ...current,
           ...patch,
+          unitId,
           name: patch.name?.trim() || current.name,
+          purpose: patch.purpose?.trim() || current.purpose,
+          coordinatorId: patch.coordinatorId === undefined ? current.coordinatorId : patch.coordinatorId || null,
           extraLevels: (patch.extraLevels ?? current.extraLevels).slice(0, 2),
         };
-        if (!fundConfigValid(next, get().people)) {
+        if (!fundConfigValid(next, state.people)) {
           set({ notice: "Each level needs an approver and a different backup." });
           return;
         }
+        const named = [
+          next.primary.approverId,
+          next.primary.backupId,
+          ...next.extraLevels.flatMap((level) => [level.approverId, level.backupId]),
+        ];
+        if (!peopleInScope(state, named, viewer.unitId)) {
+          set({ notice: "Approvers have to be people you can see." });
+          return;
+        }
+        const coordinator = applyCoordinator(state, next.coordinatorId, viewer.unitId);
+        if (next.coordinatorId && !coordinator) {
+          set({ notice: "The coordinator has to be someone you can see." });
+          return;
+        }
         set({
-          programs: get().programs.map((program) => (program.id === id ? next : program)),
-          notice: "Fund saved.",
+          people: coordinator?.people ?? state.people,
+          programs: state.programs.map((program) => (program.id === id ? next : program)),
+          notice: next.closed ? `${next.name} is closed. The expense link is off.` : "Fund saved.",
           view: { name: "program", id },
           history: [],
         });
       },
+      addChurch: (input) => {
+        const state = get();
+        const viewer = viewerOf(state);
+        if (!viewer || !canAddChurch(viewer)) {
+          set({ notice: "Only a treasurer adds a church under their own level." });
+          return;
+        }
+        const name = input.name.trim();
+        if (!name) return;
+        const churchId = uid();
+        let people = state.people;
+        let leaderName = "";
+        if (input.leaderId) {
+          const target = people.find((person) => person.id === input.leaderId);
+          if (!target || !isInSubtree(state.units, viewer.unitId, target.unitId)) {
+            set({ notice: "Choose a person you can see." });
+            return;
+          }
+          if (target.role === "treasurer" || target.role === "admin" || target.id === viewer.id) {
+            set({ notice: "Treasurers and admins keep their seat. Pick a member, or add a new church leader." });
+            return;
+          }
+          leaderName = target.name;
+          people = people.map((person) =>
+            person.id === target.id ? { ...person, role: "church_leader", unitId: churchId } : person,
+          );
+        } else {
+          leaderName = input.leaderName?.trim() ?? "";
+          if (!leaderName) {
+            set({ notice: "Name the church leader." });
+            return;
+          }
+          people = [...people, { id: uid(), name: leaderName, role: "church_leader", bands: [], unitId: churchId }];
+        }
+        const church: Unit = { id: churchId, name, kind: "church", parentId: viewer.unitId };
+        set({
+          units: [...state.units, church],
+          people,
+          notice: `${church.name} is under you. ${leaderName} can sign in as church leader.`,
+          view: { name: "tree" },
+          history: [],
+        });
+      },
+      addUnitPerson: (name, role, unitId) => {
+        const state = get();
+        const viewer = viewerOf(state);
+        const trimmed = name.trim();
+        if (!viewer || !canAddFund(viewer) || !trimmed) return null;
+        if (!isInSubtree(state.units, viewer.unitId, unitId)) {
+          set({ notice: "That church is outside your level." });
+          return null;
+        }
+        if (role !== "member" && role !== "fund_approver" && role !== "fund_coordinator") {
+          set({ notice: "Add a member, an approver, or a coordinator." });
+          return null;
+        }
+        const person: Person = { id: uid(), name: trimmed, role, bands: [], unitId };
+        set({
+          people: [...state.people, person],
+          notice: `${person.name} can sign in as ${roleLabel(role)}.`,
+        });
+        return person.id;
+      },
       recordGift: (programId, draft) => {
+        const program = get().programs.find((item) => item.id === programId);
+        if (!program) return;
         const entry = blankEntry({
           id: uid(),
           kind: "income",
@@ -430,6 +668,8 @@ export const useLedger = create<Ledger>()(
         set({ entries: [entry, ...get().entries] });
       },
       submitPublicExpense: (programId, draft) => {
+        const program = get().programs.find((item) => item.id === programId);
+        if (!program || !fundAcceptsClaims(program)) return false;
         const entry = blankEntry({
           id: uid(),
           kind: "expense",
@@ -446,9 +686,17 @@ export const useLedger = create<Ledger>()(
           timeline: [eventStamp("link", "submitted", draft.note, "Submitted")],
         });
         set({ entries: [entry, ...get().entries] });
+        return true;
       },
       register: (eventId, headcount, note) => {
-        const personId = get().viewerId;
+        const state = get();
+        const viewer = viewerOf(state);
+        const event = state.events.find((item) => item.id === eventId);
+        if (!viewer || !event || !isInSubtree(state.units, viewer.unitId, event.unitId)) {
+          set({ notice: "That event is not in your church." });
+          return;
+        }
+        const personId = viewer.id;
         const count = Math.max(1, Math.min(20, Math.round(headcount)));
         const existing = get().registrations.find((item) => item.eventId === eventId && item.personId === personId);
         const row: Registration = {
@@ -489,12 +737,13 @@ export const useLedger = create<Ledger>()(
     }),
     {
       name: "steward-ledger-v1",
-      version: 3,
+      version: 4,
       skipHydration: true,
       partialize: (state) => ({
         viewerId: state.viewerId,
         signedIn: state.signedIn,
         homeMode: state.homeMode,
+        units: state.units,
         people: state.people,
         programs: state.programs,
         entries: state.entries,
@@ -503,12 +752,13 @@ export const useLedger = create<Ledger>()(
       }),
       merge: (persisted, current) => {
         const saved = persisted as Partial<Data> | undefined;
-        if (!saved?.people || !saved.programs || !saved.entries || !saved.viewerId) return current;
+        if (!saved?.people || !saved.programs || !saved.entries || !saved.units || !saved.viewerId) return current;
         return {
           ...current,
           viewerId: saved.viewerId,
           signedIn: saved.signedIn ?? false,
           homeMode: saved.homeMode ?? "dashboard",
+          units: saved.units,
           people: saved.people,
           programs: saved.programs,
           entries: saved.entries,
@@ -517,7 +767,7 @@ export const useLedger = create<Ledger>()(
         };
       },
       migrate: (persisted, version) => {
-        if (version < 3) return fresh();
+        if (version < 4) return fresh();
         return persisted as Data;
       },
     },
@@ -528,10 +778,14 @@ export function useViewer() {
   return useLedger((s) => s.people.find((p) => p.id === s.viewerId) ?? s.people[0]!);
 }
 
-export function canSeeProgram(person: Person, program: Program): boolean {
-  if (person.role === "admin" || person.role === "treasurer") return true;
-  if (person.bands.includes(program.band)) return true;
-  const ids = [program.primary.approverId, program.primary.backupId];
-  for (const level of program.extraLevels) ids.push(level.approverId, level.backupId);
-  return ids.includes(person.id);
+function applyCoordinator(state: Ledger, coordinatorId: string | null, rootId: string): { people: Person[] } | null {
+  if (!coordinatorId) return { people: state.people };
+  const coordinator = state.people.find((person) => person.id === coordinatorId);
+  if (!coordinator || !isInSubtree(state.units, rootId, coordinator.unitId)) return null;
+  if (coordinator.role !== "member") return { people: state.people };
+  return {
+    people: state.people.map((person) => (person.id === coordinator.id ? { ...person, role: "fund_coordinator" } : person)),
+  };
 }
+
+export { canSeeProgram } from "./scope";

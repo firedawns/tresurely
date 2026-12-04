@@ -1,4 +1,11 @@
-export type Role = "member" | "fund_approver" | "treasurer" | "admin";
+export type Role =
+  | "member"
+  | "fund_approver"
+  | "fund_coordinator"
+  | "church_leader"
+  | "treasurer"
+  | "admin";
+
 export type Kind = "income" | "expense";
 
 /**
@@ -8,6 +15,16 @@ export type Kind = "income" | "expense";
 export type Status = "posted" | "pending" | "changes" | "rejected" | "approved";
 
 export type HomeMode = "dashboard" | "simple";
+
+export type UnitKind = "national" | "province" | "local" | "church";
+
+/** A level in the church family. Higher levels contain the units under them. */
+export type Unit = {
+  id: string;
+  name: string;
+  kind: UnitKind;
+  parentId: string | null;
+};
 
 export type ApproverSlot = {
   approverId: string;
@@ -19,6 +36,8 @@ export type Person = {
   name: string;
   role: Role;
   bands: string[];
+  /** Home level. A treasurer sees this unit and everything under it. */
+  unitId: string;
 };
 
 export type Program = {
@@ -26,6 +45,19 @@ export type Program = {
   name: string;
   band: string;
   budget: number;
+  purpose: string;
+  /** Church, or a higher level, that owns this fund. */
+  unitId: string;
+  closed: boolean;
+  /** Optional. A coordinator sees this fund and no others. */
+  coordinatorId: string | null;
+  /**
+   * Church leader who opened the fund. They are inserted as an approver
+   * layer before the treasurer when they are not already named on a slot.
+   */
+  creatorId: string | null;
+  /** Members added to this fund. They cannot browse funds they are not on. */
+  memberIds: string[];
   /** Required fund approver and a different backup. Neither may be blank. */
   primary: ApproverSlot;
   /** Zero to two further levels before the treasurer. */
@@ -77,6 +109,8 @@ export type Entry = {
   stepIndex: number;
   timeline: TimelineEvent[];
   paidNote: PaidNote | null;
+  /** Level for a gift that is not tagged to a fund. */
+  unitId?: string;
 };
 
 export type ParishEvent = {
@@ -86,6 +120,7 @@ export type ParishEvent = {
   time: string;
   place: string;
   blurb: string;
+  unitId: string;
 };
 
 export type Registration = {
@@ -113,6 +148,8 @@ export type View =
   | { name: "report" }
   | { name: "balances" }
   | { name: "fund"; id: string }
+  | { name: "tree" }
+  | { name: "church" }
   | { name: "more" }
   | { name: "install" }
   | { name: "receipts" };

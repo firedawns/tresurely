@@ -1,7 +1,9 @@
-import type { Entry, ParishEvent, Person, Program, Registration, TimelineEvent } from "./types";
+import type { Entry, ParishEvent, Person, Program, Registration, TimelineEvent, Unit } from "./types";
 
 export const ORG = "St. Brigid Parish";
 export const ORG_PLACE = "Toronto";
+export const DEMO_TITLE = "Church family";
+export const DEMO_PLACE = "Canada";
 export const BANDS = ["Youth", "Outreach", "Facilities"] as const;
 
 export const EXPENSE_CATEGORIES = [
@@ -18,57 +20,157 @@ export const INCOME_CATEGORIES = ["Offering", "Registration", "Donation", "Grant
 
 export const ADMIN_ID = "amelia";
 export const TREASURER_ID = "thomas";
+export const ONTARIO_TREASURER_ID = "claire";
+export const CANADA_TREASURER_ID = "naomi";
+export const CHURCH_LEADER_ID = "ruth";
 
-export const ROLES = ["member", "fund_approver", "treasurer", "admin"] as const;
+export const UNIT_CANADA = "canada";
+export const UNIT_ONTARIO = "ontario";
+export const UNIT_TORONTO = "toronto";
+export const UNIT_LONDON = "london";
+export const UNIT_BRIGID = "brigid";
+export const UNIT_ANNE = "anne";
+export const UNIT_PAUL = "paul";
+
+export const ROLES = ["member", "fund_approver", "fund_coordinator", "church_leader", "treasurer", "admin"] as const;
 
 function receiptSvg(title: string, amount: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#f4f1ea"/><rect x="28" y="28" width="584" height="304" fill="none" stroke="#1e201b" stroke-width="3"/><text x="52" y="92" font-family="Georgia, serif" font-size="28" fill="#141510">${title}</text><text x="52" y="156" font-family="Georgia, serif" font-size="48" fill="#141510">${amount}</text><text x="52" y="214" font-family="sans-serif" font-size="18" fill="#6f6b62">St. Brigid Parish · sample receipt</text><text x="52" y="252" font-family="sans-serif" font-size="16" fill="#6f6b62">Demo only. Not a real invoice.</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#f4f1ea"/><rect x="28" y="28" width="584" height="304" fill="none" stroke="#1e201b" stroke-width="3"/><text x="52" y="92" font-family="Georgia, serif" font-size="28" fill="#141510">${title}</text><text x="52" y="156" font-family="Georgia, serif" font-size="48" fill="#141510">${amount}</text><text x="52" y="214" font-family="sans-serif" font-size="18" fill="#6f6b62">Sample receipt</text><text x="52" y="252" font-family="sans-serif" font-size="16" fill="#6f6b62">Demo only. Not a real invoice.</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+export function seedUnits(): Unit[] {
+  return [
+    { id: UNIT_CANADA, name: "Canada", kind: "national", parentId: null },
+    { id: UNIT_ONTARIO, name: "Ontario", kind: "province", parentId: UNIT_CANADA },
+    { id: UNIT_TORONTO, name: "Toronto", kind: "local", parentId: UNIT_ONTARIO },
+    { id: UNIT_LONDON, name: "London", kind: "local", parentId: UNIT_ONTARIO },
+    { id: UNIT_BRIGID, name: "St. Brigid", kind: "church", parentId: UNIT_TORONTO },
+    { id: UNIT_ANNE, name: "St. Anne", kind: "church", parentId: UNIT_TORONTO },
+    { id: UNIT_PAUL, name: "St. Paul", kind: "church", parentId: UNIT_LONDON },
+  ];
 }
 
 export function seedPeople(): Person[] {
   const all = [...BANDS];
   return [
-    { id: ADMIN_ID, name: "Amelia Costa", role: "admin", bands: all },
-    { id: TREASURER_ID, name: "Thomas Reid", role: "treasurer", bands: all },
-    { id: "daniel", name: "Daniel Mathew", role: "fund_approver", bands: ["Youth", "Facilities"] },
-    { id: "priya", name: "Priya Nair", role: "fund_approver", bands: ["Youth", "Outreach"] },
-    { id: "sara", name: "Sara Joseph", role: "fund_approver", bands: ["Outreach", "Facilities"] },
-    { id: "helen", name: "Helen Okonkwo", role: "fund_approver", bands: ["Facilities", "Outreach"] },
-    { id: "jonah", name: "Jonah Lee", role: "member", bands: ["Youth"] },
-    { id: "grace", name: "Grace Fernandes", role: "member", bands: ["Outreach", "Facilities"] },
+    { id: CANADA_TREASURER_ID, name: "Naomi Singh", role: "treasurer", bands: all, unitId: UNIT_CANADA },
+    { id: ONTARIO_TREASURER_ID, name: "Claire Beaulieu", role: "treasurer", bands: all, unitId: UNIT_ONTARIO },
+    { id: TREASURER_ID, name: "Thomas Reid", role: "treasurer", bands: all, unitId: UNIT_TORONTO },
+    { id: "owen", name: "Owen Blake", role: "treasurer", bands: all, unitId: UNIT_LONDON },
+    { id: ADMIN_ID, name: "Amelia Costa", role: "admin", bands: all, unitId: UNIT_BRIGID },
+    { id: "daniel", name: "Daniel Mathew", role: "fund_approver", bands: ["Youth", "Facilities"], unitId: UNIT_BRIGID },
+    { id: "priya", name: "Priya Nair", role: "fund_approver", bands: ["Youth", "Outreach"], unitId: UNIT_BRIGID },
+    { id: "sara", name: "Sara Joseph", role: "fund_approver", bands: ["Outreach", "Facilities"], unitId: UNIT_BRIGID },
+    { id: "helen", name: "Helen Okonkwo", role: "fund_approver", bands: ["Facilities", "Outreach"], unitId: UNIT_BRIGID },
+    { id: "jonah", name: "Jonah Lee", role: "member", bands: ["Youth"], unitId: UNIT_BRIGID },
+    { id: "grace", name: "Grace Fernandes", role: "member", bands: ["Outreach", "Facilities"], unitId: UNIT_BRIGID },
+    { id: CHURCH_LEADER_ID, name: "Ruth Abebe", role: "church_leader", bands: [], unitId: UNIT_ANNE },
+    { id: "leah", name: "Leah Thomas", role: "fund_approver", bands: ["Youth", "Outreach"], unitId: UNIT_ANNE },
+    { id: "sam", name: "Sam Patel", role: "fund_approver", bands: ["Outreach", "Facilities"], unitId: UNIT_ANNE },
+    { id: "imani", name: "Imani Brooks", role: "fund_coordinator", bands: ["Youth"], unitId: UNIT_ANNE },
+    { id: "noah", name: "Noah Kim", role: "member", bands: ["Outreach"], unitId: UNIT_ANNE },
+    { id: "maya", name: "Maya Singh", role: "fund_approver", bands: ["Outreach"], unitId: UNIT_PAUL },
+    { id: "chris", name: "Chris Doyle", role: "fund_approver", bands: ["Facilities"], unitId: UNIT_PAUL },
+    { id: "ada", name: "Ada Mensah", role: "member", bands: ["Outreach", "Facilities"], unitId: UNIT_PAUL },
   ];
+}
+
+function fund(partial: Program): Program {
+  return {
+    purpose: "",
+    closed: false,
+    coordinatorId: null,
+    creatorId: null,
+    memberIds: [],
+    ...partial,
+  };
 }
 
 export function seedPrograms(): Program[] {
   return [
-    {
+    fund({
       id: "youth",
       name: "Youth Ministry",
       band: "Youth",
       budget: 800_000,
+      purpose: "Youth nights, retreats, and the Saturday van.",
+      unitId: UNIT_BRIGID,
+      memberIds: ["jonah"],
       primary: { approverId: "daniel", backupId: "priya" },
       extraLevels: [],
-    },
-    {
+    }),
+    fund({
       id: "outreach",
       name: "Parish Outreach",
       band: "Outreach",
       budget: 450_000,
+      purpose: "Welcome table, neighbourhood flyers, and the food drive.",
+      unitId: UNIT_BRIGID,
+      memberIds: ["grace"],
       primary: { approverId: "sara", backupId: "helen" },
       extraLevels: [{ approverId: "priya", backupId: "daniel" }],
-    },
-    {
+    }),
+    fund({
       id: "facilities",
       name: "Building Care",
       band: "Facilities",
       budget: 1_200_000,
+      purpose: "Hall, rectory, and ordinary building upkeep.",
+      unitId: UNIT_BRIGID,
+      memberIds: ["grace"],
       primary: { approverId: "helen", backupId: "daniel" },
       extraLevels: [
         { approverId: "sara", backupId: "priya" },
         { approverId: "priya", backupId: "sara" },
       ],
-    },
+    }),
+    fund({
+      id: "anne-choir",
+      name: "Choir and music",
+      band: "Youth",
+      budget: 180_000,
+      purpose: "Sheet music, guest musicians, and piano tuning.",
+      unitId: UNIT_ANNE,
+      coordinatorId: "imani",
+      creatorId: CHURCH_LEADER_ID,
+      primary: { approverId: "leah", backupId: "sam" },
+      extraLevels: [],
+    }),
+    fund({
+      id: "anne-meals",
+      name: "Community meals",
+      band: "Outreach",
+      budget: 240_000,
+      purpose: "Thursday supper for neighbours.",
+      unitId: UNIT_ANNE,
+      creatorId: CHURCH_LEADER_ID,
+      memberIds: ["noah"],
+      primary: { approverId: "sam", backupId: "leah" },
+      extraLevels: [],
+    }),
+    fund({
+      id: "paul-food",
+      name: "Food bank",
+      band: "Outreach",
+      budget: 300_000,
+      purpose: "Groceries for the Friday pantry.",
+      unitId: UNIT_PAUL,
+      memberIds: ["ada"],
+      primary: { approverId: "maya", backupId: "chris" },
+      extraLevels: [],
+    }),
+    fund({
+      id: "paul-hall",
+      name: "Hall upkeep",
+      band: "Facilities",
+      budget: 500_000,
+      purpose: "Heat, small repairs, and hall supplies.",
+      unitId: UNIT_PAUL,
+      memberIds: ["ada"],
+      primary: { approverId: "chris", backupId: "maya" },
+      extraLevels: [{ approverId: "maya", backupId: "chris" }],
+    }),
   ];
 }
 
@@ -111,6 +213,7 @@ export function seedEntries(): Entry[] {
       stepIndex: 0,
       timeline: [],
       paidNote: null,
+      unitId: UNIT_BRIGID,
     },
     {
       id: "gift-potluck",
@@ -334,6 +437,78 @@ export function seedEntries(): Entry[] {
         stamp("tl-books-1", "2026-11-18T20:00:00.000Z", "jonah", "submitted", "Still open from November.", "Submitted"),
       ],
     },
+    {
+      id: "gift-anne",
+      kind: "income",
+      amount: 12_500,
+      programId: "anne-meals",
+      category: "Donation",
+      note: "Thursday supper gift",
+      date: "2026-12-03",
+      status: "posted",
+      personId: CHURCH_LEADER_ID,
+      reviewNote: "",
+      externalName: "",
+      taxDeductible: false,
+      receiptName: "",
+      receiptDataUrl: "",
+      stepIndex: 0,
+      timeline: [],
+      paidNote: null,
+    },
+    {
+      id: "claim-scores",
+      ...emptyClaim,
+      amount: 6_400,
+      programId: "anne-choir",
+      category: "Supplies",
+      note: "Advent anthem copies",
+      date: "2026-12-03",
+      status: "pending",
+      personId: "noah",
+      receiptName: "",
+      receiptDataUrl: "",
+      stepIndex: 0,
+      timeline: [stamp("tl-scores-1", "2026-12-03T19:00:00.000Z", "noah", "submitted", "Choir copies for Sunday.", "Submitted")],
+    },
+    {
+      id: "claim-pantry",
+      ...emptyClaim,
+      amount: 18_200,
+      programId: "paul-food",
+      category: "Food",
+      note: "Friday pantry restock",
+      date: "2026-12-02",
+      status: "approved",
+      personId: "ada",
+      receiptName: "",
+      receiptDataUrl: "",
+      stepIndex: 1,
+      timeline: [
+        stamp("tl-pantry-1", "2026-12-02T15:00:00.000Z", "ada", "submitted", "Rice, oil, and tins.", "Submitted"),
+        stamp("tl-pantry-2", "2026-12-02T18:00:00.000Z", "maya", "approved", "Matches the pantry list.", "Fund approver"),
+        stamp("tl-pantry-3", "2026-12-03T11:00:00.000Z", "owen", "approved", "Approved. Pay outside the app.", "Treasurer"),
+      ],
+    },
+    {
+      id: "claim-heat",
+      ...emptyClaim,
+      amount: 42_000,
+      programId: "paul-hall",
+      category: "Other",
+      note: "Hall gas bill",
+      date: "2026-12-04",
+      status: "pending",
+      personId: "ada",
+      receiptName: "",
+      receiptDataUrl: "",
+      stepIndex: 2,
+      timeline: [
+        stamp("tl-heat-1", "2026-12-04T09:00:00.000Z", "ada", "submitted", "December bill.", "Submitted"),
+        stamp("tl-heat-2", "2026-12-04T10:30:00.000Z", "chris", "approved", "Hall account.", "Fund approver"),
+        stamp("tl-heat-3", "2026-12-04T12:00:00.000Z", "maya", "approved", "Second look done.", "Second approver"),
+      ],
+    },
   ];
 }
 
@@ -346,6 +521,7 @@ export function seedEvents(): ParishEvent[] {
       time: "12:30",
       place: "Parish hall",
       blurb: "Bring a dish to share. Families sign up with a headcount so the hall can set tables.",
+      unitId: UNIT_BRIGID,
     },
     {
       id: "retreat",
@@ -354,6 +530,7 @@ export function seedEvents(): ParishEvent[] {
       time: "09:00",
       place: "Queen of Apostles centre",
       blurb: "One night away for the youth group. Register yourself and say if a parent is coming along.",
+      unitId: UNIT_BRIGID,
     },
   ];
 }
