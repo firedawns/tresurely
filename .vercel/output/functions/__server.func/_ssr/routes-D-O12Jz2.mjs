@@ -1,9 +1,9 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { J as require_react, S as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { a as Landmark, c as Calendar, i as Menu, o as Inbox, r as Receipt, s as House, t as Users } from "../_libs/lucide-react.mjs";
-import { a as previewPathPrefix } from "./router-2eRyyFWv.mjs";
+import { a as browserPathPrefix, o as combinePathPrefix } from "./router-DYDNxmsz.mjs";
 import { $ as unitDepth, B as personName, C as canSeeEntry, D as deductibleOn, E as committedOn, F as isOnStep, G as queueFor, H as prettyWhen, I as localDirectory, J as seesAllFunds, L as money, M as gettingStarted, N as giftsOn, O as emailOk, P as isInSubtree, Q as treasurerCovers, R as openingOn, S as canManageFund, T as churchesInScope, U as programName, V as prettyDate, W as pushDigit, X as signedMoney, Y as setMoneyCurrency, Z as todayISO, _ as TextInput, a as Chip, at as visiblePrograms, b as canAddFund, c as EXPENSE_CATEGORIES, d as Keypad, et as unitKindLabel, f as LEVELS, g as SelectInput, h as ROLES, i as CURRENCIES, it as visiblePeople, j as fundConfigValid, k as entryPerson, l as Field, m as ORG, n as BackHeader, nt as useViewer, o as DEMO_PLACE, ot as visibleUnits, p as Notice, q as roleLabel, r as Button, rt as visibleEntries, s as DEMO_TITLE, t as BANDS, tt as useLedger, u as INCOME_CATEGORIES, v as approvalChain, w as canSeeProgram, x as canDecide, y as canAddChurch, z as pendingOn } from "./ui-C_ebwtPR.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-B2IG1Qvq.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-D-O12Jz2.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function EventsScreen({ tab = false }) {
@@ -1664,8 +1664,8 @@ function joinUrl(code, token) {
 	return absolutePath(`/join/${code}/${token}`);
 }
 function absolutePath(path) {
-	if (typeof window === "undefined") return path;
-	const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
+	const prefix = typeof window === "undefined" ? combinePathPrefix(void 0, "/") : browserPathPrefix(window.location.hostname, window.location.pathname);
+	if (typeof window === "undefined") return `${prefix}${path}`;
 	return `${window.location.origin}${prefix}${path}`;
 }
 /** Shrink a receipt photo so it can live in localStorage, or keep the file name only. */
@@ -4514,8 +4514,9 @@ function StewardApp() {
 			else setReady(true);
 		}
 		if (!("serviceWorker" in navigator)) return;
-		const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
-		navigator.serviceWorker.register(`${prefix}/sw.js`).catch(() => void 0);
+		const prefix = browserPathPrefix(window.location.hostname, window.location.pathname);
+		const scope = prefix ? `${prefix}/` : "/";
+		navigator.serviceWorker.register(`${scope}sw.js`, { scope }).catch(() => void 0);
 	}, []);
 	(0, import_react.useEffect)(() => {
 		window.scrollTo(0, 0);

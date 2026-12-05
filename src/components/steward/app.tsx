@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Calendar, Home, Inbox, Landmark, Menu, Receipt, Users } from "lucide-react";
 import { queueFor } from "@/lib/ledger/chain";
 import { setMoneyCurrency } from "@/lib/ledger/money";
-import { previewPathPrefix } from "@/lib/preview-path-prefix";
+import { browserPathPrefix } from "@/lib/preview-path-prefix";
 import { useLedger, useViewer } from "@/lib/ledger/store";
 import type { View } from "@/lib/ledger/types";
 import { EventsScreen, EventScreen } from "./events";
@@ -101,8 +101,9 @@ export function StewardApp() {
       } else setReady(true);
     }
     if (!("serviceWorker" in navigator)) return;
-    const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
-    void navigator.serviceWorker.register(`${prefix}/sw.js`).catch(() => undefined);
+    const prefix = browserPathPrefix(window.location.hostname, window.location.pathname);
+    const scope = prefix ? `${prefix}/` : "/";
+    void navigator.serviceWorker.register(`${scope}sw.js`, { scope }).catch(() => undefined);
   }, []);
 
   useEffect(() => {
