@@ -750,7 +750,7 @@ export function RequestScreen({ id }: { id: string }) {
                   <p className="text-sm">
                     {item.label}
                     {item.slot
-                      ? ` · ${personName(people, item.slot.approverId)} or ${personName(people, item.slot.backupId)}`
+                      ? ` · ${personName(people, item.slot.approverId)}${item.slot.backupId ? ` or ${personName(people, item.slot.backupId)}` : ""}`
                       : " · final sign-off"}
                   </p>
                 </li>
@@ -808,10 +808,11 @@ export function RequestScreen({ id }: { id: string }) {
 
         {entry.status === "pending" && onStep && !gate.ok ? <p className="text-sm text-warn">{gate.reason}</p> : null}
 
-        {entry.status === "pending" && !onStep ? (
+        {entry.status === "pending" && !onStep && !entry.needsSecondApprover ? (
           <p className="text-sm text-muted">
-            Waiting on {step?.label ?? "the next approver"}.
-            {step?.slot ? ` ${personName(people, step.slot.approverId)} or ${personName(people, step.slot.backupId)}.` : " The treasurer signs last."}
+            {entry.escalatedToId
+              ? `Waiting on ${personName(people, entry.escalatedToId)}.`
+              : `Waiting on ${step?.label ?? "the next approver"}.${step?.slot ? ` ${personName(people, step.slot.approverId)}${step.slot.backupId ? ` or ${personName(people, step.slot.backupId)}` : ""}.` : " The treasurer signs last."}`}
           </p>
         ) : null}
 
