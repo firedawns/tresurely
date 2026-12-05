@@ -24,6 +24,10 @@ export type Unit = {
   name: string;
   kind: UnitKind;
   parentId: string | null;
+  /** Public id such as STA-4821. The app assigns it. People do not invent one. */
+  code?: string;
+  city?: string;
+  craNumber?: string;
 };
 
 export type ApproverSlot = {
@@ -38,6 +42,12 @@ export type Person = {
   bands: string[];
   /** Home level. A treasurer sees this unit and everything under it. */
   unitId: string;
+  /** Collected at setup or on an invite. Sign-in does not email this address. */
+  email?: string;
+  /** Set when this person was invited. They confirm it on the join link. */
+  invitedById?: string;
+  /** False until they finish the join form. Missing means they can sign in. */
+  inviteAccepted?: boolean;
 };
 
 export type Program = {
@@ -58,6 +68,8 @@ export type Program = {
   creatorId: string | null;
   /** Members added to this fund. They cannot browse funds they are not on. */
   memberIds: string[];
+  /** Optional date after which the expense link stops. */
+  closesOn?: string;
   /** Required fund approver and a different backup. Neither may be blank. */
   primary: ApproverSlot;
   /** Zero to two further levels before the treasurer. */
@@ -70,7 +82,8 @@ export type TimelineAction =
   | "returned"
   | "rejected"
   | "resubmitted"
-  | "marked_paid";
+  | "marked_paid"
+  | "escalated";
 
 export type TimelineEvent = {
   id: string;
@@ -111,6 +124,12 @@ export type Entry = {
   paidNote: PaidNote | null;
   /** Level for a gift that is not tagged to a fund. */
   unitId?: string;
+  /** A starting balance, not a gift and not a claim. */
+  openingBalance?: boolean;
+  /** Set when the submitter cannot sign, so one treasurer up (or a peer) must. */
+  escalatedToId?: string | null;
+  /** No one else can sign. Never approve this automatically. */
+  needsSecondApprover?: boolean;
 };
 
 export type ParishEvent = {
@@ -121,6 +140,20 @@ export type ParishEvent = {
   place: string;
   blurb: string;
   unitId: string;
+};
+
+export type JoinRequest = {
+  id: string;
+  code: string;
+  unitId: string;
+  name: string;
+  email: string;
+  status: "pending" | "approved" | "declined";
+  role: Role | null;
+  fundId: string | null;
+  personId: string | null;
+  createdAt: string;
+  decidedAt?: string;
 };
 
 export type Registration = {
@@ -151,5 +184,6 @@ export type View =
   | { name: "tree" }
   | { name: "church" }
   | { name: "more" }
+  | { name: "requests" }
   | { name: "install" }
   | { name: "receipts" };

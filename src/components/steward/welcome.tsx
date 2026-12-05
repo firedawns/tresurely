@@ -1,0 +1,671 @@
+import { useState, type ReactNode } from "react";
+import { fundUrl, joinUrl } from "@/lib/ledger/links";
+import { todayISO } from "@/lib/ledger/money";
+import { localDirectory } from "@/lib/ledger/directory";
+import { CURRENCIES, LEVELS, emailOk } from "@/lib/ledger/setup";
+import { useLedger } from "@/lib/ledger/store";
+import type { Role, UnitKind } from "@/lib/ledger/types";
+import { Button, Chip, Field, TextInput } from "./ui";
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-dvh bg-bg text-fg">
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line">{children}</div>
+    </div>
+  );
+}
+
+export function WelcomeScreen() {
+  const step = useLedger((s) => s.onboarding);
+  if (step === "account") return <AccountStep />;
+  if (step === "church-id") return <ChurchIdStep />;
+  if (step === "not-found") return <NotFoundStep />;
+  if (step === "pending") return <PendingStep />;
+  if (step === "duplicate") return <DuplicateStep />;
+  if (step === "org") return <OrgStep />;
+  if (step === "created-id") return <CreatedIdStep />;
+  if (step === "churches" || step === "church") return <ChurchesStep />;
+  if (step === "fund") return <FundStep />;
+  if (step === "balance") return <BalanceStep />;
+  if (step === "invite") return <InviteStep />;
+  return <Intro />;
+}
+
+function Intro() {
+  const startSetup = useLedger((s) => s.startSetup);
+  const loadDemo = useLedger((s) => s.loadDemo);
+  return (
+    <Shell>
+      <p className="text-sm text-muted">Church fund bookkeeping</p>
+      <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">Tresurely</h1>
+      <p className="mt-4 max-w-sm text-sm text-muted">
+        Tresurely keeps the books for a church family. You record gifts and expenses, and a claim walks through the people who must approve it. Tresurely does not send money.
+      </p>
+      <div className="mt-8 flex flex-col gap-3">
+        <Button onClick={startSetup}>Get started</Button>
+        <Button variant="ghost" onClick={loadDemo}>
+          Load demo data
+        </Button>
+      </div>
+      <p className="mt-6 text-sm text-muted">Demo data is a sample parish. It is not loaded until you ask for it.</p>
+    </Shell>
+  );
+}
+
+function AccountStep() {
+  const saveAccount = useLedger((s) => s.saveAccount);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const ready = name.trim().length > 1 && emailOk(email);
+  return (
+    <Shell>
+      <StepLabel n={1} title="Your name" hint="Next you will enter a church ID, or set up a new church." />
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready) saveAccount(name, email);
+        }}
+      >
+        <Field label="Your name">
+          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="Thomas Reid" />
+        </Field>
+        <Field label="Email">
+          <TextInput value={email} onChange={(event) => setEmail(event.target.value)} placeholder="thomas@parish.ca" inputMode="email" />
+        </Field>
+        <p className="text-sm text-muted">No password, no code, and no Google sign-in. The email is how people know the account. Sign-in on this device is still picking your name.</p>
+        <Button type="submit" disabled={!ready}>
+          Continue
+        </Button>
+      </form>
+    </Shell>
+  );
+}
+
+function ChurchIdStep() {
+  const submitChurchId = useLedger((s) => s.submitChurchId);
+  const startNewOrg = useLedger((s) => s.startNewOrg);
+  const [code, setCode] = useState("");
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">Enter your church ID</h1>
+      <p className="mt-3 text-sm text-muted">
+        A leader shares a code such as STA-4821. You do not invent one. An ID on its own does not open the books.
+      </p>
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (code.trim()) submitChurchId(code);
+        }}
+      >
+        <Field label="Church ID">
+          <TextInput value={code} onChange={(event) => setCode(event.target.value)} placeholder="STA-4821" autoCapitalize="characters" />
+        </Field>
+        <Button type="submit" disabled={!code.trim()}>
+          Look up
+        </Button>
+        <Button type="button" variant="ghost" onClick={startNewOrg}>
+          Set up a new church or organization
+        </Button>
+      </form>
+    </Shell>
+  );
+}
+
+function NotFoundStep() {
+  const backToChurchId = useLedger((s) => s.backToChurchId);
+  const startNewOrg = useLedger((s) => s.startNewOrg);
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">No church with that ID</h1>
+      <p className="mt-3 text-sm text-muted">
+        That code is not on this device. Check the letters and numbers, or set up a new church.
+      </p>
+      <div className="mt-6 flex flex-col gap-3">
+        <Button onClick={backToChurchId}>Try another ID</Button>
+        <Button variant="ghost" onClick={startNewOrg}>
+          Set up a new church or organization
+        </Button>
+      </div>
+    </Shell>
+  );
+}
+
+function PendingStep() {
+  const request = useLedger((s) => s.joinRequests.find((item) => item.id === s.pendingRequestId));
+  const check = useLedger((s) => s.checkJoinRequest);
+  const openLeader = useLedger((s) => s.openLeaderSignIn);
+  const back = useLedger((s) => s.backToChurchId);
+  const notice = useLedger((s) => s.notice);
+  const declined = request?.status === "declined";
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">{declined ? "Request declined" : "Request pending"}</h1>
+      <p className="mt-3 text-sm text-muted">
+        {declined
+          ? "A leader declined this request. You still cannot see any funds."
+          : "A church leader or treasurer has to approve you. Until then you see no funds, balances, or claims."}
+      </p>
+      {request ? <p className="mt-4 text-sm">Church ID {request.code}</p> : null}
+      {notice ? <p className="mt-3 text-sm text-muted">{notice}</p> : null}
+      <div className="mt-6 flex flex-col gap-3">
+        {declined ? null : <Button onClick={check}>Check again</Button>}
+        <Button variant="ghost" onClick={openLeader}>
+          Leader sign-in on this device
+        </Button>
+        <Button variant="ghost" onClick={back}>
+          Enter a different ID
+        </Button>
+      </div>
+    </Shell>
+  );
+}
+
+function DuplicateStep() {
+  const units = useLedger((s) => s.units);
+  const requests = useLedger((s) => s.joinRequests);
+  const requestJoin = useLedger((s) => s.requestJoin);
+  const [name, setName] = useState("");
+  const [city, setCity] = useState("");
+  const saveOrg = useLedger((s) => s.saveOrg);
+  const [matches, setMatches] = useState<ReturnType<ReturnType<typeof localDirectory>["searchByNameCity"]>>([]);
+  const [looked, setLooked] = useState(false);
+  const [createAnyway, setCreateAnyway] = useState(false);
+  const [kind, setKind] = useState<UnitKind>("church");
+  const [currency, setCurrency] = useState("CAD");
+  const [cra, setCra] = useState("");
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">Is this your church?</h1>
+      <p className="mt-3 text-sm text-muted">We look for the same name and city before creating a second organization.</p>
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setMatches(localDirectory(units, requests).searchByNameCity(name, city));
+          setLooked(true);
+        }}
+      >
+        <Field label="Name">
+          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="St. Brigid" />
+        </Field>
+        <Field label="City">
+          <TextInput value={city} onChange={(event) => setCity(event.target.value)} placeholder="Toronto" />
+        </Field>
+        <Button type="submit" disabled={name.trim().length < 2 || city.trim().length < 2}>
+          Search
+        </Button>
+      </form>
+      {looked && matches.length === 0 ? <p className="mt-4 text-sm text-muted">No match on this device.</p> : null}
+      <div className="mt-4 flex flex-col gap-3">
+        {matches.map((match) => (
+          <button key={match.code} type="button" onClick={() => requestJoin(match.code)} className="rounded-3xl bg-surface px-4 py-3 text-left">
+            <span className="block font-medium">{match.name}</span>
+            <span className="text-sm text-muted">
+              {match.city} · {match.code}
+            </span>
+          </button>
+        ))}
+        {looked && matches.length > 0 && !createAnyway ? (
+          <Button type="button" variant="ghost" onClick={() => setCreateAnyway(true)}>
+            None of these — create a new one
+          </Button>
+        ) : null}
+        {looked && (matches.length === 0 || createAnyway) ? (
+          <>
+            <div className="flex flex-col gap-2">
+              {LEVELS.map((level) => (
+                <button
+                  key={level.kind}
+                  type="button"
+                  onClick={() => setKind(level.kind)}
+                  className={`rounded-3xl px-4 py-3 text-left ${kind === level.kind ? "bg-accent text-accent-fg" : "bg-surface"}`}
+                >
+                  <span className="block font-medium">{level.label}</span>
+                </button>
+              ))}
+            </div>
+            <Field label="CRA charity number, if you have one">
+              <TextInput value={cra} onChange={(event) => setCra(event.target.value)} placeholder="123456789 RR 0001" />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              {CURRENCIES.map((code) => (
+                <Chip key={code} selected={currency === code} onClick={() => setCurrency(code)}>
+                  {code}
+                </Chip>
+              ))}
+            </div>
+            <Button type="button" onClick={() => saveOrg({ name, city, kind, currency, craNumber: cra })}>
+              Create this organization
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </Shell>
+  );
+}
+
+function OrgStep({ initialName = "", initialCity = "" }: { initialName?: string; initialCity?: string }) {
+  const saveOrg = useLedger((s) => s.saveOrg);
+  const [name, setName] = useState(initialName);
+  const [city, setCity] = useState(initialCity);
+  const [cra, setCra] = useState("");
+  const [kind, setKind] = useState<UnitKind>("church");
+  const [currency, setCurrency] = useState("CAD");
+  const ready = name.trim().length > 1 && city.trim().length > 1;
+  return (
+    <Shell>
+      <StepLabel n={2} title="Your organization" hint="The level you sit at. Churches are created under it." />
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready) saveOrg({ name, city, kind, currency, craNumber: cra });
+        }}
+      >
+        <Field label="Organization name">
+          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="St. Brigid" />
+        </Field>
+        <Field label="City">
+          <TextInput value={city} onChange={(event) => setCity(event.target.value)} placeholder="Toronto" />
+        </Field>
+        <Field label="CRA charity number, if you have one">
+          <TextInput value={cra} onChange={(event) => setCra(event.target.value)} placeholder="123456789 RR 0001" />
+        </Field>
+        <div className="flex flex-col gap-2">
+          {LEVELS.map((level) => (
+            <button
+              key={level.kind}
+              type="button"
+              onClick={() => setKind(level.kind)}
+              className={`rounded-3xl px-4 py-3 text-left ${kind === level.kind ? "bg-accent text-accent-fg" : "bg-surface"}`}
+            >
+              <span className="block font-medium">{level.label}</span>
+              <span className={`text-sm ${kind === level.kind ? "text-accent-fg/80" : "text-muted"}`}>{level.hint}</span>
+            </button>
+          ))}
+        </div>
+        <div>
+          <p className="mb-2 text-sm font-medium text-muted">Currency</p>
+          <div className="flex flex-wrap gap-2">
+            {CURRENCIES.map((code) => (
+              <Chip key={code} selected={currency === code} onClick={() => setCurrency(code)}>
+                {code}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        <Button type="submit" disabled={!ready}>
+          Create organization
+        </Button>
+      </form>
+    </Shell>
+  );
+}
+
+function CreatedIdStep() {
+  const code = useLedger((s) => s.issuedCode);
+  const skip = useLedger((s) => s.skipOnboarding);
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">Your church ID</h1>
+      <p className="mt-3 text-sm text-muted">Share this code. People request to join with it. They cannot type an ID of their own.</p>
+      <p className="mt-6 rounded-3xl bg-surface px-4 py-6 text-center font-display text-4xl tracking-tight">{code}</p>
+      <div className="mt-4 flex flex-col gap-3">
+        <Button type="button" variant="ghost" onClick={() => code && void navigator.clipboard?.writeText(code)}>
+          Copy ID
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            if (!code) return;
+            if (navigator.share) void navigator.share({ title: "Tresurely church ID", text: code });
+            else void navigator.clipboard?.writeText(code);
+          }}
+        >
+          Share ID
+        </Button>
+        <Button type="button" onClick={skip}>
+          Add churches
+        </Button>
+      </div>
+    </Shell>
+  );
+}
+
+function ChurchesStep() {
+  const units = useLedger((s) => s.units);
+  const viewerId = useLedger((s) => s.viewerId);
+  const people = useLedger((s) => s.people);
+  const addSetupUnit = useLedger((s) => s.addSetupUnit);
+  const skip = useLedger((s) => s.skipOnboarding);
+  const viewer = people.find((person) => person.id === viewerId);
+  const parents = units.filter((unit) => unit.kind !== "church" && (unit.id === viewer?.unitId || unit.parentId));
+  const [parentId, setParentId] = useState(viewer?.unitId ?? "");
+  const [kind, setKind] = useState<UnitKind>("church");
+  const [name, setName] = useState("");
+  const [city, setCity] = useState("");
+  const [leader, setLeader] = useState("");
+  const [email, setEmail] = useState("");
+  const added = units.filter((unit) => unit.parentId);
+  const ready = name.trim().length > 1 && (kind !== "church" || leader.trim().length > 1);
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">Churches and levels</h1>
+      <p className="mt-3 text-sm text-muted">Add as many as you need. Each church gets its own ID.</p>
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready) return;
+          addSetupUnit({ name, city, kind, parentId, leaderName: leader, leaderEmail: email });
+          setName("");
+          setLeader("");
+          setEmail("");
+        }}
+      >
+        <Field label="Under">
+          <select className="h-12 w-full rounded-xl border border-line bg-surface-2 px-3" value={parentId} onChange={(event) => setParentId(event.target.value)}>
+            {parents.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          {LEVELS.map((level) => (
+            <Chip key={level.kind} selected={kind === level.kind} onClick={() => setKind(level.kind)}>
+              {level.label}
+            </Chip>
+          ))}
+        </div>
+        <Field label="Name">
+          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="St. Brigid" />
+        </Field>
+        <Field label="City">
+          <TextInput value={city} onChange={(event) => setCity(event.target.value)} placeholder="Toronto" />
+        </Field>
+        {kind === "church" ? (
+          <>
+            <Field label="Church leader">
+              <TextInput value={leader} onChange={(event) => setLeader(event.target.value)} placeholder="Ruth Abebe" />
+            </Field>
+            <Field label="Leader email, if you have it">
+              <TextInput value={email} onChange={(event) => setEmail(event.target.value)} placeholder="ruth@parish.ca" inputMode="email" />
+            </Field>
+          </>
+        ) : null}
+        <Button type="submit" disabled={!ready}>
+          Add another
+        </Button>
+      </form>
+      <ul className="mt-4 flex flex-col gap-2">
+        {added.map((unit) => (
+          <li key={unit.id} className="rounded-2xl bg-surface px-4 py-3 text-sm">
+            <span className="font-medium">{unit.name}</span>
+            <span className="text-muted"> · {unit.code}</span>
+          </li>
+        ))}
+      </ul>
+      <Button className="mt-4" variant="ghost" onClick={skip}>
+        Continue
+      </Button>
+    </Shell>
+  );
+}
+
+function FundStep() {
+  const createStarterFund = useLedger((s) => s.createStarterFund);
+  const skip = useLedger((s) => s.skipOnboarding);
+  const [name, setName] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [target, setTarget] = useState("");
+  const [closesOn, setClosesOn] = useState("");
+  const [opened, setOpened] = useState<string | null>(null);
+  const ready = name.trim().length > 1 && purpose.trim().length > 1;
+  const link = opened ? fundUrl("spend", opened) : "";
+
+  if (opened) {
+    return (
+      <Shell>
+        <StepLabel n={4} title="Expense link" hint="Anyone with this link can submit a claim to this fund only." />
+        <p className="mt-6 break-all rounded-3xl bg-surface px-4 py-4 text-sm">{link}</p>
+        <div className="mt-4 flex flex-col gap-3">
+          <Button type="button" variant="ghost" onClick={() => void navigator.clipboard?.writeText(link)}>
+            Copy link
+          </Button>
+          <Button type="button" onClick={skip}>
+            Continue
+          </Button>
+        </div>
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell>
+      <StepLabel n={4} title="First fund" hint="Optional. A church fund is approved by its church leader. Otherwise you are the approver, and you still sign last." />
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready) return;
+          const dollars = target.trim() === "" ? 0 : Math.round(Number(target) * 100);
+          const id = createStarterFund({
+            name,
+            purpose,
+            budget: Number.isFinite(dollars) ? dollars : 0,
+            closesOn,
+          });
+          if (id) setOpened(id);
+        }}
+      >
+        <Field label="Fund name">
+          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="Youth Ministry" />
+        </Field>
+        <Field label="Purpose">
+          <TextInput value={purpose} onChange={(event) => setPurpose(event.target.value)} placeholder="Youth nights and the Saturday van" />
+        </Field>
+        <Field label="Target in dollars, optional">
+          <TextInput inputMode="decimal" value={target} onChange={(event) => setTarget(event.target.value)} placeholder="8000" />
+        </Field>
+        <Field label="Close date, optional">
+          <TextInput type="date" value={closesOn} onChange={(event) => setClosesOn(event.target.value)} />
+        </Field>
+        <Button type="submit" disabled={!ready}>
+          Create fund
+        </Button>
+        <Button type="button" variant="ghost" onClick={skip}>
+          Skip for now
+        </Button>
+      </form>
+    </Shell>
+  );
+}
+
+function BalanceStep() {
+  const programs = useLedger((s) => s.programs);
+  const setOpeningBalance = useLedger((s) => s.setOpeningBalance);
+  const skip = useLedger((s) => s.skipOnboarding);
+  const [fundId, setFundId] = useState(programs[0]?.id ?? "");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayISO());
+  const cents = Math.round(Number(amount) * 100);
+  const ready = Boolean(fundId) && Number.isFinite(cents) && cents >= 0 && amount.trim() !== "" && Boolean(date);
+
+  if (programs.length === 0) {
+    return (
+      <Shell>
+        <StepLabel n={5} title="Opening balance" hint="Optional. Create a fund first if you want to record what is already in it." />
+        <Button className="mt-6" variant="ghost" onClick={skip}>
+          Skip for now
+        </Button>
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell>
+      <StepLabel n={5} title="Opening balance" hint="Optional. What is already in the fund, as of a date. This is not a gift." />
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready) return;
+          setOpeningBalance(fundId, cents, date);
+          skip();
+        }}
+      >
+        {programs.length > 1 ? (
+          <Field label="Fund">
+            <select
+              className="h-12 w-full rounded-xl border border-line bg-surface-2 px-3"
+              value={fundId}
+              onChange={(event) => setFundId(event.target.value)}
+            >
+              {programs.map((program) => (
+                <option key={program.id} value={program.id}>
+                  {program.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : (
+          <p className="text-sm text-muted">{programs[0]?.name}</p>
+        )}
+        <Field label="Amount in dollars">
+          <TextInput inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="1200" />
+        </Field>
+        <Field label="As of">
+          <TextInput type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+        </Field>
+        <Button type="submit" disabled={!ready}>
+          Record opening balance
+        </Button>
+        <Button type="button" variant="ghost" onClick={skip}>
+          Skip for now
+        </Button>
+      </form>
+    </Shell>
+  );
+}
+
+function InviteStep() {
+  const inviteSomeone = useLedger((s) => s.inviteSomeone);
+  const programs = useLedger((s) => s.programs);
+  const skip = useLedger((s) => s.skipOnboarding);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<Role>("church_leader");
+  const units = useLedger((s) => s.units);
+  const churches = units.filter((unit) => unit.kind === "church" && unit.code);
+  const [churchId, setChurchId] = useState(churches[0]?.id ?? units.find((unit) => unit.code)?.id ?? "");
+  const [fundId, setFundId] = useState(programs[0]?.id ?? "");
+  const [links, setLinks] = useState<{ name: string; href: string }[]>([]);
+  const ready = name.trim().length > 1 && (email.trim() === "" || emailOk(email));
+
+  return (
+    <Shell>
+      <StepLabel n={6} title="Invite people" hint="Pick a church, then add people. The link carries that church ID plus a token." />
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready) return;
+          const code = units.find((unit) => unit.id === churchId)?.code;
+          const id = inviteSomeone({
+            name,
+            email,
+            role,
+            unitId: churchId,
+            fundId: role === "member" || role === "fund_coordinator" ? fundId : undefined,
+          });
+          if (!id || !code) return;
+          setLinks((current) => [...current, { name: name.trim(), href: joinUrl(code, id) }]);
+          setName("");
+          setEmail("");
+        }}
+      >
+        <Field label="Church">
+          <select
+            className="h-12 w-full rounded-xl border border-line bg-surface-2 px-3"
+            value={churchId}
+            onChange={(event) => setChurchId(event.target.value)}
+          >
+            {(churches.length > 0 ? churches : units.filter((unit) => unit.code)).map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name} · {unit.code}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Name">
+          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="Imani Brooks" />
+        </Field>
+        <Field label="Email, if you have it">
+          <TextInput value={email} onChange={(event) => setEmail(event.target.value)} placeholder="imani@parish.ca" inputMode="email" />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["church_leader", "Church leader"],
+              ["fund_coordinator", "Coordinator"],
+              ["member", "Member"],
+            ] as const
+          ).map(([value, label]) => (
+            <Chip key={value} selected={role === value} onClick={() => setRole(value)}>
+              {label}
+            </Chip>
+          ))}
+        </div>
+        {role !== "church_leader" && programs.length > 0 ? (
+          <Field label="Fund they can see">
+            <select
+              className="h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-base"
+              value={fundId}
+              onChange={(event) => setFundId(event.target.value)}
+            >
+              {programs.map((program) => (
+                <option key={program.id} value={program.id}>
+                  {program.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : null}
+        <Button type="submit" disabled={!ready}>
+          Create invite link
+        </Button>
+      </form>
+      {links.length > 0 ? (
+        <ul className="mt-4 flex flex-col gap-3">
+          {links.map((item) => (
+            <li key={item.href} className="rounded-3xl bg-surface px-4 py-3">
+              <p className="font-medium">{item.name}</p>
+              <p className="mt-1 break-all text-sm text-muted">{item.href}</p>
+              <button type="button" className="mt-2 text-sm" onClick={() => void navigator.clipboard?.writeText(item.href)}>
+                Copy link
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Button className="mt-6" variant="ghost" onClick={skip}>
+        {links.length > 0 ? "Go to the dashboard" : "Skip for now"}
+      </Button>
+    </Shell>
+  );
+}
+
+function StepLabel({ n, title, hint }: { n: number; title: string; hint: string }) {
+  return (
+    <div>
+      <p className="text-sm text-muted">Step {n} of 6</p>
+      <h1 className="font-display mt-2 text-4xl leading-none tracking-tight">{title}</h1>
+      <p className="mt-3 text-sm text-muted">{hint}</p>
+    </div>
+  );
+}

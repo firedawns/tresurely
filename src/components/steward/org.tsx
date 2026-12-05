@@ -84,6 +84,11 @@ export function OrgTreeScreen() {
             sibling regions.
           </p>
         </section>
+        {funds.length === 0 ? (
+          <p className="rounded-3xl border border-line px-4 py-4 text-sm text-muted">
+            No funds under {home?.name ?? "this level"} yet. Add a fund, or add a church and let its leader open one.
+          </p>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
           <Button onClick={() => go({ name: "fund", id: "new" })}>Add fund</Button>
           <Button variant="ghost" onClick={() => go({ name: "church" })}>

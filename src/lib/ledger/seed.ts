@@ -41,13 +41,13 @@ function receiptSvg(title: string, amount: string): string {
 
 export function seedUnits(): Unit[] {
   return [
-    { id: UNIT_CANADA, name: "Canada", kind: "national", parentId: null },
-    { id: UNIT_ONTARIO, name: "Ontario", kind: "province", parentId: UNIT_CANADA },
-    { id: UNIT_TORONTO, name: "Toronto", kind: "local", parentId: UNIT_ONTARIO },
-    { id: UNIT_LONDON, name: "London", kind: "local", parentId: UNIT_ONTARIO },
-    { id: UNIT_BRIGID, name: "St. Brigid", kind: "church", parentId: UNIT_TORONTO },
-    { id: UNIT_ANNE, name: "St. Anne", kind: "church", parentId: UNIT_TORONTO },
-    { id: UNIT_PAUL, name: "St. Paul", kind: "church", parentId: UNIT_LONDON },
+    { id: UNIT_CANADA, name: "Canada", kind: "national", parentId: null, code: "CAN-2401", city: "Ottawa" },
+    { id: UNIT_ONTARIO, name: "Ontario", kind: "province", parentId: UNIT_CANADA, code: "ONT-3512", city: "Toronto" },
+    { id: UNIT_TORONTO, name: "Toronto", kind: "local", parentId: UNIT_ONTARIO, code: "TOR-6190", city: "Toronto" },
+    { id: UNIT_LONDON, name: "London", kind: "local", parentId: UNIT_ONTARIO, code: "LON-7742", city: "London" },
+    { id: UNIT_BRIGID, name: "St. Brigid", kind: "church", parentId: UNIT_TORONTO, code: "STB-4821", city: "Toronto" },
+    { id: UNIT_ANNE, name: "St. Anne", kind: "church", parentId: UNIT_TORONTO, code: "STA-2638", city: "Toronto" },
+    { id: UNIT_PAUL, name: "St. Paul", kind: "church", parentId: UNIT_LONDON, code: "STP-9054", city: "London" },
   ];
 }
 

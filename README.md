@@ -1,8 +1,28 @@
-# Steward
+# Tresurely
 
 Parish treasury for a church family. Fast to log, clear to approve, and it does not move money.
 
-Steward is a phone-sized demo. Sample books live in the browser. Nothing is sent to a server, and there is no real sign-in provider. Amounts are Canadian dollars.
+Tresurely is a phone-sized app. A new browser starts empty. Nothing is sent to a server, and there is no password, code, or Google sign-in. The default currency is Canadian dollars.
+
+## First visit
+
+A plain-language walkthrough is in [docs/first-time-login.md](docs/first-time-login.md).
+
+The welcome screen offers **Get started** and **Load demo data**. Get started asks for a name and email, then a church ID. There is no password, no code, and no Google sign-in.
+
+- **ID found, and the person opened an invite link** (the link carries the church ID plus a token): they join directly with the invited role.
+- **ID found, with no invite:** Tresurely files a join request. The person sees Request pending and no funds, balances, or claims. A church leader or treasurer approves a role (and a fund, for a member or coordinator) or declines.
+- **ID not found:** the screen says so, and offers another try or a new church.
+
+**Set up a new church or organization** searches this device by name and city first (“Is this your church?”). Picking a match files a join request. Otherwise the creator enters the name, city, level (one church up to a country), currency (CAD unless they change it), and an optional CRA charity number. They become the treasurer. Tresurely generates the church ID (for example `STA-4821`). People never type an ID of their own. The code is shown with copy and share, and again on More.
+
+They can then add levels and several churches in one sitting. Each church gets its own ID and a leader name, with an optional email. Next is the first fund and an optional opening balance, then invites grouped by church. The dashboard shows the Getting started list until it is dismissed.
+
+A new fund with no approver named uses the church leader on a church fund, or the treasurer of that level otherwise. An invited person confirms their name and email on the link and then sees only their church or fund. Members only see funds they were invited to. Invite links work on the device that created them, because the books stay in the browser.
+
+Church ID lookup, the name-and-city search, and join requests go through a small directory (`lookupById`, `searchByNameCity`, `createJoinRequest`, `listJoinRequests`, `decideJoinRequest` in `src/lib/ledger/directory.ts`). Today that directory reads the books in this browser. There is no server yet. A hosting decision is due 8 December 2026, and a server can replace those methods later without changing the screens.
+
+**Load demo data** fills the sample church family. **Clear all data**, on More, returns to the welcome screen. Books saved by the previous demo (storage version 4) are cleared on open so they do not look like a parish you created. Load demo data to see that sample again.
 
 The sample tree is Canada, then Ontario, then the cities Toronto and London. Toronto holds St. Brigid and St. Anne. London holds St. Paul. A person sees their own level and the units under it. They do not see the level above them, or a sibling region.
 
@@ -17,7 +37,7 @@ Open the app and pick a role, then a person. There is no password.
 - **Treasurer** — Thomas Reid (Toronto), Claire Beaulieu (Ontario), Naomi Singh (Canada), Owen Blake (London). Final approval. They see fund balances and the weekly report for their level and everything under it. Thomas can add a fund or a church under Toronto. Claire’s org tree rolls up Toronto and London. Naomi sees the whole sample. Payment is recorded as paid outside the app.
 - **Admin** — Amelia Costa at St. Brigid. She sets people and roles for that parish, and each fund’s approver, backup, and up to two extra levels before the treasurer.
 
-On More, switch between the dashboard and a simple home, or read how to add Steward to an iPhone or Android home screen.
+On More, switch between the dashboard and a simple home, or read how to add Tresurely to an iPhone or Android home screen.
 
 ## Funds and churches
 
@@ -25,7 +45,7 @@ A treasurer adds a fund (name, purpose, required approver, backup, up to two ext
 
 The treasurer is always the last approver. A treasurer can sign for a fund under their level, and cannot sign their own claim. Closing a fund turns off its expense link (`/spend/…`), which accepts claims for that fund only.
 
-Old books saved in this browser before the church family are replaced with this sample the next time the app opens. Use Restore sample parish on More to load it again.
+On More, Load demo data replaces whatever is on this device with the sample. Clear all data wipes it and returns to the welcome screen.
 
 ## Money
 
@@ -38,4 +58,4 @@ npm install
 npm run dev
 ```
 
-Sample data loads in the browser and stays on that device.
+The books stay in the browser. A first visit opens the welcome screen.

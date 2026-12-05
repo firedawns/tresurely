@@ -1,7 +1,7 @@
 {
-  "name": "Steward",
-  "short_name": "Steward",
-  "description": "Parish treasury for St. Brigid. Expense claims, approvals, and events. Demo data stays on this device.",
+  "name": "Tresurely",
+  "short_name": "Tresurely",
+  "description": "Church fund books on this device. Tresurely does not send money.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

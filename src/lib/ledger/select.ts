@@ -1,6 +1,6 @@
 import type { Entry, Person, Program, Role } from "./types";
 
-export { churchesInScope, visibleEntries, visiblePrograms, visibleUnits } from "./scope";
+export { churchesInScope, visibleEntries, visiblePrograms, visibleUnits } from "./scope.ts";
 
 export function isPosted(entry: Entry): boolean {
   return entry.status === "posted";
@@ -31,7 +31,14 @@ export function committedOn(entries: Entry[], programId: string): number {
 
 export function giftsOn(entries: Entry[], programId: string): number {
   return entries.reduce((sum, entry) => {
-    if (!isPosted(entry) || entry.kind !== "income" || entry.programId !== programId) return sum;
+    if (!isPosted(entry) || entry.openingBalance || entry.kind !== "income" || entry.programId !== programId) return sum;
+    return sum + entry.amount;
+  }, 0);
+}
+
+export function openingOn(entries: Entry[], programId: string): number {
+  return entries.reduce((sum, entry) => {
+    if (!isPosted(entry) || !entry.openingBalance || entry.programId !== programId) return sum;
     return sum + entry.amount;
   }, 0);
 }

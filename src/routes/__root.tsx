@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Steward";
+const APP_NAME = "Tresurely";
 const THEME = "#0c0d0b";
 
 export const Route = createRootRoute({
@@ -12,7 +12,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: APP_NAME },
-      { name: "description", content: "Parish treasury for St. Brigid. Expense claims, approvals, and events. Demo data stays on this device." },
+      { name: "description", content: "Tresurely keeps church fund books on this device. It records gifts and expenses. It does not send money." },
       { name: "theme-color", content: THEME },
       { name: "apple-mobile-web-app-title", content: APP_NAME },
     ],
