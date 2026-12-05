@@ -272,7 +272,11 @@ function EntryRow({ entry }: { entry: Entry }) {
           {signedMoney(entry.kind, entry.amount)}
         </span>
         {entry.taxDeductible ? <span className="block text-sm text-good">Tax-deductible</span> : null}
-        {entry.kind === "expense" && entry.status !== "posted" ? <StatusLabel status={entry.status} compact /> : null}
+        {entry.needsSecondApprover ? (
+          <span className="block text-sm text-warn">Needs a second approver</span>
+        ) : entry.kind === "expense" && entry.status !== "posted" ? (
+          <StatusLabel status={entry.status} compact />
+        ) : null}
       </span>
     </button>
   );
@@ -705,8 +709,15 @@ export function RequestScreen({ id }: { id: string }) {
             {entry.category} · {prettyDate(entry.date, true)} · {entryPerson(people, entry)}
           </p>
           <div className="mt-3">
-            <StatusLabel status={entry.status} />
+            {entry.needsSecondApprover ? (
+              <span className="text-sm font-medium text-warn">Needs a second approver</span>
+            ) : (
+              <StatusLabel status={entry.status} />
+            )}
           </div>
+          {entry.escalatedToId ? (
+            <p className="mt-2 text-sm text-muted">Escalated to {personName(people, entry.escalatedToId)}. The person who submitted it cannot sign.</p>
+          ) : null}
           {entry.status === "approved" ? (
             <p className="mt-2 text-sm text-good">Approved — paid outside the app.</p>
           ) : null}
@@ -764,6 +775,18 @@ export function RequestScreen({ id }: { id: string }) {
                 {item.comment ? <p className="text-sm">{item.comment}</p> : null}
               </div>
             ))}
+          </section>
+        ) : null}
+
+        {entry.needsSecondApprover ? (
+          <section className="rounded-3xl border border-line px-4 py-4">
+            <h2 className="font-medium">Needs a second approver</h2>
+            <p className="mt-2 text-sm text-muted">
+              You cannot approve your own claim, and there is no treasurer one level up. Invite a treasurer or an admin. This claim stays unapproved.
+            </p>
+            <Button className="mt-4" variant="ghost" onClick={() => go({ name: "invite" })}>
+              Invite someone
+            </Button>
           </section>
         ) : null}
 
@@ -845,6 +868,7 @@ function actionLabel(action: TimelineAction): string {
   if (action === "returned") return "Sent back";
   if (action === "rejected") return "Rejected";
   if (action === "resubmitted") return "Resubmitted";
+  if (action === "escalated") return "Escalated";
   return "Marked as paid";
 }
 

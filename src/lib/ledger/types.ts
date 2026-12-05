@@ -78,7 +78,8 @@ export type TimelineAction =
   | "returned"
   | "rejected"
   | "resubmitted"
-  | "marked_paid";
+  | "marked_paid"
+  | "escalated";
 
 export type TimelineEvent = {
   id: string;
@@ -121,6 +122,10 @@ export type Entry = {
   unitId?: string;
   /** A starting balance, not a gift and not a claim. */
   openingBalance?: boolean;
+  /** Set when the submitter cannot sign, so one treasurer up (or a peer) must. */
+  escalatedToId?: string | null;
+  /** No one else can sign. Never approve this automatically. */
+  needsSecondApprover?: boolean;
 };
 
 export type ParishEvent = {

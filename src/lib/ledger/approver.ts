@@ -55,6 +55,83 @@ export function assigneesFor(step: StepLike, program: Program, people: Person[],
   return people.filter((person) => ids.includes(person.id));
 }
 
+export type Placement = {
+  stepIndex: number;
+  escalatedToId: string | null;
+  needsSecondApprover: boolean;
+  note: string;
+};
+
+function unitOf(person: Person, units: Unit[]): Unit | undefined {
+  return units.find((unit) => unit.id === person.unitId);
+}
+
+/** Treasurer of the unit directly above this person. Does not skip a level. */
+export function treasurerOneLevelUp(person: Person, people: Person[], units: Unit[]): Person | null {
+  const parentId = unitOf(person, units)?.parentId;
+  if (!parentId) return null;
+  return (
+    people.find((item) => item.unitId === parentId && item.role === "treasurer" && item.id !== person.id) ?? null
+  );
+}
+
+function peerApprover(person: Person, people: Person[]): Person | null {
+  return (
+    people.find(
+      (item) =>
+        item.unitId === person.unitId &&
+        item.id !== person.id &&
+        (item.role === "treasurer" || item.role === "admin"),
+    ) ?? null
+  );
+}
+
+/**
+ * A person never approves their own claim. If they are the only signer at
+ * this step, the claim goes to the treasurer one level up. The top treasurer
+ * goes to another treasurer or admin in the same organization. Otherwise it
+ * waits, and nobody is approved automatically.
+ */
+export function placeClaim(person: Person, program: Program, steps: StepLike[], people: Person[], units: Unit[]): Placement {
+  const draft = { personId: person.id, stepIndex: 0 };
+  const index = normalizeStepIndex(draft, steps, program, people, units);
+  const skippedOwn = steps.slice(0, index).some((step) => {
+    const assignees = assigneesFor(step, program, people, units);
+    return assignees.length > 0 && assignees.every((item) => item.id === person.id);
+  });
+  const others = assigneesFor(steps[index] ?? { kind: "treasurer", slot: null }, program, people, units).filter(
+    (item) => item.id !== person.id,
+  );
+  if (!skippedOwn && others.length > 0) {
+    return { stepIndex: index, escalatedToId: null, needsSecondApprover: false, note: "" };
+  }
+  const up = treasurerOneLevelUp(person, people, units);
+  if (up) {
+    const level = unitOf(up, units)?.name ?? "the level above";
+    return {
+      stepIndex: index,
+      escalatedToId: up.id,
+      needsSecondApprover: false,
+      note: `Escalated to ${up.name} (${level}). ${person.name} cannot approve their own claim.`,
+    };
+  }
+  const peer = peerApprover(person, people);
+  if (peer) {
+    return {
+      stepIndex: index,
+      escalatedToId: peer.id,
+      needsSecondApprover: false,
+      note: `Sent to ${peer.name}. ${person.name} cannot approve their own claim, and there is no level above.`,
+    };
+  }
+  return {
+    stepIndex: index,
+    escalatedToId: null,
+    needsSecondApprover: true,
+    note: "Needs a second approver. Invite a treasurer or an admin. This claim is not approved.",
+  };
+}
+
 /** Move past a step where the claimant is the only person who could sign, if someone else can sign later. */
 export function normalizeStepIndex(
   entry: Pick<Entry, "personId" | "stepIndex">,

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { repairPrograms, withDefaultApprover, normalizeStepIndex } from "./approver";
+import { placeClaim, repairPrograms, withDefaultApprover } from "./approver";
 import { approvalChain, canDecide, fundConfigValid } from "./chain";
 import { uid } from "./money";
 import { roleLabel } from "./select";
@@ -331,14 +331,24 @@ export const useLedger = create<Ledger>()(
           stepIndex: 0,
           timeline: [eventStamp(viewer.id, "submitted", draft.note, "Submitted")],
         });
+        const placed = placeClaim(viewer, program, approvalChain(program), state.people, state.units);
         const entry = {
           ...drafted,
-          stepIndex: normalizeStepIndex(drafted, approvalChain(program), program, state.people, state.units),
+          stepIndex: placed.stepIndex,
+          escalatedToId: placed.escalatedToId,
+          needsSecondApprover: placed.needsSecondApprover,
+          timeline: placed.note
+            ? [...drafted.timeline, eventStamp(viewer.id, "escalated", placed.note, "Escalated")]
+            : drafted.timeline,
         };
         const nav = pop(get);
         set({
           entries: [entry, ...get().entries],
-          notice: "Claim sent to the fund approver.",
+          notice: placed.needsSecondApprover
+            ? "Needs a second approver. Invite a treasurer or an admin."
+            : placed.escalatedToId
+              ? "Escalated one level up. You cannot approve your own claim."
+              : "Claim sent to the fund approver.",
           ...nav,
         });
       },
@@ -386,7 +396,7 @@ export const useLedger = create<Ledger>()(
         }
         const steps = approvalChain(found.program);
         const step = steps[found.entry.stepIndex];
-        const last = found.entry.stepIndex >= steps.length - 1;
+        const last = Boolean(found.entry.escalatedToId) || found.entry.stepIndex >= steps.length - 1;
         const nav = pop(get);
         set({
           entries: state.entries.map((entry) =>

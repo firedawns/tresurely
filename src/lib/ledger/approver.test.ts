@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { approvalChain, canDecide } from "./chain.ts";
-import { defaultApproverId, normalizeStepIndex, withDefaultApprover } from "./approver.ts";
+import { defaultApproverId, normalizeStepIndex, placeClaim, withDefaultApprover } from "./approver.ts";
 import { openingOn } from "./select.ts";
 import { inviteContext } from "./join.ts";
 import { weekBounds, weeklySummary } from "./report.ts";
@@ -59,11 +59,45 @@ describe("default approver", () => {
     assert.equal(gate.ok, true);
   });
 
-  it("lets the only treasurer sign when nobody else exists", () => {
+  it("never lets the submitter approve, and sends a church leader up one level", () => {
+    const province: Unit = { id: "ontario", name: "Ontario", kind: "province", parentId: null };
+    const city: Unit = { id: "toronto", name: "Toronto", kind: "local", parentId: "ontario" };
+    const church: Unit = { id: "brigid", name: "St. Brigid", kind: "church", parentId: "toronto" };
+    const tree = [province, city, church];
+    const claire: Person = { id: "claire", name: "Claire Beaulieu", role: "treasurer", bands: [], unitId: "ontario" };
+    const ada: Person = { ...treasurer, unitId: "toronto" };
+    const ruth: Person = { ...leader, unitId: "brigid" };
+    const fund = withDefaultApprover(bareFund("brigid"), [claire, ada, ruth], tree);
+    const placed = placeClaim(ruth, fund, approvalChain(fund), [claire, ada, ruth], tree);
+    assert.equal(placed.escalatedToId, "ada");
+    assert.equal(placed.needsSecondApprover, false);
+    assert.match(placed.note, /Escalated to Ada Mensah/);
+    const entry = claimEntry("ruth", { stepIndex: placed.stepIndex, escalatedToId: placed.escalatedToId });
+    assert.equal(canDecide(ruth, entry, fund, tree, [claire, ada, ruth]).ok, false);
+    assert.equal(canDecide(ada, entry, fund, tree, [claire, ada, ruth]).ok, true);
+    assert.equal(canDecide(claire, entry, fund, tree, [claire, ada, ruth]).ok, false);
+  });
+
+  it("sends the top treasurer's own claim to another treasurer or admin there", () => {
+    const admin: Person = { id: "amelia", name: "Amelia Costa", role: "admin", bands: [], unitId: "toronto" };
+    const fund = { ...bareFund("toronto"), primary: { approverId: "ada", backupId: "" } };
+    const placed = placeClaim(treasurer, fund, approvalChain(fund), [treasurer, admin], units);
+    assert.equal(placed.needsSecondApprover, false);
+    assert.equal(placed.escalatedToId, "amelia");
+    const entry = claimEntry("ada", { escalatedToId: "amelia" });
+    assert.equal(canDecide(treasurer, entry, fund, units).ok, false);
+    assert.equal(canDecide(admin, entry, fund, units).ok, true);
+  });
+
+  it("holds the top treasurer's own claim when nobody else can sign", () => {
     const fund = withDefaultApprover(bareFund("toronto"), [treasurer], units);
-    const entry = claimEntry("ada");
+    const placed = placeClaim(treasurer, fund, approvalChain(fund), [treasurer], units);
+    assert.equal(placed.needsSecondApprover, true);
+    assert.equal(placed.escalatedToId, null);
+    const entry = claimEntry("ada", { needsSecondApprover: true });
     const gate = canDecide(treasurer, entry, fund, units, [treasurer]);
-    assert.equal(gate.ok, true);
+    assert.equal(gate.ok, false);
+    if (!gate.ok) assert.match(gate.reason, /second approver/);
   });
 });
 

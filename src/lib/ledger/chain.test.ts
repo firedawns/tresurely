@@ -59,7 +59,7 @@ describe("approval chain", () => {
 
     const thomas = canDecide(person("thomas"), kettle, building, units);
     assert.equal(thomas.ok, false);
-    if (!thomas.ok) assert.match(thomas.reason, /treasurer/);
+    if (!thomas.ok) assert.match(thomas.reason, /own claim/);
 
     const danielOnBus = canDecide(person("daniel"), bus, youth, units);
     assert.equal(danielOnBus.ok, true);

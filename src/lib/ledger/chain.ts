@@ -1,4 +1,3 @@
-import { normalizeStepIndex, someoneElseCanSign } from "./approver.ts";
 import { canSeeProgram, treasurerCovers } from "./scope.ts";
 import type { ApproverSlot, Entry, Person, Program, Unit } from "./types";
 
@@ -71,22 +70,20 @@ export function fundConfigValid(program: Pick<Program, "primary" | "extraLevels"
 }
 
 /** Whether this person may approve, send back, or decline the claim at its current step. */
-export function canDecide(person: Person, entry: Entry, program: Program, units: Unit[], people?: Person[]): Gate {
+export function canDecide(person: Person, entry: Entry, program: Program, units: Unit[], _people?: Person[]): Gate {
   if (entry.kind !== "expense") return { ok: false, reason: "Gifts are not claims." };
   if (entry.status !== "pending") return { ok: false, reason: "This claim is not waiting for a decision." };
   if (!canSeeProgram(person, program, units)) return { ok: false, reason: "This fund is outside your church." };
   const step = approvalChain(program)[entry.stepIndex];
   if (!step) return { ok: false, reason: "This claim has no approval step." };
 
+  if (entry.needsSecondApprover) return { ok: false, reason: "Needs a second approver." };
   if (person.id === entry.personId) {
-    const steps = approvalChain(program);
-    const alone = Boolean(people && !someoneElseCanSign(entry, steps, entry.stepIndex, program, people, units));
-    if (!alone) {
-      return {
-        ok: false,
-        reason: step.kind === "treasurer" ? "The treasurer cannot approve their own claim." : "An approver cannot approve their own claim.",
-      };
-    }
+    return { ok: false, reason: "You cannot approve your own claim." };
+  }
+  if (entry.escalatedToId) {
+    if (person.id !== entry.escalatedToId) return { ok: false, reason: "Waiting on the approver one level up." };
+    return { ok: true };
   }
 
   if (step.kind === "treasurer") {
@@ -103,6 +100,8 @@ export function canDecide(person: Person, entry: Entry, program: Program, units:
 
 export function isOnStep(person: Person, entry: Entry, program: Program, units: Unit[]): boolean {
   if (entry.kind !== "expense" || entry.status !== "pending") return false;
+  if (entry.needsSecondApprover) return false;
+  if (entry.escalatedToId) return person.id === entry.escalatedToId;
   if (!canSeeProgram(person, program, units)) return false;
   const step = approvalChain(program)[entry.stepIndex];
   if (!step) return false;
@@ -120,11 +119,8 @@ export function queueFor(person: Person, entries: Entry[], programs: Program[], 
     if (!entry.programId) continue;
     const program = programs.find((item) => item.id === entry.programId);
     if (!program) continue;
-    const roster = people.length > 0 ? people : [person];
-    const stepIndex = people.length > 0 ? normalizeStepIndex(entry, approvalChain(program), program, people, units) : entry.stepIndex;
-    const placed = stepIndex === entry.stepIndex ? entry : { ...entry, stepIndex };
-    if (!isOnStep(person, placed, program, units)) continue;
-    const gate = canDecide(person, placed, program, units, people.length > 0 ? people : undefined);
+    if (!isOnStep(person, entry, program, units)) continue;
+    const gate = canDecide(person, entry, program, units, people.length > 0 ? people : undefined);
     if (gate.ok) actionable.push(entry);
     else if (person.id === entry.personId) blocked.push(entry);
   }
