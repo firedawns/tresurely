@@ -6,9 +6,21 @@ Tresurely is a phone-sized app. A new browser starts empty. Nothing is sent to a
 
 ## First visit
 
-The welcome screen offers **Get started** and **Load demo data**. Get started asks for the treasurer’s name and email, then the organization name, its level (country, province or region, city, or local church), and a currency. The later steps can be skipped: a church and its leader, a first fund (name, purpose, optional target and close date) with its expense link, an optional opening balance, and invite links for a church leader, coordinator, or member. A new fund with no approver named uses the church leader on a church fund, or the treasurer of that level otherwise. An invited person confirms their name and email on the link and then sees only their church or fund.
+A plain-language walkthrough is in [docs/first-time-login.md](docs/first-time-login.md).
 
-The dashboard then shows a Getting started list until it is dismissed. Members only see funds they were invited to. Invite links work on the device that created them, because the books stay in the browser.
+The welcome screen offers **Get started** and **Load demo data**. Get started asks for a name and email, then a church ID. There is no password, no code, and no Google sign-in.
+
+- **ID found, and the person opened an invite link** (the link carries the church ID plus a token): they join directly with the invited role.
+- **ID found, with no invite:** Tresurely files a join request. The person sees Request pending and no funds, balances, or claims. A church leader or treasurer approves a role (and a fund, for a member or coordinator) or declines.
+- **ID not found:** the screen says so, and offers another try or a new church.
+
+**Set up a new church or organization** searches this device by name and city first (“Is this your church?”). Picking a match files a join request. Otherwise the creator enters the name, city, level (one church up to a country), currency (CAD unless they change it), and an optional CRA charity number. They become the treasurer. Tresurely generates the church ID (for example `STA-4821`). People never type an ID of their own. The code is shown with copy and share, and again on More.
+
+They can then add levels and several churches in one sitting. Each church gets its own ID and a leader name, with an optional email. Next is the first fund and an optional opening balance, then invites grouped by church. The dashboard shows the Getting started list until it is dismissed.
+
+A new fund with no approver named uses the church leader on a church fund, or the treasurer of that level otherwise. An invited person confirms their name and email on the link and then sees only their church or fund. Members only see funds they were invited to. Invite links work on the device that created them, because the books stay in the browser.
+
+Church ID lookup, the name-and-city search, and join requests go through a small directory (`lookupById`, `searchByNameCity`, `createJoinRequest`, `listJoinRequests`, `decideJoinRequest` in `src/lib/ledger/directory.ts`). Today that directory reads the books in this browser. There is no server yet. A hosting decision is due 8 December 2026, and a server can replace those methods later without changing the screens.
 
 **Load demo data** fills the sample church family. **Clear all data**, on More, returns to the welcome screen. Books saved by the previous demo (storage version 4) are cleared on open so they do not look like a parish you created. Load demo data to see that sample again.
 

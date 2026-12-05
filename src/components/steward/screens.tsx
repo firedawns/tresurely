@@ -15,13 +15,13 @@ import {
   seesAllFunds,
   visiblePrograms,
 } from "@/lib/ledger/select";
-import { canAddFund, canManageFund, canSeeEntry, churchesInScope, treasurerCovers, visibleEntries, visiblePeople } from "@/lib/ledger/scope";
+import { canAddFund, canManageFund, canSeeEntry, churchesInScope, isInSubtree, treasurerCovers, visibleEntries, visiblePeople } from "@/lib/ledger/scope";
 import { emailOk, gettingStarted } from "@/lib/ledger/setup";
 import { joinUrl } from "@/lib/ledger/links";
 import { BANDS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, ORG, ROLES } from "@/lib/ledger/seed";
 import { canSeeProgram, useLedger, useViewer, type ClaimDraft, type Draft } from "@/lib/ledger/store";
 import { ChurchChips } from "./org";
-import type { Entry, Kind, Program, Role, TimelineAction } from "@/lib/ledger/types";
+import type { Entry, JoinRequest, Kind, Program, Role, TimelineAction, Unit } from "@/lib/ledger/types";
 import { BudgetLine, ComingLater, Progress, StatusLabel } from "./bits";
 import { readReceipt } from "./receipt";
 import { BackHeader, Button, Chip, Field, Keypad, TextInput } from "./ui";
@@ -62,6 +62,7 @@ export function HomeScreen() {
       </header>
 
       <GettingStartedCard />
+      <JoinRequestBadge />
 
       {viewer.role === "treasurer" ? (
         <section className="rounded-3xl bg-surface p-5">
@@ -1051,6 +1052,91 @@ function OpeningForm({ programId }: { programId: string }) {
   );
 }
 
+function pendingForViewer(viewerUnitId: string, units: Unit[], requests: JoinRequest[]) {
+  return requests.filter((request) => request.status === "pending" && isInSubtree(units, viewerUnitId, request.unitId));
+}
+
+function JoinRequestBadge() {
+  const viewer = useViewer();
+  const units = useLedger((s) => s.units);
+  const requests = useLedger((s) => s.joinRequests);
+  const go = useLedger((s) => s.go);
+  if (viewer.role !== "treasurer" && viewer.role !== "church_leader" && viewer.role !== "admin") return null;
+  const pending = pendingForViewer(viewer.unitId, units, requests);
+  if (pending.length === 0) return null;
+  return (
+    <button type="button" onClick={() => go({ name: "requests" })} className="rounded-3xl bg-accent px-5 py-4 text-left text-accent-fg">
+      <span className="block text-sm">Join requests</span>
+      <span className="font-display text-4xl leading-none tracking-tight">{pending.length}</span>
+      <span className="mt-2 block text-sm">Someone asked to join with a church ID. Approve a role, or decline.</span>
+    </button>
+  );
+}
+
+export function JoinRequestsScreen() {
+  const viewer = useViewer();
+  const units = useLedger((s) => s.units);
+  const programs = useLedger((s) => s.programs);
+  const requests = useLedger((s) => s.joinRequests);
+  const decide = useLedger((s) => s.decideJoinRequest);
+  const pending = pendingForViewer(viewer.unitId, units, requests);
+  const [role, setRole] = useState<Role>("member");
+  const [fundId, setFundId] = useState(programs[0]?.id ?? "");
+  const needsFund = role === "member" || role === "fund_coordinator";
+  return (
+    <div className="px-4 pt-6 pb-8">
+      <BackHeader title="Join requests" hint="A church ID never opens the books by itself." />
+      {pending.length === 0 ? <p className="text-sm text-muted">No one is waiting.</p> : null}
+      <ul className="flex flex-col gap-4">
+        {pending.map((request) => (
+          <li key={request.id} className="rounded-3xl bg-surface p-5">
+            <p className="font-medium">{request.name}</p>
+            <p className="text-sm text-muted">
+              {request.email} · {request.code}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(
+                [
+                  ["member", "Member"],
+                  ["fund_coordinator", "Coordinator"],
+                  ["church_leader", "Church leader"],
+                  ["fund_approver", "Approver"],
+                ] as const
+              ).map(([value, label]) => (
+                <Chip key={value} selected={role === value} onClick={() => setRole(value)}>
+                  {label}
+                </Chip>
+              ))}
+            </div>
+            {needsFund ? (
+              <Field label="Fund they can see">
+                <select className="mt-2 h-12 w-full rounded-xl border border-line bg-surface-2 px-3" value={fundId} onChange={(event) => setFundId(event.target.value)}>
+                  {programs.map((program) => (
+                    <option key={program.id} value={program.id}>
+                      {program.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : null}
+            <div className="mt-4 flex flex-col gap-2">
+              <Button
+                disabled={needsFund && !fundId}
+                onClick={() => decide(request.id, { status: "approved", role, fundId: needsFund ? fundId : null })}
+              >
+                Approve
+              </Button>
+              <Button variant="ghost" onClick={() => decide(request.id, { status: "declined" })}>
+                Decline
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function GettingStartedCard() {
   const dismissed = useLedger((s) => s.checklistDismissed);
   const dismiss = useLedger((s) => s.dismissChecklist);
@@ -1120,7 +1206,8 @@ export function InviteScreen() {
         programs={programs}
         onCreate={(input) => {
           const id = inviteSomeone(input);
-          setLink(id ? joinUrl(id) : "");
+          const code = useLedger.getState().units.find((unit) => unit.id === (input.unitId ?? useLedger.getState().viewerId))?.code;
+          setLink(id && code ? joinUrl(code, id) : "");
         }}
         link={link}
       />
@@ -1186,9 +1273,14 @@ function InviteLinkForm({
   link,
 }: {
   programs: Program[];
-  onCreate: (input: { name: string; email: string; role: Role; fundId?: string }) => void;
+  onCreate: (input: { name: string; email: string; role: Role; fundId?: string; unitId?: string }) => void;
   link: string;
 }) {
+  const units = useLedger((s) => s.units);
+  const viewer = useViewer();
+  const churches = units.filter((unit) => unit.kind === "church" && unit.code && isInSubtree(units, viewer.unitId, unit.id));
+  const targets = churches.length > 0 ? churches : units.filter((unit) => unit.code && isInSubtree(units, viewer.unitId, unit.id));
+  const [churchId, setChurchId] = useState(targets[0]?.id ?? viewer.unitId);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("church_leader");
@@ -1196,7 +1288,7 @@ function InviteLinkForm({
   const ready = name.trim().length > 1 && (email.trim() === "" || emailOk(email));
   return (
     <div>
-      <BackHeader title="Invite someone" hint="The link works on this device" />
+      <BackHeader title="Invite someone" hint="The link carries the church ID" />
       <form
         className="flex flex-col gap-4 px-4 pt-3 pb-6"
         onSubmit={(event) => {
@@ -1206,12 +1298,22 @@ function InviteLinkForm({
             name,
             email,
             role,
+            unitId: churchId,
             fundId: role === "member" || role === "fund_coordinator" ? fundId : undefined,
           });
           setName("");
           setEmail("");
         }}
       >
+        <Field label="Church">
+          <select className="h-12 w-full rounded-xl border border-line bg-surface-2 px-3" value={churchId} onChange={(event) => setChurchId(event.target.value)}>
+            {targets.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name} · {unit.code}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field label="Name">
           <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="Imani Brooks" />
         </Field>

@@ -9,6 +9,8 @@ export function LoginScreen() {
   const units = useLedger((s) => s.units);
   const books = useLedger((s) => s.books);
   const signIn = useLedger((s) => s.signIn);
+  const pendingRequestId = useLedger((s) => s.pendingRequestId);
+  const returnToRequest = useLedger((s) => s.returnToRequest);
   const org = units.find((unit) => unit.parentId === null) ?? units[0];
   const [role, setRole] = useState<Role | null>(null);
   const list = people.filter((person) => person.role === role && person.inviteAccepted !== false);
@@ -23,6 +25,12 @@ export function LoginScreen() {
             ? "Sample books for a church family. Pick a role, then a person. There is no password, and nothing is paid inside the app."
             : "Pick your name. There is no password. People only appear here after they are invited on this device."}
         </p>
+
+        {pendingRequestId ? (
+          <button type="button" onClick={returnToRequest} className="mt-4 self-start text-sm text-muted">
+            Back to my request
+          </button>
+        ) : null}
 
         {role === null ? (
           <div className="mt-8 flex flex-col gap-3">

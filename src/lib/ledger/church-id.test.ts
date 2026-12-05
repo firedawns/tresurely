@@ -4,8 +4,8 @@ import { codeWellFormed, makeChurchCode } from "./church-id.ts";
 import { localDirectory, resolveInvite } from "./directory.ts";
 import type { JoinRequest, Unit } from "./types.ts";
 
-function unit(partial: Partial<Unit> & Pick<Unit, "id" | "name" | "kind">): Unit {
-  return { parentId: null, code: "STA-4821", city: "Toronto", ...partial };
+function unit(partial: Partial<Unit> & Pick<Unit, "id" | "name">): Unit {
+  return { parentId: null, kind: "church", code: "STA-4821", city: "Toronto", ...partial };
 }
 
 describe("church ids", () => {

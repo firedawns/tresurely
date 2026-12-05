@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { placeClaim, repairPrograms, withDefaultApprover } from "./approver";
+import { makeChurchCode } from "./church-id";
+import { localDirectory } from "./directory";
 import { approvalChain, canDecide, fundConfigValid } from "./chain";
 import { uid } from "./money";
 import { roleLabel } from "./select";
@@ -32,6 +34,7 @@ import type {
   ParishEvent,
   Person,
   Program,
+  JoinRequest,
   Registration,
   Role,
   TimelineEvent,
@@ -54,6 +57,9 @@ type Data = {
   checklistDismissed: boolean;
   books: BooksKind;
   pendingAccount: { name: string; email: string } | null;
+  pendingRequestId: string | null;
+  issuedCode: string | null;
+  joinRequests: JoinRequest[];
 };
 
 export type FundInput = {
@@ -87,6 +93,7 @@ export type InviteInput = {
   email: string;
   role: Role;
   fundId?: string;
+  unitId?: string;
 };
 
 type Ledger = Data & {
@@ -124,7 +131,16 @@ type Ledger = Data & {
   addUnitPerson: (name: string, role: Role, unitId: string) => string | null;
   startSetup: () => void;
   saveAccount: (name: string, email: string) => void;
-  saveOrg: (input: { name: string; kind: Unit["kind"]; currency: string }) => void;
+  saveOrg: (input: { name: string; city: string; kind: Unit["kind"]; currency: string; craNumber: string }) => void;
+  submitChurchId: (code: string) => void;
+  startNewOrg: () => void;
+  requestJoin: (code: string) => void;
+  checkJoinRequest: () => void;
+  backToChurchId: () => void;
+  openLeaderSignIn: () => void;
+  returnToRequest: () => void;
+  addSetupUnit: (input: { name: string; city: string; kind: Unit["kind"]; parentId: string; leaderName: string; leaderEmail: string }) => string | null;
+  decideJoinRequest: (id: string, decision: { status: "approved"; role: Role; fundId: string | null } | { status: "declined" }) => void;
   skipOnboarding: () => void;
   createStarterFund: (input: StarterFundInput) => string | null;
   inviteSomeone: (input: InviteInput) => string | null;
@@ -197,6 +213,7 @@ function fresh(): Data {
     entries: [],
     events: [],
     registrations: [],
+    joinRequests: [],
     ...blankMeta(),
   };
 }
@@ -217,6 +234,9 @@ function demoBooks(): Data {
     checklistDismissed: true,
     books: "demo",
     pendingAccount: null,
+    pendingRequestId: null,
+    issuedCode: null,
+    joinRequests: [],
   };
 }
 
@@ -711,13 +731,23 @@ export const useLedger = create<Ledger>()(
             },
           ];
         }
-        const church: Unit = { id: churchId, name, kind: "church", parentId: viewer.unitId };
+        const church: Unit = {
+          id: churchId,
+          name,
+          kind: "church",
+          parentId: viewer.unitId,
+          city: state.units.find((unit) => unit.id === viewer.unitId)?.city,
+          code: makeChurchCode(
+            name,
+            state.units.flatMap((unit) => (unit.code ? [unit.code] : [])),
+          ),
+        };
         const settingUp = state.onboarding !== "done";
         const leader = people.find((person) => person.unitId === churchId && person.role === "church_leader");
         set({
           units: [...state.units, church],
           people,
-          notice: `${church.name} is under you. ${leaderName} joins from their invite link.`,
+          notice: `${church.name} is ${church.code}. ${leaderName} joins from their invite link.`,
           ...(settingUp ? {} : { view: { name: "tree" as const }, history: [] }),
         });
         return leader?.id ?? null;
@@ -821,18 +851,177 @@ export const useLedger = create<Ledger>()(
           set({ notice: "Add your name and a real email. Tresurely does not send a code." });
           return;
         }
-        set({ pendingAccount: { name: trimmed, email: email.trim() }, onboarding: "org", notice: null });
+        set({ pendingAccount: { name: trimmed, email: email.trim() }, onboarding: "church-id", notice: null });
       },
-      saveOrg: (input) => {
-        const pending = get().pendingAccount;
-        const name = input.name.trim();
-        if (!pending || !name) {
-          set({ notice: "Name the organization." });
+      submitChurchId: (code) => {
+        const state = get();
+        const account = state.pendingAccount;
+        if (!account) return;
+        const requests = [...state.joinRequests];
+        const directory = localDirectory(state.units, requests);
+        const found = directory.lookupById(code);
+        if (!found) {
+          set({ onboarding: "not-found", notice: null });
           return;
         }
+        const request = directory.createJoinRequest({ code: found.code, name: account.name, email: account.email });
+        if (!request) return;
+        set({
+          joinRequests: requests,
+          pendingRequestId: request.id,
+          onboarding: "pending",
+          signedIn: false,
+          notice: null,
+        });
+      },
+      startNewOrg: () => set({ onboarding: "duplicate", notice: null }),
+      requestJoin: (code) => {
+        const state = get();
+        const account = state.pendingAccount;
+        if (!account) return;
+        const requests = [...state.joinRequests];
+        const request = localDirectory(state.units, requests).createJoinRequest({
+          code,
+          name: account.name,
+          email: account.email,
+        });
+        if (!request) {
+          set({ notice: "That church ID is not on this device." });
+          return;
+        }
+        set({ joinRequests: requests, pendingRequestId: request.id, onboarding: "pending", signedIn: false, notice: null });
+      },
+      checkJoinRequest: () => {
+        const state = get();
+        const request = state.joinRequests.find((item) => item.id === state.pendingRequestId);
+        if (!request || request.status !== "approved" || !request.personId) {
+          set({ notice: request?.status === "declined" ? "This request was declined." : "Still waiting for a leader." });
+          return;
+        }
+        set({
+          viewerId: request.personId,
+          signedIn: true,
+          onboarding: "done",
+          books: "own",
+          view: { name: "home" },
+          history: [],
+          notice: "You are in. You only see what this church shared with you.",
+        });
+      },
+      backToChurchId: () => set({ onboarding: "church-id", pendingRequestId: null, notice: null }),
+      openLeaderSignIn: () => set({ onboarding: "done", signedIn: false, notice: null }),
+      returnToRequest: () => {
+        if (!get().pendingRequestId) return;
+        set({ onboarding: "pending", signedIn: false, view: { name: "home" }, history: [], notice: null });
+      },
+      addSetupUnit: (input) => {
+        const state = get();
+        const viewer = viewerOf(state);
+        const name = input.name.trim();
+        if (!viewer || !name) return null;
+        const parentId = input.parentId || viewer.unitId;
+        if (!isInSubtree(state.units, viewer.unitId, parentId)) return null;
+        const code = makeChurchCode(
+          name,
+          state.units.flatMap((unit) => (unit.code ? [unit.code] : [])),
+        );
+        const unitId = uid();
+        const leaderName = input.leaderName.trim();
+        let people = state.people;
+        if (input.kind === "church" && leaderName) {
+          people = [
+            ...people,
+            {
+              id: uid(),
+              name: leaderName,
+              email: input.leaderEmail.trim() || undefined,
+              role: "church_leader" as const,
+              bands: [],
+              unitId,
+              invitedById: viewer.id,
+              inviteAccepted: false,
+            },
+          ];
+        }
+        const unit: Unit = {
+          id: unitId,
+          name,
+          kind: input.kind,
+          parentId,
+          code,
+          city: input.city.trim(),
+        };
+        set({ units: [...state.units, unit], people, issuedCode: code, notice: `${name} is ${code}.` });
+        return code;
+      },
+      decideJoinRequest: (id, decision) => {
+        const state = get();
+        const viewer = viewerOf(state);
+        if (!viewer || (viewer.role !== "treasurer" && viewer.role !== "church_leader" && viewer.role !== "admin")) {
+          set({ notice: "A church leader or treasurer decides join requests." });
+          return;
+        }
+        const requests = state.joinRequests.map((item) => ({ ...item }));
+        const decided = localDirectory(state.units, requests).decideJoinRequest(id, decision);
+        if (!decided || !isInSubtree(state.units, viewer.unitId, decided.unitId)) {
+          set({ notice: "That request is not in your church." });
+          return;
+        }
+        if (decided.status !== "approved" || !decided.role) {
+          set({ joinRequests: requests, notice: "Request declined." });
+          return;
+        }
+        const personId = uid();
+        decided.personId = personId;
+        const person: Person = {
+          id: personId,
+          name: decided.name,
+          email: decided.email,
+          role: decided.role,
+          bands: [],
+          unitId: decided.unitId,
+          inviteAccepted: true,
+        };
+        let programs = state.programs;
+        if (decided.fundId && decided.role === "member") {
+          programs = programs.map((program) =>
+            program.id === decided.fundId ? { ...program, memberIds: [...program.memberIds, personId] } : program,
+          );
+        }
+        if (decided.fundId && decided.role === "fund_coordinator") {
+          programs = programs.map((program) => (program.id === decided.fundId ? { ...program, coordinatorId: personId } : program));
+        }
+        set({
+          joinRequests: requests,
+          people: [...state.people, person],
+          programs,
+          notice: `${person.name} can sign in.`,
+        });
+      },
+      saveOrg: (input) => {
+        const state = get();
+        const pending = state.pendingAccount;
+        const name = input.name.trim();
+        const city = input.city.trim();
+        if (!pending || !name || !city) {
+          set({ notice: "Name the organization and its city." });
+          return;
+        }
+        const code = makeChurchCode(
+          name,
+          state.units.flatMap((unit) => (unit.code ? [unit.code] : [])),
+        );
         const unitId = uid();
         const personId = uid();
-        const unit: Unit = { id: unitId, name, kind: input.kind, parentId: null };
+        const unit: Unit = {
+          id: unitId,
+          name,
+          kind: input.kind,
+          parentId: null,
+          code,
+          city,
+          craNumber: input.craNumber.trim() || undefined,
+        };
         const person: Person = {
           id: personId,
           name: pending.name,
@@ -842,14 +1031,15 @@ export const useLedger = create<Ledger>()(
           unitId,
         };
         set({
-          units: [unit],
-          people: [person],
+          units: [...state.units, unit],
+          people: [...state.people, person],
           viewerId: personId,
           signedIn: true,
           currency: input.currency || "CAD",
           books: "own",
-          pendingAccount: null,
-          onboarding: "church",
+          pendingAccount: pending,
+          issuedCode: code,
+          onboarding: "created-id",
           notice: null,
           view: { name: "home" },
           history: [],
@@ -910,7 +1100,9 @@ export const useLedger = create<Ledger>()(
         const churches = state.units.filter(
           (unit) => unit.kind === "church" && isInSubtree(state.units, viewer.unitId, unit.id),
         );
-        const unitId = input.role === "church_leader" && churches.length > 0 ? churches[churches.length - 1]!.id : viewer.unitId;
+        const requested =
+          input.unitId && isInSubtree(state.units, viewer.unitId, input.unitId) ? input.unitId : null;
+        const unitId = requested ?? (input.role === "church_leader" && churches.length > 0 ? churches[churches.length - 1]!.id : viewer.unitId);
         const person: Person = {
           id: uid(),
           name,
@@ -1062,6 +1254,9 @@ export const useLedger = create<Ledger>()(
         checklistDismissed: state.checklistDismissed,
         books: state.books,
         pendingAccount: state.pendingAccount,
+        pendingRequestId: state.pendingRequestId,
+        issuedCode: state.issuedCode,
+        joinRequests: state.joinRequests,
       }),
       merge: (persisted, current) => {
         const saved = persisted as Partial<Data> | undefined;
@@ -1082,6 +1277,9 @@ export const useLedger = create<Ledger>()(
           checklistDismissed: saved.checklistDismissed ?? false,
           books: saved.books ?? (saved.people.length === 0 ? "empty" : "own"),
           pendingAccount: saved.pendingAccount ?? null,
+          pendingRequestId: saved.pendingRequestId ?? null,
+          issuedCode: saved.issuedCode ?? null,
+          joinRequests: saved.joinRequests ?? [],
         };
       },
       migrate: (persisted, version) => {

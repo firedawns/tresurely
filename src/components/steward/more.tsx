@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ORG } from "@/lib/ledger/seed";
+import { isInSubtree } from "@/lib/ledger/scope";
 import { roleLabel } from "@/lib/ledger/select";
 import { useLedger, useViewer } from "@/lib/ledger/store";
 import type { HomeMode } from "@/lib/ledger/types";
@@ -25,6 +26,31 @@ export function MoreScreen() {
       <p className="text-sm text-muted">{home?.name ?? ORG}</p>
       <h1 className="text-lg font-medium">{viewer.name}</h1>
       <p className="mt-1 text-sm text-muted">{roleLabel(viewer.role)}</p>
+      {home?.code ? (
+        <section className="mt-6 rounded-3xl bg-surface p-5">
+          <p className="text-sm text-muted">Church ID</p>
+          <p className="font-display mt-1 text-4xl leading-none tracking-tight">{home.code}</p>
+          <p className="mt-2 text-sm text-muted">People request to join with this code. The app made it. They cannot type their own.</p>
+          <Button className="mt-4" variant="ghost" onClick={() => void navigator.clipboard?.writeText(home.code ?? "")}>
+            Copy ID
+          </Button>
+          <ul className="mt-4 flex flex-col gap-2">
+            {units
+              .filter((unit) => unit.id !== home.id && unit.code && isInSubtree(units, home.id, unit.id))
+              .map((unit) => (
+                <li key={unit.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span>
+                    {unit.name}
+                    <span className="text-muted"> · {unit.code}</span>
+                  </span>
+                  <button type="button" className="text-muted" onClick={() => void navigator.clipboard?.writeText(unit.code ?? "")}>
+                    Copy
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="mt-6">
         <h2 className="text-sm font-medium text-muted">Home</h2>

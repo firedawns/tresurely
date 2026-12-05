@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { resolveInvite } from "@/lib/ledger/directory";
 import { inviteContext } from "@/lib/ledger/join";
 import { emailOk } from "@/lib/ledger/setup";
 import { useLedger } from "@/lib/ledger/store";
 import { Button, Field, TextInput } from "@/components/steward/ui";
 
-export const Route = createFileRoute("/join/$personId")({
+export const Route = createFileRoute("/join/$code/$token")({
   component: JoinRoute,
 });
 
 function JoinRoute() {
-  const { personId } = Route.useParams();
+  const { code, token } = Route.useParams();
   const navigate = useNavigate();
-  const person = useLedger((s) => s.people.find((item) => item.id === personId));
   const people = useLedger((s) => s.people);
   const units = useLedger((s) => s.units);
   const programs = useLedger((s) => s.programs);
@@ -22,6 +22,8 @@ function JoinRoute() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [seeded, setSeeded] = useState(false);
+  const invited = resolveInvite(code, token, units, people);
+  const person = invited ? people.find((item) => item.id === token) : undefined;
 
   useEffect(() => {
     const persist = useLedger.persist;
@@ -60,7 +62,7 @@ function JoinRoute() {
           <>
             <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">Invite not on this device</h1>
             <p className="mt-4 text-sm text-muted">
-              Invites live in the browser that created them. Open the link on that device, or ask for a new one there.
+              An invite link needs the church ID and a token from the device that created it. A church ID on its own does not open the books.
             </p>
           </>
         ) : null}

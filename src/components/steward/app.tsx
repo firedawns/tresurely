@@ -23,6 +23,7 @@ import {
   ProgramScreen,
   ProgramsScreen,
   RequestScreen,
+  JoinRequestsScreen,
 } from "./screens";
 import { SimpleHome } from "./simple";
 import { WelcomeScreen } from "./welcome";
@@ -64,6 +65,7 @@ function Screen() {
   if (view.name === "church") return <AddChurchScreen />;
   if (view.name === "install") return <InstallScreen />;
   if (view.name === "receipts") return <ReceiptsScreen />;
+  if (view.name === "requests") return <JoinRequestsScreen />;
   return <MoreScreen />;
 }
 

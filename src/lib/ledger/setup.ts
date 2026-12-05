@@ -3,7 +3,21 @@ import type { Entry, Person, Program, Unit, UnitKind } from "./types";
 /** Bump when a saved browser must not keep the previous books. */
 export const STORAGE_VERSION = 6;
 
-export type OnboardingStep = "welcome" | "account" | "org" | "church" | "fund" | "balance" | "invite" | "done";
+export type OnboardingStep =
+  | "welcome"
+  | "account"
+  | "church-id"
+  | "not-found"
+  | "pending"
+  | "duplicate"
+  | "org"
+  | "created-id"
+  | "churches"
+  | "church"
+  | "fund"
+  | "balance"
+  | "invite"
+  | "done";
 
 export type BooksKind = "empty" | "own" | "demo";
 
@@ -13,6 +27,8 @@ export type SetupMeta = {
   checklistDismissed: boolean;
   books: BooksKind;
   pendingAccount: { name: string; email: string } | null;
+  pendingRequestId: string | null;
+  issuedCode: string | null;
 };
 
 export const CURRENCIES = ["CAD", "USD", "EUR", "GBP"] as const;
@@ -31,6 +47,8 @@ export function blankMeta(): SetupMeta {
     checklistDismissed: false,
     books: "empty",
     pendingAccount: null,
+    pendingRequestId: null,
+    issuedCode: null,
   };
 }
 
@@ -43,7 +61,8 @@ export function emailOk(value: string): boolean {
 
 /** Steps after the account and the organization can be skipped. */
 export function nextStep(step: OnboardingStep): OnboardingStep {
-  if (step === "church") return "fund";
+  if (step === "created-id") return "churches";
+  if (step === "church" || step === "churches") return "fund";
   if (step === "fund") return "balance";
   if (step === "balance") return "invite";
   if (step === "invite") return "done";

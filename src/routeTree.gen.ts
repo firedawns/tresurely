@@ -11,8 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as GiveProgramIdRouteImport } from './routes/give.$programId'
-import { Route as JoinPersonIdRouteImport } from './routes/join.$personId'
 import { Route as SpendProgramIdRouteImport } from './routes/spend.$programId'
+import { Route as JoinCodeTokenRouteImport } from './routes/join.$code.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -24,54 +24,55 @@ const GiveProgramIdRoute = GiveProgramIdRouteImport.update({
   path: '/give/$programId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const JoinPersonIdRoute = JoinPersonIdRouteImport.update({
-  id: '/join/$personId',
-  path: '/join/$personId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SpendProgramIdRoute = SpendProgramIdRouteImport.update({
   id: '/spend/$programId',
   path: '/spend/$programId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinCodeTokenRoute = JoinCodeTokenRouteImport.update({
+  id: '/join/$code/$token',
+  path: '/join/$code/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/give/$programId': typeof GiveProgramIdRoute
-  '/join/$personId': typeof JoinPersonIdRoute
   '/spend/$programId': typeof SpendProgramIdRoute
+  '/join/$code/$token': typeof JoinCodeTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/give/$programId': typeof GiveProgramIdRoute
-  '/join/$personId': typeof JoinPersonIdRoute
   '/spend/$programId': typeof SpendProgramIdRoute
+  '/join/$code/$token': typeof JoinCodeTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/give/$programId': typeof GiveProgramIdRoute
-  '/join/$personId': typeof JoinPersonIdRoute
   '/spend/$programId': typeof SpendProgramIdRoute
+  '/join/$code/$token': typeof JoinCodeTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/give/$programId' | '/join/$personId' | '/spend/$programId'
+  fullPaths:
+    '/' | '/give/$programId' | '/spend/$programId' | '/join/$code/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/give/$programId' | '/join/$personId' | '/spend/$programId'
+  to: '/' | '/give/$programId' | '/spend/$programId' | '/join/$code/$token'
   id:
     | '__root__'
     | '/'
     | '/give/$programId'
-    | '/join/$personId'
     | '/spend/$programId'
+    | '/join/$code/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GiveProgramIdRoute: typeof GiveProgramIdRoute
-  JoinPersonIdRoute: typeof JoinPersonIdRoute
   SpendProgramIdRoute: typeof SpendProgramIdRoute
+  JoinCodeTokenRoute: typeof JoinCodeTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -90,18 +91,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GiveProgramIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/join/$personId': {
-      id: '/join/$personId'
-      path: '/join/$personId'
-      fullPath: '/join/$personId'
-      preLoaderRoute: typeof JoinPersonIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/spend/$programId': {
       id: '/spend/$programId'
       path: '/spend/$programId'
       fullPath: '/spend/$programId'
       preLoaderRoute: typeof SpendProgramIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join/$code/$token': {
+      id: '/join/$code/$token'
+      path: '/join/$code/$token'
+      fullPath: '/join/$code/$token'
+      preLoaderRoute: typeof JoinCodeTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -110,8 +111,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GiveProgramIdRoute: GiveProgramIdRoute,
-  JoinPersonIdRoute: JoinPersonIdRoute,
   SpendProgramIdRoute: SpendProgramIdRoute,
+  JoinCodeTokenRoute: JoinCodeTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

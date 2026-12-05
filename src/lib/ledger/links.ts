@@ -4,8 +4,8 @@ export function fundUrl(kind: "give" | "spend", programId: string): string {
   return absolutePath(`/${kind}/${programId}`);
 }
 
-export function joinUrl(personId: string): string {
-  return absolutePath(`/join/${personId}`);
+export function joinUrl(code: string, token: string): string {
+  return absolutePath(`/join/${code}/${token}`);
 }
 
 function absolutePath(path: string): string {

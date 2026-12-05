@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { fundUrl, joinUrl } from "@/lib/ledger/links";
 import { todayISO } from "@/lib/ledger/money";
+import { localDirectory } from "@/lib/ledger/directory";
 import { CURRENCIES, LEVELS, emailOk } from "@/lib/ledger/setup";
 import { useLedger } from "@/lib/ledger/store";
 import type { Role, UnitKind } from "@/lib/ledger/types";
@@ -17,8 +18,13 @@ function Shell({ children }: { children: ReactNode }) {
 export function WelcomeScreen() {
   const step = useLedger((s) => s.onboarding);
   if (step === "account") return <AccountStep />;
+  if (step === "church-id") return <ChurchIdStep />;
+  if (step === "not-found") return <NotFoundStep />;
+  if (step === "pending") return <PendingStep />;
+  if (step === "duplicate") return <DuplicateStep />;
   if (step === "org") return <OrgStep />;
-  if (step === "church") return <ChurchStep />;
+  if (step === "created-id") return <CreatedIdStep />;
+  if (step === "churches" || step === "church") return <ChurchesStep />;
   if (step === "fund") return <FundStep />;
   if (step === "balance") return <BalanceStep />;
   if (step === "invite") return <InviteStep />;
@@ -53,7 +59,7 @@ function AccountStep() {
   const ready = name.trim().length > 1 && emailOk(email);
   return (
     <Shell>
-      <StepLabel n={1} title="Your account" hint="You are the treasurer setting this up." />
+      <StepLabel n={1} title="Your name" hint="Next you will enter a church ID, or set up a new church." />
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
@@ -76,12 +82,178 @@ function AccountStep() {
   );
 }
 
-function OrgStep() {
-  const saveOrg = useLedger((s) => s.saveOrg);
+function ChurchIdStep() {
+  const submitChurchId = useLedger((s) => s.submitChurchId);
+  const startNewOrg = useLedger((s) => s.startNewOrg);
+  const [code, setCode] = useState("");
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">Enter your church ID</h1>
+      <p className="mt-3 text-sm text-muted">
+        A leader shares a code such as STA-4821. You do not invent one. An ID on its own does not open the books.
+      </p>
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (code.trim()) submitChurchId(code);
+        }}
+      >
+        <Field label="Church ID">
+          <TextInput value={code} onChange={(event) => setCode(event.target.value)} placeholder="STA-4821" autoCapitalize="characters" />
+        </Field>
+        <Button type="submit" disabled={!code.trim()}>
+          Look up
+        </Button>
+        <Button type="button" variant="ghost" onClick={startNewOrg}>
+          Set up a new church or organization
+        </Button>
+      </form>
+    </Shell>
+  );
+}
+
+function NotFoundStep() {
+  const backToChurchId = useLedger((s) => s.backToChurchId);
+  const startNewOrg = useLedger((s) => s.startNewOrg);
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">No church with that ID</h1>
+      <p className="mt-3 text-sm text-muted">
+        That code is not on this device. Check the letters and numbers, or set up a new church.
+      </p>
+      <div className="mt-6 flex flex-col gap-3">
+        <Button onClick={backToChurchId}>Try another ID</Button>
+        <Button variant="ghost" onClick={startNewOrg}>
+          Set up a new church or organization
+        </Button>
+      </div>
+    </Shell>
+  );
+}
+
+function PendingStep() {
+  const request = useLedger((s) => s.joinRequests.find((item) => item.id === s.pendingRequestId));
+  const check = useLedger((s) => s.checkJoinRequest);
+  const openLeader = useLedger((s) => s.openLeaderSignIn);
+  const back = useLedger((s) => s.backToChurchId);
+  const notice = useLedger((s) => s.notice);
+  const declined = request?.status === "declined";
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">{declined ? "Request declined" : "Request pending"}</h1>
+      <p className="mt-3 text-sm text-muted">
+        {declined
+          ? "A leader declined this request. You still cannot see any funds."
+          : "A church leader or treasurer has to approve you. Until then you see no funds, balances, or claims."}
+      </p>
+      {request ? <p className="mt-4 text-sm">Church ID {request.code}</p> : null}
+      {notice ? <p className="mt-3 text-sm text-muted">{notice}</p> : null}
+      <div className="mt-6 flex flex-col gap-3">
+        {declined ? null : <Button onClick={check}>Check again</Button>}
+        <Button variant="ghost" onClick={openLeader}>
+          Leader sign-in on this device
+        </Button>
+        <Button variant="ghost" onClick={back}>
+          Enter a different ID
+        </Button>
+      </div>
+    </Shell>
+  );
+}
+
+function DuplicateStep() {
+  const units = useLedger((s) => s.units);
+  const requests = useLedger((s) => s.joinRequests);
+  const requestJoin = useLedger((s) => s.requestJoin);
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<UnitKind>("local");
+  const [city, setCity] = useState("");
+  const saveOrg = useLedger((s) => s.saveOrg);
+  const [matches, setMatches] = useState<ReturnType<ReturnType<typeof localDirectory>["searchByNameCity"]>>([]);
+  const [looked, setLooked] = useState(false);
+  const [createAnyway, setCreateAnyway] = useState(false);
+  const [kind, setKind] = useState<UnitKind>("church");
   const [currency, setCurrency] = useState("CAD");
-  const ready = name.trim().length > 1;
+  const [cra, setCra] = useState("");
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">Is this your church?</h1>
+      <p className="mt-3 text-sm text-muted">We look for the same name and city before creating a second organization.</p>
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setMatches(localDirectory(units, requests).searchByNameCity(name, city));
+          setLooked(true);
+        }}
+      >
+        <Field label="Name">
+          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="St. Brigid" />
+        </Field>
+        <Field label="City">
+          <TextInput value={city} onChange={(event) => setCity(event.target.value)} placeholder="Toronto" />
+        </Field>
+        <Button type="submit" disabled={name.trim().length < 2 || city.trim().length < 2}>
+          Search
+        </Button>
+      </form>
+      {looked && matches.length === 0 ? <p className="mt-4 text-sm text-muted">No match on this device.</p> : null}
+      <div className="mt-4 flex flex-col gap-3">
+        {matches.map((match) => (
+          <button key={match.code} type="button" onClick={() => requestJoin(match.code)} className="rounded-3xl bg-surface px-4 py-3 text-left">
+            <span className="block font-medium">{match.name}</span>
+            <span className="text-sm text-muted">
+              {match.city} · {match.code}
+            </span>
+          </button>
+        ))}
+        {looked && matches.length > 0 && !createAnyway ? (
+          <Button type="button" variant="ghost" onClick={() => setCreateAnyway(true)}>
+            None of these — create a new one
+          </Button>
+        ) : null}
+        {looked && (matches.length === 0 || createAnyway) ? (
+          <>
+            <div className="flex flex-col gap-2">
+              {LEVELS.map((level) => (
+                <button
+                  key={level.kind}
+                  type="button"
+                  onClick={() => setKind(level.kind)}
+                  className={`rounded-3xl px-4 py-3 text-left ${kind === level.kind ? "bg-accent text-accent-fg" : "bg-surface"}`}
+                >
+                  <span className="block font-medium">{level.label}</span>
+                </button>
+              ))}
+            </div>
+            <Field label="CRA charity number, if you have one">
+              <TextInput value={cra} onChange={(event) => setCra(event.target.value)} placeholder="123456789 RR 0001" />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              {CURRENCIES.map((code) => (
+                <Chip key={code} selected={currency === code} onClick={() => setCurrency(code)}>
+                  {code}
+                </Chip>
+              ))}
+            </div>
+            <Button type="button" onClick={() => saveOrg({ name, city, kind, currency, craNumber: cra })}>
+              Create this organization
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </Shell>
+  );
+}
+
+function OrgStep({ initialName = "", initialCity = "" }: { initialName?: string; initialCity?: string }) {
+  const saveOrg = useLedger((s) => s.saveOrg);
+  const [name, setName] = useState(initialName);
+  const [city, setCity] = useState(initialCity);
+  const [cra, setCra] = useState("");
+  const [kind, setKind] = useState<UnitKind>("church");
+  const [currency, setCurrency] = useState("CAD");
+  const ready = name.trim().length > 1 && city.trim().length > 1;
   return (
     <Shell>
       <StepLabel n={2} title="Your organization" hint="The level you sit at. Churches are created under it." />
@@ -89,11 +261,17 @@ function OrgStep() {
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (ready) saveOrg({ name, kind, currency });
+          if (ready) saveOrg({ name, city, kind, currency, craNumber: cra });
         }}
       >
         <Field label="Organization name">
-          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="Toronto" />
+          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="St. Brigid" />
+        </Field>
+        <Field label="City">
+          <TextInput value={city} onChange={(event) => setCity(event.target.value)} placeholder="Toronto" />
+        </Field>
+        <Field label="CRA charity number, if you have one">
+          <TextInput value={cra} onChange={(event) => setCra(event.target.value)} placeholder="123456789 RR 0001" />
         </Field>
         <div className="flex flex-col gap-2">
           {LEVELS.map((level) => (
@@ -126,58 +304,115 @@ function OrgStep() {
   );
 }
 
-function ChurchStep() {
-  const addChurch = useLedger((s) => s.addChurch);
+function CreatedIdStep() {
+  const code = useLedger((s) => s.issuedCode);
   const skip = useLedger((s) => s.skipOnboarding);
-  const [name, setName] = useState("");
-  const [leader, setLeader] = useState("");
-  const [email, setEmail] = useState("");
-  const [link, setLink] = useState("");
-  const ready = name.trim().length > 1 && leader.trim().length > 1 && (email.trim() === "" || emailOk(email));
-  if (link) {
-    return (
-      <Shell>
-        <StepLabel n={3} title="Church leader invite" hint="They confirm their name on this link. It works on this device." />
-        <p className="mt-6 break-all rounded-3xl bg-surface px-4 py-4 text-sm">{link}</p>
-        <div className="mt-4 flex flex-col gap-3">
-          <Button type="button" variant="ghost" onClick={() => void navigator.clipboard?.writeText(link)}>
-            Copy link
-          </Button>
-          <Button type="button" onClick={skip}>
-            Continue
-          </Button>
-        </div>
-      </Shell>
-    );
-  }
   return (
     <Shell>
-      <StepLabel n={3} title="First church" hint="Optional. It sits under the level you just created." />
+      <h1 className="font-display text-4xl leading-none tracking-tight">Your church ID</h1>
+      <p className="mt-3 text-sm text-muted">Share this code. People request to join with it. They cannot type an ID of their own.</p>
+      <p className="mt-6 rounded-3xl bg-surface px-4 py-6 text-center font-display text-4xl tracking-tight">{code}</p>
+      <div className="mt-4 flex flex-col gap-3">
+        <Button type="button" variant="ghost" onClick={() => code && void navigator.clipboard?.writeText(code)}>
+          Copy ID
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            if (!code) return;
+            if (navigator.share) void navigator.share({ title: "Tresurely church ID", text: code });
+            else void navigator.clipboard?.writeText(code);
+          }}
+        >
+          Share ID
+        </Button>
+        <Button type="button" onClick={skip}>
+          Add churches
+        </Button>
+      </div>
+    </Shell>
+  );
+}
+
+function ChurchesStep() {
+  const units = useLedger((s) => s.units);
+  const viewerId = useLedger((s) => s.viewerId);
+  const people = useLedger((s) => s.people);
+  const addSetupUnit = useLedger((s) => s.addSetupUnit);
+  const skip = useLedger((s) => s.skipOnboarding);
+  const viewer = people.find((person) => person.id === viewerId);
+  const parents = units.filter((unit) => unit.kind !== "church" && (unit.id === viewer?.unitId || unit.parentId));
+  const [parentId, setParentId] = useState(viewer?.unitId ?? "");
+  const [kind, setKind] = useState<UnitKind>("church");
+  const [name, setName] = useState("");
+  const [city, setCity] = useState("");
+  const [leader, setLeader] = useState("");
+  const [email, setEmail] = useState("");
+  const added = units.filter((unit) => unit.parentId);
+  const ready = name.trim().length > 1 && (kind !== "church" || leader.trim().length > 1);
+  return (
+    <Shell>
+      <h1 className="font-display text-4xl leading-none tracking-tight">Churches and levels</h1>
+      <p className="mt-3 text-sm text-muted">Add as many as you need. Each church gets its own ID.</p>
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (!ready) return;
-          const id = addChurch({ name, leaderName: leader, leaderEmail: email });
-          if (id) setLink(joinUrl(id));
+          addSetupUnit({ name, city, kind, parentId, leaderName: leader, leaderEmail: email });
+          setName("");
+          setLeader("");
+          setEmail("");
         }}
       >
-        <Field label="Church name">
+        <Field label="Under">
+          <select className="h-12 w-full rounded-xl border border-line bg-surface-2 px-3" value={parentId} onChange={(event) => setParentId(event.target.value)}>
+            {parents.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          {LEVELS.map((level) => (
+            <Chip key={level.kind} selected={kind === level.kind} onClick={() => setKind(level.kind)}>
+              {level.label}
+            </Chip>
+          ))}
+        </div>
+        <Field label="Name">
           <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="St. Brigid" />
         </Field>
-        <Field label="Church leader">
-          <TextInput value={leader} onChange={(event) => setLeader(event.target.value)} placeholder="Ruth Abebe" />
+        <Field label="City">
+          <TextInput value={city} onChange={(event) => setCity(event.target.value)} placeholder="Toronto" />
         </Field>
-        <Field label="Leader email, if you have it">
-          <TextInput value={email} onChange={(event) => setEmail(event.target.value)} placeholder="ruth@parish.ca" inputMode="email" />
-        </Field>
+        {kind === "church" ? (
+          <>
+            <Field label="Church leader">
+              <TextInput value={leader} onChange={(event) => setLeader(event.target.value)} placeholder="Ruth Abebe" />
+            </Field>
+            <Field label="Leader email, if you have it">
+              <TextInput value={email} onChange={(event) => setEmail(event.target.value)} placeholder="ruth@parish.ca" inputMode="email" />
+            </Field>
+          </>
+        ) : null}
         <Button type="submit" disabled={!ready}>
-          Add church
-        </Button>
-        <Button type="button" variant="ghost" onClick={skip}>
-          Skip for now
+          Add another
         </Button>
       </form>
+      <ul className="mt-4 flex flex-col gap-2">
+        {added.map((unit) => (
+          <li key={unit.id} className="rounded-2xl bg-surface px-4 py-3 text-sm">
+            <span className="font-medium">{unit.name}</span>
+            <span className="text-muted"> · {unit.code}</span>
+          </li>
+        ))}
+      </ul>
+      <Button className="mt-4" variant="ghost" onClick={skip}>
+        Continue
+      </Button>
     </Shell>
   );
 }
@@ -325,30 +560,48 @@ function InviteStep() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("church_leader");
+  const units = useLedger((s) => s.units);
+  const churches = units.filter((unit) => unit.kind === "church" && unit.code);
+  const [churchId, setChurchId] = useState(churches[0]?.id ?? units.find((unit) => unit.code)?.id ?? "");
   const [fundId, setFundId] = useState(programs[0]?.id ?? "");
   const [links, setLinks] = useState<{ name: string; href: string }[]>([]);
   const ready = name.trim().length > 1 && (email.trim() === "" || emailOk(email));
 
   return (
     <Shell>
-      <StepLabel n={6} title="Invite people" hint="Optional. The link works on this device, because the books stay in the browser." />
+      <StepLabel n={6} title="Invite people" hint="Pick a church, then add people. The link carries that church ID plus a token." />
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (!ready) return;
+          const code = units.find((unit) => unit.id === churchId)?.code;
           const id = inviteSomeone({
             name,
             email,
             role,
+            unitId: churchId,
             fundId: role === "member" || role === "fund_coordinator" ? fundId : undefined,
           });
-          if (!id) return;
-          setLinks((current) => [...current, { name: name.trim(), href: joinUrl(id) }]);
+          if (!id || !code) return;
+          setLinks((current) => [...current, { name: name.trim(), href: joinUrl(code, id) }]);
           setName("");
           setEmail("");
         }}
       >
+        <Field label="Church">
+          <select
+            className="h-12 w-full rounded-xl border border-line bg-surface-2 px-3"
+            value={churchId}
+            onChange={(event) => setChurchId(event.target.value)}
+          >
+            {(churches.length > 0 ? churches : units.filter((unit) => unit.code)).map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name} · {unit.code}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field label="Name">
           <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="Imani Brooks" />
         </Field>

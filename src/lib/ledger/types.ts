@@ -184,5 +184,6 @@ export type View =
   | { name: "tree" }
   | { name: "church" }
   | { name: "more" }
+  | { name: "requests" }
   | { name: "install" }
   | { name: "receipts" };
