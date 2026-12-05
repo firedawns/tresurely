@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { fundUrl, joinUrl } from "@/lib/ledger/links";
+import { todayISO } from "@/lib/ledger/money";
 import { CURRENCIES, LEVELS, emailOk } from "@/lib/ledger/setup";
 import { useLedger } from "@/lib/ledger/store";
 import type { Role, UnitKind } from "@/lib/ledger/types";
@@ -19,6 +20,7 @@ export function WelcomeScreen() {
   if (step === "org") return <OrgStep />;
   if (step === "church") return <ChurchStep />;
   if (step === "fund") return <FundStep />;
+  if (step === "balance") return <BalanceStep />;
   if (step === "invite") return <InviteStep />;
   return <Intro />;
 }
@@ -130,7 +132,24 @@ function ChurchStep() {
   const [name, setName] = useState("");
   const [leader, setLeader] = useState("");
   const [email, setEmail] = useState("");
+  const [link, setLink] = useState("");
   const ready = name.trim().length > 1 && leader.trim().length > 1 && (email.trim() === "" || emailOk(email));
+  if (link) {
+    return (
+      <Shell>
+        <StepLabel n={3} title="Church leader invite" hint="They confirm their name on this link. It works on this device." />
+        <p className="mt-6 break-all rounded-3xl bg-surface px-4 py-4 text-sm">{link}</p>
+        <div className="mt-4 flex flex-col gap-3">
+          <Button type="button" variant="ghost" onClick={() => void navigator.clipboard?.writeText(link)}>
+            Copy link
+          </Button>
+          <Button type="button" onClick={skip}>
+            Continue
+          </Button>
+        </div>
+      </Shell>
+    );
+  }
   return (
     <Shell>
       <StepLabel n={3} title="First church" hint="Optional. It sits under the level you just created." />
@@ -139,7 +158,8 @@ function ChurchStep() {
         onSubmit={(event) => {
           event.preventDefault();
           if (!ready) return;
-          addChurch({ name, leaderName: leader, leaderEmail: email });
+          const id = addChurch({ name, leaderName: leader, leaderEmail: email });
+          if (id) setLink(joinUrl(id));
         }}
       >
         <Field label="Church name">
@@ -192,7 +212,7 @@ function FundStep() {
 
   return (
     <Shell>
-      <StepLabel n={4} title="First fund" hint="Optional. You can name approvers later. You sign last." />
+      <StepLabel n={4} title="First fund" hint="Optional. A church fund is approved by its church leader. Otherwise you are the approver, and you still sign last." />
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
@@ -231,6 +251,73 @@ function FundStep() {
   );
 }
 
+function BalanceStep() {
+  const programs = useLedger((s) => s.programs);
+  const setOpeningBalance = useLedger((s) => s.setOpeningBalance);
+  const skip = useLedger((s) => s.skipOnboarding);
+  const [fundId, setFundId] = useState(programs[0]?.id ?? "");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayISO());
+  const cents = Math.round(Number(amount) * 100);
+  const ready = Boolean(fundId) && Number.isFinite(cents) && cents >= 0 && amount.trim() !== "" && Boolean(date);
+
+  if (programs.length === 0) {
+    return (
+      <Shell>
+        <StepLabel n={5} title="Opening balance" hint="Optional. Create a fund first if you want to record what is already in it." />
+        <Button className="mt-6" variant="ghost" onClick={skip}>
+          Skip for now
+        </Button>
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell>
+      <StepLabel n={5} title="Opening balance" hint="Optional. What is already in the fund, as of a date. This is not a gift." />
+      <form
+        className="mt-6 flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready) return;
+          setOpeningBalance(fundId, cents, date);
+          skip();
+        }}
+      >
+        {programs.length > 1 ? (
+          <Field label="Fund">
+            <select
+              className="h-12 w-full rounded-xl border border-line bg-surface-2 px-3"
+              value={fundId}
+              onChange={(event) => setFundId(event.target.value)}
+            >
+              {programs.map((program) => (
+                <option key={program.id} value={program.id}>
+                  {program.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : (
+          <p className="text-sm text-muted">{programs[0]?.name}</p>
+        )}
+        <Field label="Amount in dollars">
+          <TextInput inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="1200" />
+        </Field>
+        <Field label="As of">
+          <TextInput type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+        </Field>
+        <Button type="submit" disabled={!ready}>
+          Record opening balance
+        </Button>
+        <Button type="button" variant="ghost" onClick={skip}>
+          Skip for now
+        </Button>
+      </form>
+    </Shell>
+  );
+}
+
 function InviteStep() {
   const inviteSomeone = useLedger((s) => s.inviteSomeone);
   const programs = useLedger((s) => s.programs);
@@ -244,7 +331,7 @@ function InviteStep() {
 
   return (
     <Shell>
-      <StepLabel n={5} title="Invite people" hint="Optional. The link works on this device, because the books stay in the browser." />
+      <StepLabel n={6} title="Invite people" hint="Optional. The link works on this device, because the books stay in the browser." />
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
@@ -323,7 +410,7 @@ function InviteStep() {
 function StepLabel({ n, title, hint }: { n: number; title: string; hint: string }) {
   return (
     <div>
-      <p className="text-sm text-muted">Step {n} of 5</p>
+      <p className="text-sm text-muted">Step {n} of 6</p>
       <h1 className="font-display mt-2 text-4xl leading-none tracking-tight">{title}</h1>
       <p className="mt-3 text-sm text-muted">{hint}</p>
     </div>

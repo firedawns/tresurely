@@ -157,7 +157,7 @@ export function PublicExpense({ programId }: { programId: string }) {
         <p className="mt-3 text-lg">
           {money(amount)} for {program.name} will follow the fund’s approvers, then the treasurer.
         </p>
-        <p className="mt-2 text-sm text-muted">Steward does not send the money. Payment, if approved, happens outside the app.</p>
+        <p className="mt-2 text-sm text-muted">Tresurely does not send the money. Payment, if approved, happens outside the app.</p>
       </Shell>
     );
   }

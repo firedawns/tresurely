@@ -22,7 +22,8 @@ describe("first run", () => {
 
   it("lets later onboarding steps be skipped", () => {
     assert.equal(nextStep("church"), "fund");
-    assert.equal(nextStep("fund"), "invite");
+    assert.equal(nextStep("fund"), "balance");
+    assert.equal(nextStep("balance"), "invite");
     assert.equal(nextStep("invite"), "done");
     assert.equal(nextStep("account"), "account");
     assert.equal(nextStep("org"), "org");
@@ -32,20 +33,22 @@ describe("first run", () => {
     const empty = gettingStarted({ units: [], people: [], programs: [], entries: [] });
     assert.deepEqual(
       empty.map((item) => item.done),
-      [false, false, false, false],
+      [false, false, false, false, false],
     );
+    assert.equal(empty.find((item) => item.id === "opening")?.optional, true);
 
     const unit: Unit = { id: "toronto", name: "Toronto", kind: "local", parentId: null };
     const church: Unit = { id: "brigid", name: "St. Brigid", kind: "church", parentId: "toronto" };
     const treasurer: Person = { id: "ada", name: "Ada", role: "treasurer", bands: [], unitId: "toronto" };
     const guest: Person = { id: "leo", name: "Leo", role: "church_leader", bands: [], unitId: "brigid" };
     const fund = { id: "youth" } as Program;
-    const gift = { id: "gift" } as Entry;
+    const gift = { id: "gift", openingBalance: false } as Entry;
+    const opening = { id: "open", openingBalance: true } as Entry;
     const done = gettingStarted({
       units: [unit, church],
       people: [treasurer, guest],
       programs: [fund],
-      entries: [gift],
+      entries: [gift, opening],
     });
     assert.equal(done.every((item) => item.done), true);
   });

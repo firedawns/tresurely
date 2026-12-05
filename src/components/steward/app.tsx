@@ -77,7 +77,7 @@ export function StewardApp() {
   const currency = useLedger((s) => s.currency);
   const viewer = useViewer();
   const units = useLedger((s) => s.units);
-  const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs, units).actionable.length);
+  const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs, units, s.people).actionable.length);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {

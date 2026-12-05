@@ -1,12 +1,12 @@
-# Steward
+# Tresurely
 
 Parish treasury for a church family. Fast to log, clear to approve, and it does not move money.
 
-Steward is a phone-sized app. A new browser starts empty. Nothing is sent to a server, and there is no password, code, or Google sign-in. The default currency is Canadian dollars.
+Tresurely is a phone-sized app. A new browser starts empty. Nothing is sent to a server, and there is no password, code, or Google sign-in. The default currency is Canadian dollars.
 
 ## First visit
 
-The welcome screen offers **Get started** and **Load demo data**. Get started asks for the treasurer’s name and email, then the organization name, its level (country, province or region, city, or local church), and a currency. The next three steps can be skipped: a church and its leader, a first fund (name, purpose, optional target and close date) with its expense link, and invite links for a church leader, coordinator, or member.
+The welcome screen offers **Get started** and **Load demo data**. Get started asks for the treasurer’s name and email, then the organization name, its level (country, province or region, city, or local church), and a currency. The later steps can be skipped: a church and its leader, a first fund (name, purpose, optional target and close date) with its expense link, an optional opening balance, and invite links for a church leader, coordinator, or member. A new fund with no approver named uses the church leader on a church fund, or the treasurer of that level otherwise. An invited person confirms their name and email on the link and then sees only their church or fund.
 
 The dashboard then shows a Getting started list until it is dismissed. Members only see funds they were invited to. Invite links work on the device that created them, because the books stay in the browser.
 
@@ -25,7 +25,7 @@ Open the app and pick a role, then a person. There is no password.
 - **Treasurer** — Thomas Reid (Toronto), Claire Beaulieu (Ontario), Naomi Singh (Canada), Owen Blake (London). Final approval. They see fund balances and the weekly report for their level and everything under it. Thomas can add a fund or a church under Toronto. Claire’s org tree rolls up Toronto and London. Naomi sees the whole sample. Payment is recorded as paid outside the app.
 - **Admin** — Amelia Costa at St. Brigid. She sets people and roles for that parish, and each fund’s approver, backup, and up to two extra levels before the treasurer.
 
-On More, switch between the dashboard and a simple home, or read how to add Steward to an iPhone or Android home screen.
+On More, switch between the dashboard and a simple home, or read how to add Tresurely to an iPhone or Android home screen.
 
 ## Funds and churches
 

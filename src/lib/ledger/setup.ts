@@ -1,9 +1,9 @@
 import type { Entry, Person, Program, Unit, UnitKind } from "./types";
 
 /** Bump when a saved browser must not keep the previous books. */
-export const STORAGE_VERSION = 5;
+export const STORAGE_VERSION = 6;
 
-export type OnboardingStep = "welcome" | "account" | "org" | "church" | "fund" | "invite" | "done";
+export type OnboardingStep = "welcome" | "account" | "org" | "church" | "fund" | "balance" | "invite" | "done";
 
 export type BooksKind = "empty" | "own" | "demo";
 
@@ -44,16 +44,18 @@ export function emailOk(value: string): boolean {
 /** Steps after the account and the organization can be skipped. */
 export function nextStep(step: OnboardingStep): OnboardingStep {
   if (step === "church") return "fund";
-  if (step === "fund") return "invite";
+  if (step === "fund") return "balance";
+  if (step === "balance") return "invite";
   if (step === "invite") return "done";
   return step;
 }
 
 export type CheckItem = {
-  id: "fund" | "church" | "invite" | "entry";
+  id: "fund" | "church" | "invite" | "entry" | "opening";
   label: string;
   hint: string;
   done: boolean;
+  optional?: boolean;
 };
 
 export function gettingStarted(input: {
@@ -85,7 +87,14 @@ export function gettingStarted(input: {
       id: "entry",
       label: "Record a transaction",
       hint: "A gift or an expense is the first line in the books.",
-      done: input.entries.length > 0,
+      done: input.entries.some((entry) => !entry.openingBalance),
+    },
+    {
+      id: "opening",
+      label: "Record an opening balance",
+      hint: "Optional. The amount already in a fund, as of a date.",
+      done: input.entries.some((entry) => Boolean(entry.openingBalance)),
+      optional: true,
     },
   ];
 }
@@ -96,5 +105,5 @@ export function gettingStarted(input: {
  * St. Brigid. Demo data loads only from Load demo data.
  */
 export function migrateStored(version: number): "wipe" | "keep" {
-  return version < STORAGE_VERSION ? "wipe" : "keep";
+  return version < 5 ? "wipe" : "keep";
 }

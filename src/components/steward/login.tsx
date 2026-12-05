@@ -11,13 +11,13 @@ export function LoginScreen() {
   const signIn = useLedger((s) => s.signIn);
   const org = units.find((unit) => unit.parentId === null) ?? units[0];
   const [role, setRole] = useState<Role | null>(null);
-  const list = people.filter((person) => person.role === role);
+  const list = people.filter((person) => person.role === role && person.inviteAccepted !== false);
 
   return (
     <div className="min-h-dvh bg-bg text-fg">
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line">
         <p className="text-sm text-muted">{books === "demo" ? `${DEMO_TITLE} · ${DEMO_PLACE}` : (org?.name ?? "Tresurely")}</p>
-        <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">{books === "demo" ? "Steward" : "Sign in"}</h1>
+        <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">{books === "demo" ? "Tresurely" : "Sign in"}</h1>
         <p className="mt-4 max-w-sm text-sm text-muted">
           {books === "demo"
             ? "Sample books for a church family. Pick a role, then a person. There is no password, and nothing is paid inside the app."

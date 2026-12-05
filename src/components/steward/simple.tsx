@@ -41,7 +41,7 @@ export function SimpleHome() {
     <div className="flex min-h-[calc(100dvh-7rem)] flex-col px-4 pt-6">
       <header>
         <p className="text-sm text-muted">{ORG}</p>
-        <h1 className="font-display mt-6 text-4xl leading-none tracking-tight">Steward</h1>
+        <h1 className="font-display mt-6 text-4xl leading-none tracking-tight">Tresurely</h1>
         <p className="mt-3 text-sm text-muted">
           {viewer.name} · {roleLabel(role)}
         </p>

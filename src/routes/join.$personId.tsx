@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { inviteContext } from "@/lib/ledger/join";
+import { emailOk } from "@/lib/ledger/setup";
 import { useLedger } from "@/lib/ledger/store";
+import { Button, Field, TextInput } from "@/components/steward/ui";
 
 export const Route = createFileRoute("/join/$personId")({
   component: JoinRoute,
@@ -8,11 +11,17 @@ export const Route = createFileRoute("/join/$personId")({
 
 function JoinRoute() {
   const { personId } = Route.useParams();
-  const acceptInvite = useLedger((s) => s.acceptInvite);
+  const navigate = useNavigate();
   const person = useLedger((s) => s.people.find((item) => item.id === personId));
-  const viewerId = useLedger((s) => s.viewerId);
-  const signedIn = useLedger((s) => s.signedIn);
+  const people = useLedger((s) => s.people);
+  const units = useLedger((s) => s.units);
+  const programs = useLedger((s) => s.programs);
+  const completeJoin = useLedger((s) => s.completeJoin);
+  const acceptInvite = useLedger((s) => s.acceptInvite);
   const [ready, setReady] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [seeded, setSeeded] = useState(false);
 
   useEffect(() => {
     const persist = useLedger.persist;
@@ -33,30 +42,70 @@ function JoinRoute() {
   }, []);
 
   useEffect(() => {
-    if (!ready || !person || (signedIn && viewerId === person.id)) return;
-    acceptInvite(person.id);
-  }, [acceptInvite, person, ready, signedIn, viewerId]);
+    if (!person || seeded) return;
+    setName(person.name);
+    setEmail(person.email ?? "");
+    setSeeded(true);
+  }, [person, seeded]);
+
+  const context = person ? inviteContext(person, people, units, programs) : null;
+  const readyForm = name.trim().length > 1 && emailOk(email);
 
   return (
     <div className="min-h-dvh bg-bg text-fg">
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 md:border-x md:border-line">
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line">
         <p className="text-sm text-muted">Tresurely</p>
         {!ready ? <p className="mt-6 text-sm text-muted">Opening the books…</p> : null}
-        {ready && person ? (
-          <>
-            <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">You are in</h1>
-            <p className="mt-4 text-sm text-muted">Signed in as {person.name}. The books on this device are the only copy.</p>
-            <Link to="/" className="mt-6 text-sm">
-              Open the dashboard
-            </Link>
-          </>
-        ) : null}
         {ready && !person ? (
           <>
             <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">Invite not on this device</h1>
             <p className="mt-4 text-sm text-muted">
               Invites live in the browser that created them. Open the link on that device, or ask for a new one there.
             </p>
+          </>
+        ) : null}
+        {ready && person && context && person.inviteAccepted ? (
+          <>
+            <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">You already joined</h1>
+            <p className="mt-4 text-sm text-muted">
+              {context.inviterName} invited you to {context.orgName}. Sign in to see only your funds.
+            </p>
+            <Button
+              className="mt-6"
+              onClick={() => {
+                if (acceptInvite(person.id)) void navigate({ to: "/" });
+              }}
+            >
+              Open your dashboard
+            </Button>
+          </>
+        ) : null}
+        {ready && person && context && person.inviteAccepted !== true ? (
+          <>
+            <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">Join {context.orgName}</h1>
+            <p className="mt-4 text-sm text-muted">
+              {context.inviterName} invited you
+              {context.churchName ? ` to ${context.churchName}` : ""}
+              {context.fundName ? ` · ${context.fundName}` : ""}. You will see only what this invite allows.
+            </p>
+            <form
+              className="mt-6 flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!readyForm) return;
+                if (completeJoin(person.id, name, email)) void navigate({ to: "/" });
+              }}
+            >
+              <Field label="Your name">
+                <TextInput value={name} onChange={(event) => setName(event.target.value)} />
+              </Field>
+              <Field label="Email">
+                <TextInput value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
+              </Field>
+              <Button type="submit" disabled={!readyForm}>
+                Join
+              </Button>
+            </form>
           </>
         ) : null}
       </div>

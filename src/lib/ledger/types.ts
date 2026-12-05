@@ -40,6 +40,10 @@ export type Person = {
   unitId: string;
   /** Collected at setup or on an invite. Sign-in does not email this address. */
   email?: string;
+  /** Set when this person was invited. They confirm it on the join link. */
+  invitedById?: string;
+  /** False until they finish the join form. Missing means they can sign in. */
+  inviteAccepted?: boolean;
 };
 
 export type Program = {
@@ -115,6 +119,8 @@ export type Entry = {
   paidNote: PaidNote | null;
   /** Level for a gift that is not tagged to a fund. */
   unitId?: string;
+  /** A starting balance, not a gift and not a claim. */
+  openingBalance?: boolean;
 };
 
 export type ParishEvent = {

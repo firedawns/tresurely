@@ -12,6 +12,8 @@ export type FundWeek = {
   pendingTotal: number;
   returnedCount: number;
   returnedTotal: number;
+  openingCount: number;
+  openingTotal: number;
 };
 
 function pad(n: number): string {
@@ -67,6 +69,14 @@ export function weeklySummary(
     const rejected = ofStatus(rows, "rejected");
     const pending = ofStatus(rows, "pending");
     const returned = ofStatus(rows, "changes");
+    const opening = entries.filter(
+      (entry) =>
+        entry.openingBalance &&
+        entry.status === "posted" &&
+        entry.programId === program.id &&
+        entry.date >= start &&
+        entry.date <= end,
+    );
     return {
       programId: program.id,
       name: program.name,
@@ -79,6 +89,8 @@ export function weeklySummary(
       pendingTotal: sumAmount(pending),
       returnedCount: returned.length,
       returnedTotal: sumAmount(returned),
+      openingCount: opening.length,
+      openingTotal: sumAmount(opening),
     };
   });
 }
@@ -97,6 +109,8 @@ export function addWeeks(rows: FundWeek[]): FundWeek {
       pendingTotal: total.pendingTotal + row.pendingTotal,
       returnedCount: total.returnedCount + row.returnedCount,
       returnedTotal: total.returnedTotal + row.returnedTotal,
+      openingCount: total.openingCount + row.openingCount,
+      openingTotal: total.openingTotal + row.openingTotal,
     }),
     {
       programId: "all",
@@ -110,6 +124,8 @@ export function addWeeks(rows: FundWeek[]): FundWeek {
       pendingTotal: 0,
       returnedCount: 0,
       returnedTotal: 0,
+      openingCount: 0,
+      openingTotal: 0,
     },
   );
 }
@@ -132,6 +148,8 @@ export function weeklyCsv(rows: FundWeek[], start: string, end: string): string 
     "Pending CAD",
     "Sent back count",
     "Sent back CAD",
+    "Opening count",
+    "Opening CAD",
   ];
   const lines = [header.join(",")];
   for (const row of [...rows, addWeeks(rows)]) {
@@ -149,6 +167,8 @@ export function weeklyCsv(rows: FundWeek[], start: string, end: string): string 
         dollars(row.pendingTotal),
         row.returnedCount,
         dollars(row.returnedTotal),
+        row.openingCount,
+        dollars(row.openingTotal),
       ].join(","),
     );
   }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ComingLater } from "./bits";
-import { committedOn, giftsOn, pendingOn, visibleEntries, visiblePrograms } from "@/lib/ledger/select";
+import { committedOn, giftsOn, openingOn, pendingOn, visibleEntries, visiblePrograms } from "@/lib/ledger/select";
 import { money, prettyDate, todayISO } from "@/lib/ledger/money";
 import { addWeeks, shiftISODate, weekBounds, weeklyCsv, weeklySummary } from "@/lib/ledger/report";
 import { useLedger, useViewer } from "@/lib/ledger/store";
@@ -33,7 +33,7 @@ export function ReportScreen() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `steward-week-${start}.csv`;
+    link.download = `tresurely-week-${start}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -81,6 +81,11 @@ export function ReportScreen() {
               <Stat label="Rejected" count={row.rejectedCount} total={row.rejectedTotal} />
               <Stat label="Pending" count={row.pendingCount} total={row.pendingTotal} />
             </dl>
+            {row.openingCount > 0 ? (
+              <p className="report-muted mt-3 text-sm">
+                Opening balance: {row.openingCount} · {money(row.openingTotal)}
+              </p>
+            ) : null}
             {row.returnedCount > 0 ? (
               <p className="report-muted mt-3 text-sm">
                 Sent back: {row.returnedCount} · {money(row.returnedTotal)}
@@ -96,7 +101,7 @@ export function ReportScreen() {
             <Stat label="Pending" count={totals.pendingCount} total={totals.pendingTotal} />
           </dl>
           <p className="report-muted mt-3 text-sm">
-            Counts use the expense date. Approved claims are paid outside Steward.
+            Counts use the expense date. Approved claims are paid outside Tresurely.
             {totals.returnedCount > 0 ? ` Sent back this week: ${totals.returnedCount}.` : ""}
           </p>
         </article>
@@ -165,6 +170,7 @@ export function BalancesScreen() {
           const committed = committedOn(entries, program.id);
           const waiting = pendingOn(entries, program.id);
           const given = giftsOn(entries, program.id);
+          const opened = openingOn(entries, program.id);
           const left = program.budget - committed;
           return (
             <article key={program.id} className="rounded-3xl bg-surface p-4">
@@ -189,6 +195,10 @@ export function BalancesScreen() {
                   <dd className="tabular-nums">{money(waiting)}</dd>
                 </div>
                 <div>
+                  <dt className="text-muted">Opening balance</dt>
+                  <dd className="tabular-nums">{money(opened)}</dd>
+                </div>
+                <div>
                   <dt className="text-muted">Gifts tagged here</dt>
                   <dd className="tabular-nums">{money(given)}</dd>
                 </div>
@@ -201,7 +211,7 @@ export function BalancesScreen() {
         })}
         <ComingLater
           title="Payouts — Coming later"
-          body="Reimbursement, Interac e-Transfer, cheque printing, and a member wallet are not in this demo. Pay approved claims outside Steward, then mark them paid on the claim."
+          body="Reimbursement, Interac e-Transfer, cheque printing, and a member wallet are not in this demo. Pay approved claims outside Tresurely, then mark them paid on the claim."
         />
       </div>
     </div>

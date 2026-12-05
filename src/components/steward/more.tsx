@@ -153,11 +153,11 @@ export function InstallScreen() {
       <button type="button" onClick={() => useLedger.getState().back()} className="text-sm text-muted">
         Back
       </button>
-      <h1 className="font-display mt-4 text-4xl leading-none tracking-tight">Add Steward to your home screen</h1>
+      <h1 className="font-display mt-4 text-4xl leading-none tracking-tight">Add Tresurely to your home screen</h1>
       <p className="mt-4 text-sm text-muted">
-        The first rollout is this installable web app. A native App Store or Play Store build comes later. Steward works in the browser and can open like an app once it is installed.
+        The first rollout is this installable web app. A native App Store or Play Store build comes later. Tresurely works in the browser and can open like an app once it is installed.
       </p>
-      {installed ? <p className="mt-4 text-sm text-good">Steward is installed on this device.</p> : null}
+      {installed ? <p className="mt-4 text-sm text-good">Tresurely is installed on this device.</p> : null}
       {prompt ? (
         <Button
           className="mt-4 w-full"
@@ -172,19 +172,19 @@ export function InstallScreen() {
       <section className="mt-8 rounded-3xl bg-surface p-5">
         <h2 className="font-medium">iPhone · Safari</h2>
         <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
-          <li>Open Steward in Safari. Other browsers on iPhone cannot add a home screen icon this way.</li>
+          <li>Open Tresurely in Safari. Other browsers on iPhone cannot add a home screen icon this way.</li>
           <li>Tap the Share button in the toolbar.</li>
           <li>Scroll the sheet and tap Add to Home Screen.</li>
-          <li>Confirm the name Steward, then tap Add.</li>
+          <li>Confirm the name Tresurely, then tap Add.</li>
         </ol>
       </section>
       <section className="mt-3 rounded-3xl bg-surface p-5">
         <h2 className="font-medium">Android · Chrome</h2>
         <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
-          <li>Open Steward in Chrome.</li>
+          <li>Open Tresurely in Chrome.</li>
           <li>Tap the menu, the three dots at the top of the browser.</li>
           <li>Tap Install app, or Add to Home Screen if Install app is not listed.</li>
-          <li>Confirm. Steward opens from the home screen without the browser bar.</li>
+          <li>Confirm. Tresurely opens from the home screen without the browser bar.</li>
         </ol>
       </section>
     </div>
@@ -203,7 +203,7 @@ export function ReceiptsScreen() {
       <section className="mt-6 rounded-3xl border border-dashed border-line p-5">
         <p className="font-medium">Coming later</p>
         <p className="mt-2 text-sm text-muted">
-          Official Canada Revenue Agency donation receipts are not issued in this demo. A gift recorded in Steward can be marked tax-deductible in the parish books. The treasurer still prepares any official receipt outside the app.
+          Official Canada Revenue Agency donation receipts are not issued in this demo. A gift recorded in Tresurely can be marked tax-deductible in the parish books. The treasurer still prepares any official receipt outside the app.
         </p>
       </section>
       <Button className="mt-6 w-full" variant="ghost" onClick={() => go({ name: "home" })}>

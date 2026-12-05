@@ -1,3 +1,4 @@
+import { normalizeStepIndex, someoneElseCanSign } from "./approver.ts";
 import { canSeeProgram, treasurerCovers } from "./scope.ts";
 import type { ApproverSlot, Entry, Person, Program, Unit } from "./types";
 
@@ -24,7 +25,7 @@ function creatorSlot(program: Program): ApproverSlot | null {
 }
 
 export function slotNamed(slot: ApproverSlot | null | undefined): boolean {
-  return Boolean(slot?.approverId && slot.backupId && slot.approverId !== slot.backupId);
+  return Boolean(slot?.approverId && slot.approverId !== slot.backupId);
 }
 
 /** Fund approver, up to two optional levels, the fund creator when needed, then the treasurer. */
@@ -53,39 +54,50 @@ export function slotValid(slot: ApproverSlot | undefined, people: Person[]): boo
   return ids.has(slot.approverId) && ids.has(slot.backupId);
 }
 
+export function primaryReady(slot: ApproverSlot | undefined, people: Person[]): boolean {
+  if (!slot?.approverId) return !slot?.backupId;
+  if (slot.backupId && slot.approverId === slot.backupId) return false;
+  const ids = new Set(people.map((person) => person.id));
+  if (!ids.has(slot.approverId)) return false;
+  if (slot.backupId && !ids.has(slot.backupId)) return false;
+  return true;
+}
+
 export function fundConfigValid(program: Pick<Program, "primary" | "extraLevels">, people: Person[]): boolean {
-  const named = Boolean(program.primary?.approverId || program.primary?.backupId);
-  if (named && !slotValid(program.primary, people)) return false;
+  if (!primaryReady(program.primary, people)) return false;
   if (!slotNamed(program.primary) && program.extraLevels.length > 0) return false;
   if (program.extraLevels.length > 2) return false;
   return program.extraLevels.every((slot) => slotValid(slot, people));
 }
 
 /** Whether this person may approve, send back, or decline the claim at its current step. */
-export function canDecide(person: Person, entry: Entry, program: Program, units: Unit[]): Gate {
+export function canDecide(person: Person, entry: Entry, program: Program, units: Unit[], people?: Person[]): Gate {
   if (entry.kind !== "expense") return { ok: false, reason: "Gifts are not claims." };
   if (entry.status !== "pending") return { ok: false, reason: "This claim is not waiting for a decision." };
   if (!canSeeProgram(person, program, units)) return { ok: false, reason: "This fund is outside your church." };
   const step = approvalChain(program)[entry.stepIndex];
   if (!step) return { ok: false, reason: "This claim has no approval step." };
 
+  if (person.id === entry.personId) {
+    const steps = approvalChain(program);
+    const alone = Boolean(people && !someoneElseCanSign(entry, steps, entry.stepIndex, program, people, units));
+    if (!alone) {
+      return {
+        ok: false,
+        reason: step.kind === "treasurer" ? "The treasurer cannot approve their own claim." : "An approver cannot approve their own claim.",
+      };
+    }
+  }
+
   if (step.kind === "treasurer") {
     if (!treasurerCovers(person, program, units)) return { ok: false, reason: "Waiting on the treasurer." };
-    if (person.id === entry.personId) {
-      return { ok: false, reason: "The treasurer cannot approve their own claim." };
-    }
     return { ok: true };
   }
 
   const slot = step.slot;
-  if (!slot?.approverId || !slot.backupId) {
-    return { ok: false, reason: "This step needs an approver and a backup." };
-  }
+  if (!slot?.approverId) return { ok: false, reason: "This step needs an approver." };
   const assigned = person.id === slot.approverId || person.id === slot.backupId;
   if (!assigned) return { ok: false, reason: "Waiting on the assigned approver." };
-  if (person.id === entry.personId) {
-    return { ok: false, reason: "An approver cannot approve their own claim." };
-  }
   return { ok: true };
 }
 
@@ -101,14 +113,18 @@ export function isOnStep(person: Person, entry: Entry, program: Program, units: 
 }
 
 /** Claims sitting on a step this person is assigned to. Own claims are blocked, not actionable. */
-export function queueFor(person: Person, entries: Entry[], programs: Program[], units: Unit[]) {
+export function queueFor(person: Person, entries: Entry[], programs: Program[], units: Unit[], people: Person[] = []) {
   const actionable: Entry[] = [];
   const blocked: Entry[] = [];
   for (const entry of entries) {
     if (!entry.programId) continue;
     const program = programs.find((item) => item.id === entry.programId);
-    if (!program || !isOnStep(person, entry, program, units)) continue;
-    const gate = canDecide(person, entry, program, units);
+    if (!program) continue;
+    const roster = people.length > 0 ? people : [person];
+    const stepIndex = people.length > 0 ? normalizeStepIndex(entry, approvalChain(program), program, people, units) : entry.stepIndex;
+    const placed = stepIndex === entry.stepIndex ? entry : { ...entry, stepIndex };
+    if (!isOnStep(person, placed, program, units)) continue;
+    const gate = canDecide(person, placed, program, units, people.length > 0 ? people : undefined);
     if (gate.ok) actionable.push(entry);
     else if (person.id === entry.personId) blocked.push(entry);
   }

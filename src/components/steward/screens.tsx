@@ -7,6 +7,7 @@ import {
   deductibleOn,
   entryPerson,
   giftsOn,
+  openingOn,
   pendingOn,
   personName,
   programName,
@@ -35,8 +36,11 @@ export function HomeScreen() {
   const mine = visiblePrograms(viewer, programs, units);
   const visible = visibleEntries(viewer, entries, programs, units);
   const home = units.find((unit) => unit.id === viewer.unitId);
-  const gifts = visible.reduce((sum, entry) => (entry.kind === "income" && entry.status === "posted" ? sum + entry.amount : sum), 0);
-  const queue = queueFor(viewer, entries, programs, units);
+  const gifts = visible.reduce(
+    (sum, entry) => (entry.kind === "income" && entry.status === "posted" && !entry.openingBalance ? sum + entry.amount : sum),
+    0,
+  );
+  const queue = queueFor(viewer, entries, programs, units, people);
   const mineOpen = visible.filter(
     (entry) => entry.personId === viewer.id && entry.kind === "expense" && (entry.status === "pending" || entry.status === "changes"),
   );
@@ -50,7 +54,7 @@ export function HomeScreen() {
       <header className="flex items-end justify-between gap-3">
         <div>
           <p className="text-sm text-muted">{home?.name ?? ORG}</p>
-          <h1 className="font-display text-3xl leading-none tracking-tight">Steward</h1>
+          <h1 className="font-display text-3xl leading-none tracking-tight">Tresurely</h1>
         </div>
         <button type="button" onClick={() => go({ name: "more" })} className="rounded-full border border-line bg-surface px-3 py-2 text-sm">
           {viewer.name.split(" ")[0]}
@@ -258,7 +262,7 @@ function EntryRow({ entry }: { entry: Entry }) {
       className="flex items-center justify-between gap-3 rounded-2xl px-1 py-2 text-left"
     >
       <span className="min-w-0">
-        <span className="block truncate font-medium">{entry.note || entry.category}</span>
+        <span className="block truncate font-medium">{entry.openingBalance ? "Opening balance" : entry.note || entry.category}</span>
         <span className="block truncate text-sm text-muted">
           {prettyDate(entry.date)} · {programName(programs, entry.programId)} · {entryPerson(people, entry)}
         </span>
@@ -370,6 +374,7 @@ export function ProgramScreen({ id }: { id: string }) {
           </div>
           <p className="mt-3 text-sm text-muted">
             {money(approved)} approved of {money(program.budget)}. Gifts tagged here: {money(gifts)}.
+            {openingOn(entries, program.id) > 0 ? ` Opening balance: ${money(openingOn(entries, program.id))}.` : ""}
             {deductible > 0 ? ` Tax-deductible: ${money(deductible)}.` : ""} Payment of claims happens outside the app.
           </p>
           {waiting > 0 ? <p className="mt-1 text-sm text-warn">{money(waiting)} is still in review.</p> : null}
@@ -386,13 +391,14 @@ export function ProgramScreen({ id }: { id: string }) {
                 <p className="mt-1 text-sm">
                   {step.kind === "treasurer"
                     ? "Treasurer role · final sign-off"
-                    : `${personName(people, step.slot?.approverId ?? "")} · backup ${personName(people, step.slot?.backupId ?? "")}`}
+                    : `${personName(people, step.slot?.approverId ?? "")}${step.slot?.backupId ? ` · backup ${personName(people, step.slot.backupId)}` : ""}`}
                 </p>
               </li>
             ))}
           </ol>
         </section>
 
+        {manages ? <OpeningForm programId={program.id} /> : null}
         {manages ? (
           <Button variant="ghost" onClick={() => go({ name: "fund", id: program.id })}>
             Edit fund
@@ -439,7 +445,7 @@ function ShareLinks({ programId, closed }: { programId: string; closed: boolean 
         body={
           closed
             ? "This fund is closed. The link no longer accepts a claim."
-            : "This link is for this fund only, and it stays open until the fund is closed. Steward does not send the money."
+            : "This link is for this fund only, and it stays open until the fund is closed. Tresurely does not send the money."
         }
         href={fundUrl("spend", programId)}
       />
@@ -613,8 +619,9 @@ export function ApprovalsScreen({ tab = false }: { tab?: boolean }) {
   const entries = useLedger((s) => s.entries);
   const programs = useLedger((s) => s.programs);
   const units = useLedger((s) => s.units);
+  const people = useLedger((s) => s.people);
   const viewer = useViewer();
-  const queue = queueFor(viewer, entries, programs, units);
+  const queue = queueFor(viewer, entries, programs, units, people);
   const treasurer = viewer.role === "treasurer";
   return (
     <div>
@@ -820,7 +827,7 @@ export function RequestScreen({ id }: { id: string }) {
         {entry.kind === "expense" && (entry.status === "approved" || entry.status === "posted") ? (
           <ComingLater
             title="Payouts — Coming later"
-            body="The in-app disbursement, Interac e-Transfer, and cheque printing stay off. Use Mark as paid when the parish has paid the member outside Steward."
+            body="The in-app disbursement, Interac e-Transfer, and cheque printing stay off. Use Mark as paid when the parish has paid the member outside Tresurely."
           >
             <Button variant="ghost" className="mt-3 w-full" disabled>
               Disburse from the fund
@@ -986,6 +993,39 @@ function PersonCard({ personId }: { personId: string }) {
   );
 }
 
+function OpeningForm({ programId }: { programId: string }) {
+  const existing = useLedger((s) => s.entries.find((entry) => entry.openingBalance && entry.programId === programId));
+  const setOpeningBalance = useLedger((s) => s.setOpeningBalance);
+  const [amount, setAmount] = useState(existing ? String(existing.amount / 100) : "");
+  const [date, setDate] = useState(existing?.date ?? todayISO());
+  const cents = Math.round(Number(amount) * 100);
+  const ready = amount.trim() !== "" && Number.isFinite(cents) && cents >= 0 && Boolean(date);
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-3xl bg-surface p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!ready) return;
+        setOpeningBalance(programId, cents, date);
+      }}
+    >
+      <div>
+        <p className="font-medium">Opening balance</p>
+        <p className="text-sm text-muted">What is already in this fund, as of a date. Not a gift.</p>
+      </div>
+      <Field label="Amount in dollars">
+        <TextInput inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="1200" />
+      </Field>
+      <Field label="As of">
+        <TextInput type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+      </Field>
+      <Button type="submit" disabled={!ready}>
+        {existing ? "Update opening balance" : "Record opening balance"}
+      </Button>
+    </form>
+  );
+}
+
 function GettingStartedCard() {
   const dismissed = useLedger((s) => s.checklistDismissed);
   const dismiss = useLedger((s) => s.dismissChecklist);
@@ -1020,6 +1060,11 @@ function GettingStartedCard() {
                 if (item.id === "church") go({ name: "church" });
                 if (item.id === "invite") go({ name: "invite" });
                 if (item.id === "entry") go({ name: "entry", kind: "income" });
+                if (item.id === "opening") {
+                  const fund = programs[0];
+                  if (fund) go({ name: "program", id: fund.id });
+                  else go({ name: "fund", id: "new" });
+                }
               }}
             >
               <span className={item.done ? "text-muted" : "font-medium"}>{item.done ? `Done · ${item.label}` : item.label}</span>
