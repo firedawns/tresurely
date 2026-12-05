@@ -34,6 +34,18 @@ export function prefixRewrite(prefix: string): LocationRewrite {
   };
 }
 
+/** Join a preview-host prefix and a build-time base such as `/tresurely`. */
+export function combinePathPrefix(preview: string | undefined, base: string | undefined): string {
+  const trimmedBase = !base || base === "/" ? "" : base.replace(/\/$/, "");
+  return `${preview ?? ""}${trimmedBase}`;
+}
+
+/** Public path prefix for this browser: preview port id, Pages base, or both. */
+export function browserPathPrefix(hostname: string, pathname: string): string {
+  const base = typeof import.meta.env?.BASE_URL === "string" ? import.meta.env.BASE_URL : "/";
+  return combinePathPrefix(previewPathPrefix(hostname, pathname), base);
+}
+
 export function previewPathRewrite(): LocationRewrite | undefined {
   if (typeof window === "undefined") return undefined;
   const prefix = previewPathPrefix(window.location.hostname, window.location.pathname);

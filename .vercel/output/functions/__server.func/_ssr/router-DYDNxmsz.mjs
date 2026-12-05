@@ -2,7 +2,7 @@ import { i as __toESM } from "../_runtime.mjs";
 import { J as require_react, S as require_jsx_runtime, _ as createFileRoute, d as Scripts, f as HeadContent, g as lazyRouteComponent, h as Outlet, m as createRouter, v as createRootRoute, x as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-2eRyyFWv.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-DYDNxmsz.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -72,6 +72,15 @@ function prefixRewrite(prefix) {
 			return url;
 		}
 	};
+}
+/** Join a preview-host prefix and a build-time base such as `/tresurely`. */
+function combinePathPrefix(preview, base) {
+	const trimmedBase = !base || base === "/" ? "" : base.replace(/\/$/, "");
+	return `${preview ?? ""}${trimmedBase}`;
+}
+/** Public path prefix for this browser: preview port id, Pages base, or both. */
+function browserPathPrefix(hostname, pathname) {
+	return combinePathPrefix(previewPathPrefix(hostname, pathname), "/");
 }
 function previewPathRewrite() {
 	if (typeof window === "undefined") return void 0;
@@ -340,9 +349,10 @@ function PreviewHostBridge() {
 	}, [router]);
 	return null;
 }
-var styles_default = "/assets/styles-BfxaMWuk.css";
+var styles_default = "/assets/styles-BDFvdkfx.css";
 var APP_NAME = "Tresurely";
 var THEME = "#0c0d0b";
+var base = "/";
 var Route$4 = createRootRoute({
 	head: () => ({
 		meta: [
@@ -369,7 +379,7 @@ var Route$4 = createRootRoute({
 			{
 				rel: "icon",
 				type: "image/svg+xml",
-				href: "/favicon.svg"
+				href: `${base}favicon.svg`
 			},
 			{
 				rel: "preconnect",
@@ -390,11 +400,11 @@ var Route$4 = createRootRoute({
 			},
 			{
 				rel: "manifest",
-				href: "/manifest.webmanifest"
+				href: `${base}manifest.webmanifest`
 			},
 			{
 				rel: "apple-touch-icon",
-				href: "/icons/icon-180.png"
+				href: `${base}icons/icon-180.png`
 			}
 		]
 	}),
@@ -408,13 +418,13 @@ var Route$4 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter$3 = () => import("./routes-B2IG1Qvq.mjs");
+var $$splitComponentImporter$3 = () => import("./routes-D-O12Jz2.mjs");
 var Route$3 = createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter$3, "component") });
-var $$splitComponentImporter$2 = () => import("./give._programId-DEkCdq7_.mjs");
+var $$splitComponentImporter$2 = () => import("./give._programId-D6HHYUWc.mjs");
 var Route$2 = createFileRoute("/give/$programId")({ component: lazyRouteComponent($$splitComponentImporter$2, "component") });
-var $$splitComponentImporter$1 = () => import("./spend._programId-D1ueLOAC.mjs");
+var $$splitComponentImporter$1 = () => import("./spend._programId-D0SkhaYD.mjs");
 var Route$1 = createFileRoute("/spend/$programId")({ component: lazyRouteComponent($$splitComponentImporter$1, "component") });
-var $$splitComponentImporter = () => import("./join._code._token-2R_xqlHB.mjs");
+var $$splitComponentImporter = () => import("./join._code._token-_Oof-TBf.mjs");
 var Route = createFileRoute("/join/$code/$token")({ component: lazyRouteComponent($$splitComponentImporter, "component") });
 var rootRouteChildren = {
 	IndexRoute: Route$3.update({
@@ -439,13 +449,22 @@ var rootRouteChildren = {
 	})
 };
 var routeTree = Route$4._addFileChildren(rootRouteChildren)._addFileTypes();
-var router_exports = /* @__PURE__ */ __exportAll({ getRouter: () => getRouter });
+var router_exports = /* @__PURE__ */ __exportAll({
+	getRouter: () => getRouter,
+	routerBasepath: () => routerBasepath
+});
+/** Vite `base`, without the trailing slash. Empty when the app is served from `/`. */
+function routerBasepath() {
+	const trimmed = "/".replace(/^\/|\/$/g, "");
+	return trimmed ? `/${trimmed}` : void 0;
+}
 function getRouter() {
 	return createRouter({
 		routeTree,
+		basepath: routerBasepath(),
 		rewrite: previewPathRewrite(),
 		defaultErrorComponent: AppErrorComponent
 	});
 }
 //#endregion
-export { previewPathPrefix as a, Route$2 as i, Route as n, Route$1 as r, router_exports as t };
+export { browserPathPrefix as a, Route$2 as i, Route as n, combinePathPrefix as o, Route$1 as r, router_exports as t };

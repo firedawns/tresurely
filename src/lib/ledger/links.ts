@@ -1,4 +1,4 @@
-import { previewPathPrefix } from "@/lib/preview-path-prefix";
+import { browserPathPrefix, combinePathPrefix } from "@/lib/preview-path-prefix";
 
 export function fundUrl(kind: "give" | "spend", programId: string): string {
   return absolutePath(`/${kind}/${programId}`);
@@ -9,7 +9,10 @@ export function joinUrl(code: string, token: string): string {
 }
 
 function absolutePath(path: string): string {
-  if (typeof window === "undefined") return path;
-  const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
+  const prefix =
+    typeof window === "undefined"
+      ? combinePathPrefix(undefined, import.meta.env.BASE_URL ?? "/")
+      : browserPathPrefix(window.location.hostname, window.location.pathname);
+  if (typeof window === "undefined") return `${prefix}${path}`;
   return `${window.location.origin}${prefix}${path}`;
 }

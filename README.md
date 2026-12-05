@@ -51,6 +51,12 @@ On More, Load demo data replaces whatever is on this device with the sample. Cle
 
 Approved claims are marked **Approved — paid outside the app**. The treasurer can add a paid note (date and method). Reimbursement, Interac e-Transfer, cheques, and a member wallet are marked coming later. Official CRA donation receipts are marked coming later too. A gift can still be recorded as tax-deductible in the parish books.
 
+## Live app
+
+The public app is [https://firedawns.github.io/tresurely/](https://firedawns.github.io/tresurely/). It is the same phone-sized site: the books stay in that browser, there is no account server, and nothing is sent off the device. Add it to an iPhone or Android home screen from More, or from the browser’s install prompt.
+
+A push to `main` runs the **Deploy GitHub Pages** workflow (`.github/workflows/pages.yml`). That builds a static copy with `npm run build:pages` and publishes the `gh-pages` folder. The workflow can also be started by hand from the Actions tab. Local `npm run dev` is unchanged and still serves the app at the site root, not under `/tresurely/`.
+
 ## Try it
 
 ```bash

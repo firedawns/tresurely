@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { prefixRewrite, previewPathPrefix } from "./preview-path-prefix.ts";
+import { combinePathPrefix, prefixRewrite, previewPathPrefix } from "./preview-path-prefix.ts";
 
 const PORT = "/hds-up68yqz8egcm-6014-7b575";
 
@@ -17,6 +17,15 @@ describe("previewPathPrefix", () => {
     assert.equal(previewPathPrefix("preview.grokgsac.com", "/about"), undefined);
     assert.equal(previewPathPrefix("preview.grokgsac.com", "/hds-abc-web-x1/"), undefined);
     assert.equal(previewPathPrefix("preview.grokgsac.com", `${PORT}.js`), undefined);
+  });
+});
+
+describe("combinePathPrefix", () => {
+  it("keeps a pages base and a preview prefix apart", () => {
+    assert.equal(combinePathPrefix(undefined, "/"), "");
+    assert.equal(combinePathPrefix(undefined, "/tresurely/"), "/tresurely");
+    assert.equal(combinePathPrefix(PORT, "/"), PORT);
+    assert.equal(combinePathPrefix(PORT, "/tresurely/"), `${PORT}/tresurely`);
   });
 });
 

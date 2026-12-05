@@ -1,5 +1,14 @@
-const CACHE = "steward-shell-v1";
-const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-180.png"];
+const CACHE = "tresurely-shell-v2";
+
+function scopeBase() {
+  return new URL("./", self.registration.scope);
+}
+
+function scoped(path) {
+  return new URL(path, scopeBase()).href;
+}
+
+const SHELL = ["", "manifest.webmanifest", "favicon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"].map(scoped);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -24,14 +33,23 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/@") || url.pathname.startsWith("/src/") || url.pathname.startsWith("/node_modules/")) return;
+  if (!url.pathname.startsWith(scopeBase().pathname)) return;
+  if (url.pathname.startsWith("/@") || url.pathname.includes("/src/") || url.pathname.includes("/node_modules/")) return;
 
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response.ok && (request.mode === "navigate" || url.pathname.startsWith("/icons/") || url.pathname.endsWith(".webmanifest") || url.pathname.endsWith(".svg"))) {
+        const shellFile =
+          request.mode === "navigate" ||
+          url.pathname.includes("/icons/") ||
+          url.pathname.endsWith(".webmanifest") ||
+          url.pathname.endsWith(".svg");
+        if (response.ok && shellFile) {
           const copy = response.clone();
           void caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
+        if (request.mode === "navigate" && response.status === 404) {
+          return caches.match(scoped("")).then((cached) => cached || response);
         }
         return response;
       })
@@ -39,10 +57,10 @@ self.addEventListener("fetch", (event) => {
         const cached = await caches.match(request);
         if (cached) return cached;
         if (request.mode === "navigate") {
-          const home = await caches.match("/");
+          const home = await caches.match(scoped(""));
           if (home) return home;
         }
-        return new Response("Steward is offline and this page is not cached yet.", {
+        return new Response("Tresurely is offline and this page is not cached yet.", {
           status: 503,
           headers: { "content-type": "text/plain; charset=utf-8" },
         });
