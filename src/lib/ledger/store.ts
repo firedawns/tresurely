@@ -3,6 +3,8 @@ import { persist } from "zustand/middleware";
 import { placeClaim, repairPrograms, withDefaultApprover } from "./approver";
 import { makeChurchCode } from "./church-id";
 import { localDirectory } from "./directory";
+import { insertJoinRequest, lookupChurch, signOutRemote } from "./remote-api";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import { approvalChain, canDecide, fundConfigValid } from "./chain";
 import { uid } from "./money";
 import { roleLabel } from "./select";
@@ -857,6 +859,39 @@ export const useLedger = create<Ledger>()(
         const state = get();
         const account = state.pendingAccount;
         if (!account) return;
+        if (supabaseConfigured()) {
+          void lookupChurch(code).then(async (found) => {
+            if (!found) {
+              set({ onboarding: "not-found", notice: null });
+              return;
+            }
+            const request: JoinRequest = {
+              id: `req-${found.unitId}-${account.email.toLowerCase()}`,
+              code: found.code,
+              unitId: found.unitId,
+              name: account.name,
+              email: account.email,
+              status: "pending",
+              role: null,
+              fundId: null,
+              personId: null,
+              createdAt: new Date().toISOString(),
+            };
+            const error = await insertJoinRequest(request);
+            if (error) {
+              set({ notice: error });
+              return;
+            }
+            set({
+              joinRequests: [...get().joinRequests.filter((item) => item.id !== request.id), request],
+              pendingRequestId: request.id,
+              onboarding: "pending",
+              signedIn: false,
+              notice: null,
+            });
+          });
+          return;
+        }
         const requests = [...state.joinRequests];
         const directory = localDirectory(state.units, requests);
         const found = directory.lookupById(code);
@@ -879,6 +914,39 @@ export const useLedger = create<Ledger>()(
         const state = get();
         const account = state.pendingAccount;
         if (!account) return;
+        if (supabaseConfigured()) {
+          void lookupChurch(code).then(async (found) => {
+            if (!found) {
+              set({ notice: "That church ID is not on this device." });
+              return;
+            }
+            const request: JoinRequest = {
+              id: `req-${found.unitId}-${account.email.toLowerCase()}`,
+              code: found.code,
+              unitId: found.unitId,
+              name: account.name,
+              email: account.email,
+              status: "pending",
+              role: null,
+              fundId: null,
+              personId: null,
+              createdAt: new Date().toISOString(),
+            };
+            const error = await insertJoinRequest(request);
+            if (error) {
+              set({ notice: error });
+              return;
+            }
+            set({
+              joinRequests: [...get().joinRequests.filter((item) => item.id !== request.id), request],
+              pendingRequestId: request.id,
+              onboarding: "pending",
+              signedIn: false,
+              notice: null,
+            });
+          });
+          return;
+        }
         const requests = [...state.joinRequests];
         const request = localDirectory(state.units, requests).createJoinRequest({
           code,
@@ -1210,6 +1278,10 @@ export const useLedger = create<Ledger>()(
         });
       },
       loadDemo: () => {
+        if (supabaseConfigured()) {
+          set({ notice: "These books are shared. Sign in with your email. Load demo data is only for this device when Supabase is off." });
+          return;
+        }
         set({
           ...demoBooks(),
           view: { name: "home" },
@@ -1218,6 +1290,14 @@ export const useLedger = create<Ledger>()(
         });
       },
       clearAll: () => {
+        if (supabaseConfigured()) {
+          void signOutRemote();
+          set({
+            ...fresh(),
+            notice: "Signed out. The shared books stay on the server.",
+          });
+          return;
+        }
         set({
           ...fresh(),
           view: { name: "home" },

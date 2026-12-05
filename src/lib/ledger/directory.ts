@@ -3,8 +3,9 @@ import type { JoinRequest, Role, Unit, UnitKind } from "./types";
 
 /**
  * Lookup and join requests for church IDs.
- * This build reads the books in the browser. A server can implement the same
- * ChurchDirectory methods later without changing the screens.
+ * The on-device books use localDirectory. When Supabase is configured, lookup
+ * and search go through lookup_church and search_churches, and join requests
+ * are rows in join_requests. The screens keep calling the same steps.
  */
 export type DirectoryUnit = {
   code: string;

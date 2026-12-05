@@ -1,9 +1,9 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { J as require_react, S as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { a as Landmark, c as Calendar, i as Menu, o as Inbox, r as Receipt, s as House, t as Users } from "../_libs/lucide-react.mjs";
-import { a as browserPathPrefix, o as combinePathPrefix } from "./router-DYDNxmsz.mjs";
-import { $ as unitDepth, B as personName, C as canSeeEntry, D as deductibleOn, E as committedOn, F as isOnStep, G as queueFor, H as prettyWhen, I as localDirectory, J as seesAllFunds, L as money, M as gettingStarted, N as giftsOn, O as emailOk, P as isInSubtree, Q as treasurerCovers, R as openingOn, S as canManageFund, T as churchesInScope, U as programName, V as prettyDate, W as pushDigit, X as signedMoney, Y as setMoneyCurrency, Z as todayISO, _ as TextInput, a as Chip, at as visiblePrograms, b as canAddFund, c as EXPENSE_CATEGORIES, d as Keypad, et as unitKindLabel, f as LEVELS, g as SelectInput, h as ROLES, i as CURRENCIES, it as visiblePeople, j as fundConfigValid, k as entryPerson, l as Field, m as ORG, n as BackHeader, nt as useViewer, o as DEMO_PLACE, ot as visibleUnits, p as Notice, q as roleLabel, r as Button, rt as visibleEntries, s as DEMO_TITLE, t as BANDS, tt as useLedger, u as INCOME_CATEGORIES, v as approvalChain, w as canSeeProgram, x as canDecide, y as canAddChurch, z as pendingOn } from "./ui-C_ebwtPR.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-D-O12Jz2.js
+import { a as browserPathPrefix, o as combinePathPrefix } from "./router-BbaB7m0D.mjs";
+import { $ as setMoneyCurrency, B as personName, C as canSeeEntry, D as deductibleOn, E as committedOn, F as isOnStep, G as pushDigit, H as prettyWhen, I as localDirectory, J as remoteSession, K as pushLedger, L as money, M as gettingStarted, N as giftsOn, O as emailOk, P as isInSubtree, Q as seesAllFunds, R as openingOn, S as canManageFund, T as churchesInScope, U as programName, V as prettyDate, W as pullLedger, X as roleLabel, Z as searchChurches, _ as TextInput, a as Chip, at as todayISO, b as canAddFund, c as EXPENSE_CATEGORIES, ct as unitKindLabel, d as Keypad, dt as visibleEntries, et as signInWithPassword, f as LEVELS, ft as visiblePeople, g as SelectInput, h as ROLES, i as CURRENCIES, it as supabaseConfigured, j as fundConfigValid, k as entryPerson, l as Field, lt as useLedger, m as ORG, mt as visibleUnits, n as BackHeader, nt as signedMoney, o as DEMO_PLACE, ot as treasurerCovers, p as Notice, pt as visiblePrograms, q as queueFor, r as Button, rt as stampSession, s as DEMO_TITLE, st as unitDepth, t as BANDS, tt as signUpWithPassword, u as INCOME_CATEGORIES, ut as useViewer, v as approvalChain, w as canSeeProgram, x as canDecide, y as canAddChurch, z as pendingOn } from "./ui-DWmQ4zWf.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-BPr9qoEt.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function EventsScreen({ tab = false }) {
@@ -717,6 +717,74 @@ function SlotFields({ label, hint, slot, people, onChange }) {
 	});
 }
 function LoginScreen() {
+	if (supabaseConfigured()) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EmailLogin, {});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NameLogin, {});
+}
+function EmailLogin() {
+	const [email, setEmail] = (0, import_react.useState)("");
+	const [password, setPassword] = (0, import_react.useState)("");
+	const [error, setError] = (0, import_react.useState)("");
+	const ready = emailOk(email) && password.length >= 6;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "min-h-dvh bg-bg text-fg",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "text-sm text-muted",
+					children: "Tresurely"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+					className: "font-display mt-2 text-5xl leading-none tracking-tight",
+					children: "Sign in"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "mt-4 max-w-sm text-sm text-muted",
+					children: "Email and password. The books are shared with the other people on this demo."
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+					className: "mt-8 flex flex-col gap-4",
+					onSubmit: (event) => {
+						event.preventDefault();
+						if (!ready) return;
+						(async () => {
+							const message = await signInWithPassword(email, password);
+							setError(message ?? "");
+						})();
+					},
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+							label: "Email",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+								value: email,
+								onChange: (event) => setEmail(event.target.value),
+								inputMode: "email"
+							})
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+							label: "Password",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+								type: "password",
+								value: password,
+								onChange: (event) => setPassword(event.target.value)
+							})
+						}),
+						error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-sm text-bad",
+							children: error
+						}) : null,
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+							type: "submit",
+							disabled: !ready,
+							children: "Sign in"
+						})
+					]
+				})
+			]
+		})
+	});
+}
+function NameLogin() {
 	const people = useLedger((s) => s.people);
 	const units = useLedger((s) => s.units);
 	const books = useLedger((s) => s.books);
@@ -3522,6 +3590,149 @@ function SimpleHome() {
 		]
 	});
 }
+function sliceOf(state) {
+	return {
+		units: state.units,
+		people: state.people,
+		programs: state.programs,
+		entries: state.entries,
+		events: state.events,
+		registrations: state.registrations,
+		joinRequests: state.joinRequests
+	};
+}
+/**
+* Keep the on-screen books aligned with Supabase. No-ops when the URL and anon
+* key are unset, so the on-device app is unchanged.
+*/
+function startRemoteSync() {
+	if (!supabaseConfigured()) return () => void 0;
+	let applying = false;
+	let ready = false;
+	let lastSlice = null;
+	let session = null;
+	let timer = 0;
+	const apply = (slice) => {
+		const state = useLedger.getState();
+		const people = stampSession(slice.people, session);
+		const mine = session ? people.find((person) => person.authUserId === session?.userId) : void 0;
+		const ownRequest = session ? slice.joinRequests.find((request) => request.email.toLowerCase() === session?.email.toLowerCase()) : void 0;
+		const inSetup = [
+			"created-id",
+			"churches",
+			"church",
+			"org",
+			"duplicate",
+			"fund",
+			"balance",
+			"invite"
+		].includes(state.onboarding);
+		applying = true;
+		const nextSlice = {
+			...slice,
+			people
+		};
+		useLedger.setState({
+			units: slice.units,
+			people,
+			programs: slice.programs,
+			entries: slice.entries,
+			events: slice.events,
+			registrations: slice.registrations,
+			joinRequests: slice.joinRequests,
+			...mine ? {
+				viewerId: mine.id,
+				signedIn: true,
+				books: "own",
+				...inSetup ? {} : { onboarding: "done" }
+			} : {},
+			...ownRequest && !mine && !inSetup ? {
+				pendingRequestId: ownRequest.id,
+				pendingAccount: state.pendingAccount ?? {
+					name: ownRequest.name,
+					email: ownRequest.email
+				},
+				onboarding: "pending",
+				signedIn: false
+			} : {}
+		});
+		lastSlice = nextSlice;
+		applying = false;
+	};
+	const changed = (prev, next) => {
+		const before = new Map((prev ?? []).map((item) => [item.id, JSON.stringify(item)]));
+		return next.filter((item) => before.get(item.id) !== JSON.stringify(item));
+	};
+	const pull = async () => {
+		session = await remoteSession();
+		if (!session) return;
+		const slice = await pullLedger();
+		if (!slice) return;
+		apply(slice);
+	};
+	const push = async () => {
+		if (!ready || applying) return;
+		const raw = sliceOf(useLedger.getState());
+		const people = stampSession(raw.people, session);
+		const slice = {
+			units: changed(lastSlice?.units, raw.units),
+			people: changed(lastSlice?.people, people),
+			programs: changed(lastSlice?.programs, raw.programs),
+			entries: changed(lastSlice?.entries, raw.entries),
+			events: changed(lastSlice?.events, raw.events),
+			registrations: changed(lastSlice?.registrations, raw.registrations),
+			joinRequests: changed(lastSlice?.joinRequests, raw.joinRequests)
+		};
+		if (Object.values(slice).every((rows) => rows.length === 0)) return;
+		try {
+			await pushLedger(slice, session);
+			lastSlice = {
+				...raw,
+				people
+			};
+		} catch (error) {
+			useLedger.setState({ notice: error instanceof Error ? error.message : "The shared books rejected that change." });
+		}
+	};
+	const empty = {
+		units: [],
+		people: [],
+		programs: [],
+		entries: [],
+		events: [],
+		registrations: [],
+		joinRequests: []
+	};
+	applying = true;
+	if (useLedger.getState().books === "demo") useLedger.setState({
+		onboarding: "welcome",
+		signedIn: false,
+		books: "empty",
+		viewerId: ""
+	});
+	useLedger.setState(empty);
+	lastSlice = empty;
+	applying = false;
+	(async () => {
+		try {
+			await pull();
+		} catch (error) {
+			useLedger.setState({ notice: error instanceof Error ? error.message : "Could not open the shared books." });
+		} finally {
+			ready = true;
+		}
+	})();
+	const unsubscribe = useLedger.subscribe(() => {
+		push();
+	});
+	timer = window.setInterval(() => {
+		pull().catch(() => void 0);
+	}, 4e3);
+	return () => {
+		unsubscribe();
+		window.clearInterval(timer);
+	};
+}
 function Shell({ children }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		className: "min-h-dvh bg-bg text-fg",
@@ -3549,6 +3760,7 @@ function WelcomeScreen() {
 function Intro() {
 	const startSetup = useLedger((s) => s.startSetup);
 	const loadDemo = useLedger((s) => s.loadDemo);
+	const shared = supabaseConfigured();
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 			className: "text-sm text-muted",
@@ -3560,7 +3772,7 @@ function Intro() {
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 			className: "mt-4 max-w-sm text-sm text-muted",
-			children: "Tresurely keeps the books for a church family. You record gifts and expenses, and a claim walks through the people who must approve it. Tresurely does not send money."
+			children: shared ? "This demo shares one set of books. Sign in with your email and a password. Tresurely does not send money." : "Tresurely keeps the books for a church family. You record gifts and expenses, and a claim walks through the people who must approve it. Tresurely does not send money."
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "mt-8 flex flex-col gap-3",
@@ -3583,7 +3795,10 @@ function AccountStep() {
 	const saveAccount = useLedger((s) => s.saveAccount);
 	const [name, setName] = (0, import_react.useState)("");
 	const [email, setEmail] = (0, import_react.useState)("");
-	const ready = name.trim().length > 1 && emailOk(email);
+	const [password, setPassword] = (0, import_react.useState)("");
+	const [error, setError] = (0, import_react.useState)("");
+	const shared = supabaseConfigured();
+	const ready = name.trim().length > 1 && emailOk(email) && (!shared || password.length >= 6);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
 		n: 1,
 		title: "Your name",
@@ -3592,7 +3807,17 @@ function AccountStep() {
 		className: "mt-6 flex flex-col gap-4",
 		onSubmit: (event) => {
 			event.preventDefault();
-			if (ready) saveAccount(name, email);
+			if (!ready) return;
+			(async () => {
+				if (shared) {
+					const message = await signUpWithPassword(name, email, password);
+					if (message) {
+						setError(message);
+						return;
+					}
+				}
+				saveAccount(name, email);
+			})();
 		},
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
@@ -3612,10 +3837,23 @@ function AccountStep() {
 					inputMode: "email"
 				})
 			}),
+			shared ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Password",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					type: "password",
+					value: password,
+					onChange: (event) => setPassword(event.target.value),
+					placeholder: "At least 6 characters"
+				})
+			}) : null,
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "text-sm text-muted",
-				children: "No password, no code, and no Google sign-in. The email is how people know the account. Sign-in on this device is still picking your name."
+				children: shared ? "Email and password, for this shared demo. No codes and no Google sign-in." : "No password, no code, and no Google sign-in. The email is how people know the account. Sign-in on this device is still picking your name."
 			}),
+			error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-sm text-bad",
+				children: error
+			}) : null,
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 				type: "submit",
 				disabled: !ready,
@@ -3764,8 +4002,11 @@ function DuplicateStep() {
 			className: "mt-6 flex flex-col gap-4",
 			onSubmit: (event) => {
 				event.preventDefault();
-				setMatches(localDirectory(units, requests).searchByNameCity(name, city));
-				setLooked(true);
+				(async () => {
+					if (supabaseConfigured()) setMatches(await searchChurches(name, city));
+					else setMatches(localDirectory(units, requests).searchByNameCity(name, city));
+					setLooked(true);
+				})();
 			},
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
@@ -4521,6 +4762,7 @@ function StewardApp() {
 	(0, import_react.useEffect)(() => {
 		window.scrollTo(0, 0);
 	}, [view]);
+	(0, import_react.useEffect)(() => startRemoteSync(), []);
 	if (!ready) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "min-h-dvh bg-bg" });
 	if (onboarding !== "done") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WelcomeScreen, {});
 	if (!signedIn || !viewer.id) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoginScreen, {});

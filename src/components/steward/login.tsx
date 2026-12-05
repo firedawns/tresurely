@@ -1,10 +1,57 @@
 import { useState } from "react";
+import { signInWithPassword } from "@/lib/ledger/remote-api";
 import { DEMO_PLACE, DEMO_TITLE, ROLES } from "@/lib/ledger/seed";
 import { roleLabel } from "@/lib/ledger/select";
+import { emailOk } from "@/lib/ledger/setup";
 import { useLedger } from "@/lib/ledger/store";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import type { Role } from "@/lib/ledger/types";
+import { Button, Field, TextInput } from "./ui";
 
 export function LoginScreen() {
+  if (supabaseConfigured()) return <EmailLogin />;
+  return <NameLogin />;
+}
+
+function EmailLogin() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const ready = emailOk(email) && password.length >= 6;
+  return (
+    <div className="min-h-dvh bg-bg text-fg">
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line">
+        <p className="text-sm text-muted">Tresurely</p>
+        <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">Sign in</h1>
+        <p className="mt-4 max-w-sm text-sm text-muted">Email and password. The books are shared with the other people on this demo.</p>
+        <form
+          className="mt-8 flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!ready) return;
+            void (async () => {
+              const message = await signInWithPassword(email, password);
+              setError(message ?? "");
+            })();
+          }}
+        >
+          <Field label="Email">
+            <TextInput value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
+          </Field>
+          <Field label="Password">
+            <TextInput type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+          </Field>
+          {error ? <p className="text-sm text-bad">{error}</p> : null}
+          <Button type="submit" disabled={!ready}>
+            Sign in
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function NameLogin() {
   const people = useLedger((s) => s.people);
   const units = useLedger((s) => s.units);
   const books = useLedger((s) => s.books);

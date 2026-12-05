@@ -1,9 +1,422 @@
 import { S as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { l as ArrowLeft } from "../_libs/lucide-react.mjs";
+import { s as __exportAll } from "./router-BbaB7m0D.mjs";
+import { t as createClient } from "../_libs/supabase__supabase-js.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
 import { t as twMerge } from "../_libs/tailwind-merge.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/ui-C_ebwtPR.js
+//#region node_modules/.nitro/vite/services/ssr/assets/ui-DWmQ4zWf.js
 var import_jsx_runtime = require_jsx_runtime();
+function unitToRow(unit) {
+	return {
+		id: unit.id,
+		name: unit.name,
+		kind: unit.kind,
+		parent_id: unit.parentId,
+		code: unit.code ?? null,
+		city: unit.city ?? "",
+		cra_number: unit.craNumber ?? null
+	};
+}
+function unitFromRow(row) {
+	const unit = {
+		id: String(row.id),
+		name: String(row.name),
+		kind: row.kind,
+		parentId: row.parent_id ?? null
+	};
+	if (row.code) unit.code = String(row.code);
+	if (row.city) unit.city = String(row.city);
+	if (row.cra_number) unit.craNumber = String(row.cra_number);
+	return unit;
+}
+function personToRow(person) {
+	return {
+		id: person.id,
+		auth_user_id: person.authUserId ?? null,
+		name: person.name,
+		email: person.email ?? null,
+		role: person.role,
+		bands: person.bands,
+		unit_id: person.unitId,
+		invited_by_id: person.invitedById ?? null,
+		invite_accepted: person.inviteAccepted ?? null
+	};
+}
+function personFromRow(row) {
+	return {
+		id: String(row.id),
+		authUserId: row.auth_user_id ?? void 0,
+		name: String(row.name),
+		email: row.email ?? void 0,
+		role: row.role,
+		bands: row.bands ?? [],
+		unitId: String(row.unit_id),
+		invitedById: row.invited_by_id ?? void 0,
+		inviteAccepted: row.invite_accepted == null ? void 0 : Boolean(row.invite_accepted)
+	};
+}
+function fundToRow(program) {
+	return {
+		id: program.id,
+		name: program.name,
+		band: program.band,
+		budget: program.budget,
+		purpose: program.purpose,
+		unit_id: program.unitId,
+		closed: program.closed,
+		coordinator_id: program.coordinatorId,
+		creator_id: program.creatorId,
+		member_ids: program.memberIds,
+		closes_on: program.closesOn ?? null,
+		primary_approver_id: program.primary.approverId,
+		primary_backup_id: program.primary.backupId,
+		extra_levels: program.extraLevels
+	};
+}
+function fundFromRow(row) {
+	return {
+		id: String(row.id),
+		name: String(row.name),
+		band: String(row.band ?? "General"),
+		budget: Number(row.budget ?? 0),
+		purpose: String(row.purpose ?? ""),
+		unitId: String(row.unit_id),
+		closed: Boolean(row.closed),
+		coordinatorId: row.coordinator_id ?? null,
+		creatorId: row.creator_id ?? null,
+		memberIds: row.member_ids ?? [],
+		...row.closes_on ? { closesOn: String(row.closes_on) } : {},
+		primary: {
+			approverId: String(row.primary_approver_id ?? ""),
+			backupId: String(row.primary_backup_id ?? "")
+		},
+		extraLevels: row.extra_levels ?? []
+	};
+}
+function entryToRow(entry) {
+	return {
+		id: entry.id,
+		kind: entry.kind,
+		amount: entry.amount,
+		program_id: entry.programId,
+		category: entry.category,
+		note: entry.note,
+		entry_date: entry.date,
+		status: entry.status,
+		person_id: entry.personId,
+		review_note: entry.reviewNote,
+		external_name: entry.externalName,
+		tax_deductible: entry.taxDeductible,
+		receipt_name: entry.receiptName,
+		receipt_path: entry.receiptDataUrl.startsWith("data:") ? "" : entry.receiptDataUrl,
+		step_index: entry.stepIndex,
+		timeline: entry.timeline,
+		paid_note: entry.paidNote,
+		unit_id: entry.unitId ?? null,
+		opening_balance: Boolean(entry.openingBalance),
+		escalated_to_id: entry.escalatedToId ?? null,
+		needs_second_approver: Boolean(entry.needsSecondApprover)
+	};
+}
+function entryFromRow(row) {
+	return {
+		id: String(row.id),
+		kind: row.kind,
+		amount: Number(row.amount),
+		programId: row.program_id ?? null,
+		category: String(row.category ?? ""),
+		note: String(row.note ?? ""),
+		date: String(row.entry_date),
+		status: row.status,
+		personId: String(row.person_id),
+		reviewNote: String(row.review_note ?? ""),
+		externalName: String(row.external_name ?? ""),
+		taxDeductible: Boolean(row.tax_deductible),
+		receiptName: String(row.receipt_name ?? ""),
+		receiptDataUrl: String(row.receipt_path ?? ""),
+		stepIndex: Number(row.step_index ?? 0),
+		timeline: row.timeline ?? [],
+		paidNote: row.paid_note ?? null,
+		unitId: row.unit_id ?? void 0,
+		openingBalance: Boolean(row.opening_balance) || void 0,
+		escalatedToId: row.escalated_to_id ?? void 0,
+		needsSecondApprover: Boolean(row.needs_second_approver) || void 0
+	};
+}
+function eventToRow(event) {
+	return {
+		id: event.id,
+		title: event.title,
+		event_date: event.date,
+		event_time: event.time,
+		place: event.place,
+		blurb: event.blurb,
+		unit_id: event.unitId
+	};
+}
+function eventFromRow(row) {
+	return {
+		id: String(row.id),
+		title: String(row.title),
+		date: String(row.event_date),
+		time: String(row.event_time ?? ""),
+		place: String(row.place ?? ""),
+		blurb: String(row.blurb ?? ""),
+		unitId: String(row.unit_id)
+	};
+}
+function registrationToRow(row) {
+	return {
+		id: row.id,
+		event_id: row.eventId,
+		person_id: row.personId,
+		headcount: row.headcount,
+		note: row.note,
+		at: row.at
+	};
+}
+function registrationFromRow(row) {
+	return {
+		id: String(row.id),
+		eventId: String(row.event_id),
+		personId: String(row.person_id),
+		headcount: Number(row.headcount ?? 1),
+		note: String(row.note ?? ""),
+		at: String(row.at)
+	};
+}
+function joinToRow(request) {
+	return {
+		id: request.id,
+		code: request.code,
+		unit_id: request.unitId,
+		name: request.name,
+		email: request.email,
+		status: request.status,
+		role: request.role,
+		fund_id: request.fundId,
+		person_id: request.personId,
+		created_at: request.createdAt,
+		decided_at: request.decidedAt ?? null
+	};
+}
+function joinFromRow(row) {
+	return {
+		id: String(row.id),
+		code: String(row.code),
+		unitId: String(row.unit_id),
+		name: String(row.name),
+		email: String(row.email),
+		status: row.status,
+		role: row.role ?? null,
+		fundId: row.fund_id ?? null,
+		personId: row.person_id ?? null,
+		createdAt: String(row.created_at),
+		decidedAt: row.decided_at ?? void 0
+	};
+}
+/** Attach the signed-in account to the person row that uses the same email. */
+function stampSession(people, session) {
+	if (!session) return people;
+	const email = session.email.toLowerCase();
+	return people.map((person) => {
+		if (person.authUserId === session.userId) return person;
+		if (person.email?.toLowerCase() === email && !person.authUserId) return {
+			...person,
+			authUserId: session.userId
+		};
+		return person;
+	});
+}
+function envValue(name) {
+	return {
+		"BASE_URL": "/",
+		"DEV": false,
+		"MODE": "production",
+		"PROD": true,
+		"SSR": true,
+		"TSS_DEV_SERVER": "false",
+		"TSS_DEV_SSR_STYLES_BASEPATH": "/",
+		"TSS_DEV_SSR_STYLES_ENABLED": "true",
+		"TSS_DISABLE_CSRF_MIDDLEWARE_WARNING": "false",
+		"TSS_INLINE_CSS_ENABLED": "false",
+		"TSS_ROUTER_BASEPATH": "",
+		"TSS_SERVER_FN_BASE": "/_serverFn/",
+		"VITE_AUTH_ENABLED": "false"
+	}[name]?.trim() ?? "";
+}
+/** Null when the demo is still the on-device books. */
+function supabaseConfig() {
+	const url = envValue("VITE_SUPABASE_URL");
+	const anonKey = envValue("VITE_SUPABASE_ANON_KEY");
+	if (!url || !anonKey) return null;
+	return {
+		url,
+		anonKey
+	};
+}
+function supabaseConfigured() {
+	return supabaseConfig() !== null;
+}
+var client = null;
+function supabase() {
+	const config = supabaseConfig();
+	if (!config) return null;
+	if (!client) client = createClient(config.url, config.anonKey);
+	return client;
+}
+var remote_api_exports = /* @__PURE__ */ __exportAll({
+	insertJoinRequest: () => insertJoinRequest,
+	lookupChurch: () => lookupChurch,
+	pullLedger: () => pullLedger,
+	pushLedger: () => pushLedger,
+	remoteSession: () => remoteSession,
+	searchChurches: () => searchChurches,
+	signInWithPassword: () => signInWithPassword,
+	signOutRemote: () => signOutRemote,
+	signUpWithPassword: () => signUpWithPassword
+});
+function asUnit(row) {
+	return {
+		unitId: row.id,
+		name: row.name,
+		kind: row.kind,
+		code: row.code,
+		city: row.city ?? ""
+	};
+}
+async function remoteSession() {
+	const db = supabase();
+	if (!db) return null;
+	const { data } = await db.auth.getSession();
+	const user = data.session?.user;
+	if (!user?.email) return null;
+	return {
+		userId: user.id,
+		email: user.email
+	};
+}
+async function signUpWithPassword(name, email, password) {
+	const db = supabase();
+	if (!db) return "Supabase is not configured.";
+	const { error } = await db.auth.signUp({
+		email: email.trim(),
+		password,
+		options: { data: { name: name.trim() } }
+	});
+	if (error) return error.message;
+	if (!await remoteSession()) return "Check your email to confirm the account, or turn off email confirmation for this demo.";
+	return null;
+}
+async function signInWithPassword(email, password) {
+	const db = supabase();
+	if (!db) return "Supabase is not configured.";
+	const { error } = await db.auth.signInWithPassword({
+		email: email.trim(),
+		password
+	});
+	return error ? error.message : null;
+}
+async function signOutRemote() {
+	await supabase()?.auth.signOut();
+}
+async function lookupChurch(code) {
+	if (!supabaseConfigured()) return null;
+	const db = supabase();
+	if (!db) return null;
+	const { data, error } = await db.rpc("lookup_church", { church_code: code });
+	if (error || !Array.isArray(data) || data.length === 0) return null;
+	return asUnit(data[0]);
+}
+async function searchChurches(name, city) {
+	const db = supabase();
+	if (!db) return [];
+	const { data, error } = await db.rpc("search_churches", {
+		church_name: name,
+		church_city: city
+	});
+	if (error || !Array.isArray(data)) return [];
+	return data.map((row) => asUnit(row));
+}
+async function pullLedger() {
+	const db = supabase();
+	if (!db) return null;
+	const [units, people, funds, entries, events, registrations, requests] = await Promise.all([
+		db.from("units").select("*"),
+		db.from("people").select("*"),
+		db.from("funds").select("*"),
+		db.from("entries").select("*"),
+		db.from("parish_events").select("*"),
+		db.from("registrations").select("*"),
+		db.from("join_requests").select("*")
+	]);
+	const failed = [
+		units,
+		people,
+		funds,
+		entries,
+		events,
+		registrations,
+		requests
+	].find((result) => result.error);
+	if (failed?.error) throw new Error(failed.error.message);
+	return {
+		units: (units.data ?? []).map((row) => unitFromRow(row)),
+		people: (people.data ?? []).map((row) => personFromRow(row)),
+		programs: (funds.data ?? []).map((row) => fundFromRow(row)),
+		entries: (entries.data ?? []).map((row) => entryFromRow(row)),
+		events: (events.data ?? []).map((row) => eventFromRow(row)),
+		registrations: (registrations.data ?? []).map((row) => registrationFromRow(row)),
+		joinRequests: (requests.data ?? []).map((row) => joinFromRow(row))
+	};
+}
+async function uploadReceipt(entryId, dataUrl, name) {
+	const db = supabase();
+	if (!db || !dataUrl.startsWith("data:")) return null;
+	const match = /^data:([^;]+);base64,(.*)$/.exec(dataUrl);
+	if (!match) return null;
+	const bytes = Uint8Array.from(atob(match[2] ?? ""), (char) => char.charCodeAt(0));
+	const path = `${entryId}/${name || "receipt"}`;
+	const { error } = await db.storage.from("receipts").upload(path, bytes, {
+		contentType: match[1],
+		upsert: true
+	});
+	if (error) return null;
+	return path;
+}
+async function pushLedger(slice, session) {
+	const db = supabase();
+	if (!db) return;
+	const people = stampSession(slice.people, session);
+	const entries = [];
+	for (const entry of slice.entries) {
+		let next = entry;
+		if (entry.receiptDataUrl.startsWith("data:")) {
+			const path = await uploadReceipt(entry.id, entry.receiptDataUrl, entry.receiptName || "receipt");
+			if (path) next = {
+				...entry,
+				receiptDataUrl: path
+			};
+		}
+		entries.push(next);
+	}
+	const writes = [];
+	if (slice.units.length) writes.push(db.from("units").upsert(slice.units.map(unitToRow)));
+	if (people.length) writes.push(db.from("people").upsert(people.map(personToRow)));
+	if (slice.programs.length) writes.push(db.from("funds").upsert(slice.programs.map(fundToRow)));
+	if (entries.length) writes.push(db.from("entries").upsert(entries.map(entryToRow)));
+	if (slice.events.length) writes.push(db.from("parish_events").upsert(slice.events.map(eventToRow)));
+	if (slice.registrations.length) writes.push(db.from("registrations").upsert(slice.registrations.map(registrationToRow)));
+	if (slice.joinRequests.length) writes.push(db.from("join_requests").upsert(slice.joinRequests.map(joinToRow)));
+	const error = (await Promise.all(writes)).find((result) => result.error)?.error;
+	if (error) throw new Error(error.message);
+}
+async function insertJoinRequest(request) {
+	const db = supabase();
+	if (!db) return "Supabase is not configured.";
+	const { error } = await db.from("join_requests").insert(joinToRow(request));
+	return error ? error.message : null;
+}
 var ORG = "St. Brigid Parish";
 var DEMO_TITLE = "Church family";
 var DEMO_PLACE = "Canada";
@@ -2120,6 +2533,42 @@ var useLedger = create()(persist((set, get) => ({
 		const state = get();
 		const account = state.pendingAccount;
 		if (!account) return;
+		if (supabaseConfigured()) {
+			lookupChurch(code).then(async (found) => {
+				if (!found) {
+					set({
+						onboarding: "not-found",
+						notice: null
+					});
+					return;
+				}
+				const request = {
+					id: `req-${found.unitId}-${account.email.toLowerCase()}`,
+					code: found.code,
+					unitId: found.unitId,
+					name: account.name,
+					email: account.email,
+					status: "pending",
+					role: null,
+					fundId: null,
+					personId: null,
+					createdAt: (/* @__PURE__ */ new Date()).toISOString()
+				};
+				const error = await insertJoinRequest(request);
+				if (error) {
+					set({ notice: error });
+					return;
+				}
+				set({
+					joinRequests: [...get().joinRequests.filter((item) => item.id !== request.id), request],
+					pendingRequestId: request.id,
+					onboarding: "pending",
+					signedIn: false,
+					notice: null
+				});
+			});
+			return;
+		}
 		const requests = [...state.joinRequests];
 		const directory = localDirectory(state.units, requests);
 		const found = directory.lookupById(code);
@@ -2152,6 +2601,39 @@ var useLedger = create()(persist((set, get) => ({
 		const state = get();
 		const account = state.pendingAccount;
 		if (!account) return;
+		if (supabaseConfigured()) {
+			lookupChurch(code).then(async (found) => {
+				if (!found) {
+					set({ notice: "That church ID is not on this device." });
+					return;
+				}
+				const request = {
+					id: `req-${found.unitId}-${account.email.toLowerCase()}`,
+					code: found.code,
+					unitId: found.unitId,
+					name: account.name,
+					email: account.email,
+					status: "pending",
+					role: null,
+					fundId: null,
+					personId: null,
+					createdAt: (/* @__PURE__ */ new Date()).toISOString()
+				};
+				const error = await insertJoinRequest(request);
+				if (error) {
+					set({ notice: error });
+					return;
+				}
+				set({
+					joinRequests: [...get().joinRequests.filter((item) => item.id !== request.id), request],
+					pendingRequestId: request.id,
+					onboarding: "pending",
+					signedIn: false,
+					notice: null
+				});
+			});
+			return;
+		}
 		const requests = [...state.joinRequests];
 		const request = localDirectory(state.units, requests).createJoinRequest({
 			code,
@@ -2499,6 +2981,10 @@ var useLedger = create()(persist((set, get) => ({
 		});
 	},
 	loadDemo: () => {
+		if (supabaseConfigured()) {
+			set({ notice: "These books are shared. Sign in with your email. Load demo data is only for this device when Supabase is off." });
+			return;
+		}
 		set({
 			...demoBooks(),
 			view: { name: "home" },
@@ -2507,6 +2993,14 @@ var useLedger = create()(persist((set, get) => ({
 		});
 	},
 	clearAll: () => {
+		if (supabaseConfigured()) {
+			Promise.resolve().then(() => remote_api_exports).then((api) => api.signOutRemote());
+			set({
+				...fresh(),
+				notice: "Signed out. The shared books stay on the server."
+			});
+			return;
+		}
 		set({
 			...fresh(),
 			view: { name: "home" },
@@ -2687,4 +3181,4 @@ function Notice({ text, onClose }) {
 	});
 }
 //#endregion
-export { unitDepth as $, fundAcceptsClaims as A, personName as B, canSeeEntry as C, deductibleOn as D, committedOn as E, isOnStep as F, queueFor as G, prettyWhen as H, localDirectory as I, seesAllFunds as J, resolveInvite as K, money as L, gettingStarted as M, giftsOn as N, emailOk as O, isInSubtree as P, treasurerCovers as Q, openingOn as R, canManageFund as S, churchesInScope as T, programName as U, prettyDate as V, pushDigit as W, signedMoney as X, setMoneyCurrency as Y, todayISO as Z, TextInput as _, Chip as a, visiblePrograms as at, canAddFund as b, EXPENSE_CATEGORIES as c, Keypad as d, unitKindLabel as et, LEVELS as f, SelectInput as g, ROLES as h, CURRENCIES as i, visiblePeople as it, fundConfigValid as j, entryPerson as k, Field as l, ORG as m, BackHeader as n, useViewer as nt, DEMO_PLACE as o, visibleUnits as ot, Notice as p, roleLabel as q, Button as r, visibleEntries as rt, DEMO_TITLE as s, BANDS as t, useLedger as tt, INCOME_CATEGORIES as u, approvalChain as v, canSeeProgram as w, canDecide as x, canAddChurch as y, pendingOn as z };
+export { setMoneyCurrency as $, fundAcceptsClaims as A, personName as B, canSeeEntry as C, deductibleOn as D, committedOn as E, isOnStep as F, pushDigit as G, prettyWhen as H, localDirectory as I, remoteSession as J, pushLedger as K, money as L, gettingStarted as M, giftsOn as N, emailOk as O, isInSubtree as P, seesAllFunds as Q, openingOn as R, canManageFund as S, churchesInScope as T, programName as U, prettyDate as V, pullLedger as W, roleLabel as X, resolveInvite as Y, searchChurches as Z, TextInput as _, Chip as a, todayISO as at, canAddFund as b, EXPENSE_CATEGORIES as c, unitKindLabel as ct, Keypad as d, visibleEntries as dt, signInWithPassword as et, LEVELS as f, visiblePeople as ft, SelectInput as g, ROLES as h, CURRENCIES as i, supabaseConfigured as it, fundConfigValid as j, entryPerson as k, Field as l, useLedger as lt, ORG as m, visibleUnits as mt, BackHeader as n, signedMoney as nt, DEMO_PLACE as o, treasurerCovers as ot, Notice as p, visiblePrograms as pt, queueFor as q, Button as r, stampSession as rt, DEMO_TITLE as s, unitDepth as st, BANDS as t, signUpWithPassword as tt, INCOME_CATEGORIES as u, useViewer as ut, approvalChain as v, canSeeProgram as w, canDecide as x, canAddChurch as y, pendingOn as z };
