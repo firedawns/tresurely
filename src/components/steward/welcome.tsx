@@ -2,6 +2,8 @@ import { useState, type ReactNode } from "react";
 import { fundUrl, joinUrl } from "@/lib/ledger/links";
 import { todayISO } from "@/lib/ledger/money";
 import { localDirectory } from "@/lib/ledger/directory";
+import { searchChurches, signUpWithPassword } from "@/lib/ledger/remote-api";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import { CURRENCIES, LEVELS, emailOk } from "@/lib/ledger/setup";
 import { useLedger } from "@/lib/ledger/store";
 import type { Role, UnitKind } from "@/lib/ledger/types";
@@ -34,12 +36,15 @@ export function WelcomeScreen() {
 function Intro() {
   const startSetup = useLedger((s) => s.startSetup);
   const loadDemo = useLedger((s) => s.loadDemo);
+  const shared = supabaseConfigured();
   return (
     <Shell>
       <p className="text-sm text-muted">Church fund bookkeeping</p>
       <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">Tresurely</h1>
       <p className="mt-4 max-w-sm text-sm text-muted">
-        Tresurely keeps the books for a church family. You record gifts and expenses, and a claim walks through the people who must approve it. Tresurely does not send money.
+        {shared
+          ? "This demo shares one set of books. Sign in with your email and a password. Tresurely does not send money."
+          : "Tresurely keeps the books for a church family. You record gifts and expenses, and a claim walks through the people who must approve it. Tresurely does not send money."}
       </p>
       <div className="mt-8 flex flex-col gap-3">
         <Button onClick={startSetup}>Get started</Button>
@@ -56,7 +61,10 @@ function AccountStep() {
   const saveAccount = useLedger((s) => s.saveAccount);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const ready = name.trim().length > 1 && emailOk(email);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const shared = supabaseConfigured();
+  const ready = name.trim().length > 1 && emailOk(email) && (!shared || password.length >= 6);
   return (
     <Shell>
       <StepLabel n={1} title="Your name" hint="Next you will enter a church ID, or set up a new church." />
@@ -64,7 +72,17 @@ function AccountStep() {
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (ready) saveAccount(name, email);
+          if (!ready) return;
+          void (async () => {
+            if (shared) {
+              const message = await signUpWithPassword(name, email, password);
+              if (message) {
+                setError(message);
+                return;
+              }
+            }
+            saveAccount(name, email);
+          })();
         }}
       >
         <Field label="Your name">
@@ -73,7 +91,17 @@ function AccountStep() {
         <Field label="Email">
           <TextInput value={email} onChange={(event) => setEmail(event.target.value)} placeholder="thomas@parish.ca" inputMode="email" />
         </Field>
-        <p className="text-sm text-muted">No password, no code, and no Google sign-in. The email is how people know the account. Sign-in on this device is still picking your name.</p>
+        {shared ? (
+          <Field label="Password">
+            <TextInput type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" />
+          </Field>
+        ) : null}
+        <p className="text-sm text-muted">
+          {shared
+            ? "Email and password, for this shared demo. No codes and no Google sign-in."
+            : "No password, no code, and no Google sign-in. The email is how people know the account. Sign-in on this device is still picking your name."}
+        </p>
+        {error ? <p className="text-sm text-bad">{error}</p> : null}
         <Button type="submit" disabled={!ready}>
           Continue
         </Button>
@@ -183,8 +211,11 @@ function DuplicateStep() {
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          setMatches(localDirectory(units, requests).searchByNameCity(name, city));
-          setLooked(true);
+          void (async () => {
+            if (supabaseConfigured()) setMatches(await searchChurches(name, city));
+            else setMatches(localDirectory(units, requests).searchByNameCity(name, city));
+            setLooked(true);
+          })();
         }}
       >
         <Field label="Name">

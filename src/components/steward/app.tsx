@@ -26,6 +26,7 @@ import {
   JoinRequestsScreen,
 } from "./screens";
 import { SimpleHome } from "./simple";
+import { startRemoteSync } from "@/lib/ledger/remote-sync";
 import { WelcomeScreen } from "./welcome";
 
 function viewKey(view: View): string {
@@ -109,6 +110,8 @@ export function StewardApp() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
+
+  useEffect(() => startRemoteSync(), []);
 
   if (!ready) return <div className="min-h-dvh bg-bg" />;
   if (onboarding !== "done") return <WelcomeScreen />;

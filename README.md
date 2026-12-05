@@ -53,7 +53,7 @@ Approved claims are marked **Approved — paid outside the app**. The treasurer 
 
 ## Live app
 
-The public app is [https://firedawns.github.io/tresurely/](https://firedawns.github.io/tresurely/). It is the same phone-sized site: the books stay in that browser, there is no account server, and nothing is sent off the device. Add it to an iPhone or Android home screen from More, or from the browser’s install prompt.
+The public app is [https://firedawns.github.io/tresurely/](https://firedawns.github.io/tresurely/). With no Supabase settings, the books stay in that browser. When `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set at build time, the demo shares one set of books. That is a free-plan demo, not the production hosting decision. The steps are in [docs/supabase-setup.md](docs/supabase-setup.md). Add it to an iPhone or Android home screen from More, or from the browser’s install prompt.
 
 A push to `main` runs the **Deploy GitHub Pages** workflow (`.github/workflows/pages.yml`). That builds a static copy with `npm run build:pages` and publishes the `gh-pages` folder. The workflow can also be started by hand from the Actions tab. Local `npm run dev` is unchanged and still serves the app at the site root, not under `/tresurely/`.
 

@@ -42,6 +42,8 @@ export type Person = {
   bands: string[];
   /** Home level. A treasurer sees this unit and everything under it. */
   unitId: string;
+  /** Supabase auth user, when the shared demo is on. Absent in the on-device books. */
+  authUserId?: string;
   /** Collected at setup or on an invite. Sign-in does not email this address. */
   email?: string;
   /** Set when this person was invited. They confirm it on the join link. */
