@@ -1,10 +1,21 @@
-const cad = new Intl.NumberFormat("en-CA", {
-  style: "currency",
-  currency: "CAD",
-});
+const formatters = new Map<string, Intl.NumberFormat>();
+let currencyCode = "CAD";
+
+export function setMoneyCurrency(code: string): void {
+  currencyCode = code || "CAD";
+}
+
+export function moneyCode(): string {
+  return currencyCode;
+}
 
 export function money(cents: number): string {
-  return cad.format(cents / 100);
+  let formatter = formatters.get(currencyCode);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-CA", { style: "currency", currency: currencyCode });
+    formatters.set(currencyCode, formatter);
+  }
+  return formatter.format(cents / 100);
 }
 
 export function signedMoney(kind: "income" | "expense", cents: number): string {

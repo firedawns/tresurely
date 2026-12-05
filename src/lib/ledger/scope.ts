@@ -1,3 +1,4 @@
+import { todayISO } from "./money.ts";
 import type { Entry, Person, Program, Unit } from "./types";
 
 /** Ids of `rootId` and every unit under it. Parents and siblings are absent. */
@@ -123,6 +124,8 @@ export function visiblePeople(person: Person, people: Person[], units: Unit[]): 
   return people.filter((item) => item.id === person.id);
 }
 
-export function fundAcceptsClaims(program: Program): boolean {
-  return !program.closed;
+export function fundAcceptsClaims(program: Program, today = todayISO()): boolean {
+  if (program.closed) return false;
+  if (program.closesOn && program.closesOn < today) return false;
+  return true;
 }

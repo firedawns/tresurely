@@ -38,6 +38,8 @@ export type Person = {
   bands: string[];
   /** Home level. A treasurer sees this unit and everything under it. */
   unitId: string;
+  /** Collected at setup or on an invite. Sign-in does not email this address. */
+  email?: string;
 };
 
 export type Program = {
@@ -58,6 +60,8 @@ export type Program = {
   creatorId: string | null;
   /** Members added to this fund. They cannot browse funds they are not on. */
   memberIds: string[];
+  /** Optional date after which the expense link stops. */
+  closesOn?: string;
   /** Required fund approver and a different backup. Neither may be blank. */
   primary: ApproverSlot;
   /** Zero to two further levels before the treasurer. */

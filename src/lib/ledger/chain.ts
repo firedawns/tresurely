@@ -23,17 +23,23 @@ function creatorSlot(program: Program): ApproverSlot | null {
   return { approverId: creatorId, backupId: backup };
 }
 
+export function slotNamed(slot: ApproverSlot | null | undefined): boolean {
+  return Boolean(slot?.approverId && slot.backupId && slot.approverId !== slot.backupId);
+}
+
 /** Fund approver, up to two optional levels, the fund creator when needed, then the treasurer. */
 export function approvalChain(program: Program): ChainStep[] {
   const extra = program.extraLevels.slice(0, 2);
-  const steps: ChainStep[] = [
-    { label: "Fund approver", kind: "fund", slot: program.primary },
-    ...extra.map((slot, index) => ({
+  const steps: ChainStep[] = [];
+  if (slotNamed(program.primary)) steps.push({ label: "Fund approver", kind: "fund", slot: program.primary });
+  extra.forEach((slot, index) => {
+    if (!slotNamed(slot)) return;
+    steps.push({
       label: index === 0 ? "Second approver" : "Third approver",
-      kind: "fund" as const,
+      kind: "fund",
       slot,
-    })),
-  ];
+    });
+  });
   const creator = creatorSlot(program);
   if (creator) steps.push({ label: "Fund creator", kind: "fund", slot: creator });
   steps.push({ label: "Treasurer", kind: "treasurer", slot: null });
@@ -48,7 +54,9 @@ export function slotValid(slot: ApproverSlot | undefined, people: Person[]): boo
 }
 
 export function fundConfigValid(program: Pick<Program, "primary" | "extraLevels">, people: Person[]): boolean {
-  if (!slotValid(program.primary, people)) return false;
+  const named = Boolean(program.primary?.approverId || program.primary?.backupId);
+  if (named && !slotValid(program.primary, people)) return false;
+  if (!slotNamed(program.primary) && program.extraLevels.length > 0) return false;
   if (program.extraLevels.length > 2) return false;
   return program.extraLevels.every((slot) => slotValid(slot, people));
 }
