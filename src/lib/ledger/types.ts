@@ -24,6 +24,10 @@ export type Unit = {
   name: string;
   kind: UnitKind;
   parentId: string | null;
+  /** Public id such as STA-4821. The app assigns it. People do not invent one. */
+  code?: string;
+  city?: string;
+  craNumber?: string;
 };
 
 export type ApproverSlot = {
@@ -136,6 +140,20 @@ export type ParishEvent = {
   place: string;
   blurb: string;
   unitId: string;
+};
+
+export type JoinRequest = {
+  id: string;
+  code: string;
+  unitId: string;
+  name: string;
+  email: string;
+  status: "pending" | "approved" | "declined";
+  role: Role | null;
+  fundId: string | null;
+  personId: string | null;
+  createdAt: string;
+  decidedAt?: string;
 };
 
 export type Registration = {
