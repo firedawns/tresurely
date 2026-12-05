@@ -1,9 +1,10 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { q as require_react, x as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { a as Landmark, c as Calendar, i as Menu, o as Inbox, r as Receipt, s as House, t as Users } from "../_libs/lucide-react.mjs";
-import { i as previewPathPrefix } from "./router-Cui6wUtV.mjs";
-import { A as isOnStep, B as seesAllFunds, C as churchesInScope, D as fundConfigValid, E as entryPerson, F as prettyWhen, G as unitKindLabel, H as todayISO, I as programName, J as visibleEntries, K as useLedger, L as pushDigit, M as pendingOn, N as personName, O as giftsOn, P as prettyDate, R as queueFor, S as canSeeProgram, T as deductibleOn, U as treasurerCovers, V as signedMoney, W as unitDepth, X as visiblePrograms, Y as visiblePeople, Z as visibleUnits, _ as canAddChurch, a as DEMO_PLACE, b as canManageFund, c as Field, d as Notice, f as ORG, g as approvalChain, h as TextInput, i as Chip, j as money, k as isInSubtree, l as INCOME_CATEGORIES, m as SelectInput, n as BackHeader, o as DEMO_TITLE, p as ROLES, q as useViewer, r as Button, s as EXPENSE_CATEGORIES, t as BANDS, u as Keypad, v as canAddFund, w as committedOn, x as canSeeEntry, y as canDecide, z as roleLabel } from "./ui-RDa3z-lh.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-Cs5fOWLI.js
+import { a as previewPathPrefix } from "./router-CP_mA1Rr.mjs";
+import { A as personName, B as todayISO, C as fundConfigValid, D as isOnStep, E as isInSubtree, F as queueFor, G as useViewer, H as unitDepth, I as roleLabel, J as visiblePrograms, K as visibleEntries, L as seesAllFunds, M as prettyWhen, N as programName, O as money, P as pushDigit, R as setMoneyCurrency, T as giftsOn, U as unitKindLabel, V as treasurerCovers, W as useLedger, Y as visibleUnits, _ as churchesInScope, a as EXPENSE_CATEGORIES, b as emailOk, c as ORG, d as canAddChurch, f as canAddFund, g as canSeeProgram, h as canSeeEntry, i as DEMO_TITLE, j as prettyDate, k as pendingOn, l as ROLES, m as canManageFund, n as CURRENCIES, o as INCOME_CATEGORIES, p as canDecide, q as visiblePeople, r as DEMO_PLACE, s as LEVELS, t as BANDS, u as approvalChain, v as committedOn, w as gettingStarted, x as entryPerson, y as deductibleOn, z as signedMoney } from "./store-DbojOZFo.mjs";
+import { a as Keypad, c as TextInput, i as Field, n as Button, o as Notice, r as Chip, s as SelectInput, t as BackHeader } from "./ui-Bl-PnbGm.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-BfB-eqkA.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function EventsScreen({ tab = false }) {
@@ -240,6 +241,14 @@ function OrgTreeScreen() {
 					})
 				]
 			}),
+			funds.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+				className: "rounded-3xl border border-line px-4 py-4 text-sm text-muted",
+				children: [
+					"No funds under ",
+					home?.name ?? "this level",
+					" yet. Add a fund, or add a church and let its leader open one."
+				]
+			}) : null,
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "grid grid-cols-2 gap-3",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
@@ -711,7 +720,9 @@ function SlotFields({ label, hint, slot, people, onChange }) {
 function LoginScreen() {
 	const people = useLedger((s) => s.people);
 	const units = useLedger((s) => s.units);
+	const books = useLedger((s) => s.books);
 	const signIn = useLedger((s) => s.signIn);
+	const org = units.find((unit) => unit.parentId === null) ?? units[0];
 	const [role, setRole] = (0, import_react.useState)(null);
 	const list = people.filter((person) => person.role === role);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -719,21 +730,17 @@ function LoginScreen() {
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line",
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "text-sm text-muted",
-					children: [
-						DEMO_TITLE,
-						" · ",
-						DEMO_PLACE
-					]
+					children: books === "demo" ? `${DEMO_TITLE} · ${DEMO_PLACE}` : org?.name ?? "Tresurely"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 					className: "font-display mt-2 text-5xl leading-none tracking-tight",
-					children: "Steward"
+					children: books === "demo" ? "Steward" : "Sign in"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "mt-4 max-w-sm text-sm text-muted",
-					children: "Sample books for a church family. Pick a role, then a person. There is no password. Canadian dollars, and nothing is paid inside the app."
+					children: books === "demo" ? "Sample books for a church family. Pick a role, then a person. There is no password, and nothing is paid inside the app." : "Pick your name. There is no password. People only appear here after they are invited on this device."
 				}),
 				role === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "mt-8 flex flex-col gap-3",
@@ -796,9 +803,12 @@ function MoreScreen() {
 	const setHomeMode = useLedger((s) => s.setHomeMode);
 	const go = useLedger((s) => s.go);
 	const signOut = useLedger((s) => s.signOut);
-	const reset = useLedger((s) => s.reset);
+	const loadDemo = useLedger((s) => s.loadDemo);
+	const clearAll = useLedger((s) => s.clearAll);
+	const books = useLedger((s) => s.books);
+	const [confirmDemo, setConfirmDemo] = (0, import_react.useState)(false);
 	const units = useLedger((s) => s.units);
-	const books = viewer.role === "admin" || viewer.role === "treasurer" || viewer.role === "church_leader";
+	const keepsBooks = viewer.role === "admin" || viewer.role === "treasurer" || viewer.role === "church_leader";
 	const treasurer = viewer.role === "treasurer" || viewer.role === "admin";
 	const home = units.find((unit) => unit.id === viewer.unitId);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -887,7 +897,7 @@ function MoreScreen() {
 						onClick: () => go({ name: "report" }),
 						children: "Weekly report"
 					}) : null,
-					books ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					keepsBooks ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 						variant: "ghost",
 						onClick: () => go({ name: "balances" }),
 						children: "Fund balances"
@@ -920,11 +930,23 @@ function MoreScreen() {
 						onClick: signOut,
 						children: "Switch person"
 					}),
+					confirmDemo ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+						variant: "ghost",
+						onClick: () => {
+							loadDemo();
+							setConfirmDemo(false);
+						},
+						children: "Replace these books with the demo"
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+						variant: "ghost",
+						onClick: () => setConfirmDemo(true),
+						children: books === "demo" ? "Reload demo data" : "Load demo data"
+					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
-						onClick: reset,
+						onClick: clearAll,
 						className: "h-11 text-sm text-muted",
-						children: "Restore sample parish"
+						children: "Clear all data"
 					})
 				]
 			})
@@ -1064,6 +1086,10 @@ function Progress({ spent, budget }) {
 	});
 }
 function BudgetLine({ spent, budget }) {
+	if (budget <= 0) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+		className: "text-sm text-muted",
+		children: "No target set"
+	});
 	const left = budget - spent;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 		className: "text-sm text-muted",
@@ -1323,6 +1349,10 @@ function ReportScreen() {
 					})
 				]
 			}),
+			rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "rounded-3xl border border-line px-4 py-6 text-sm text-muted",
+				children: "Nothing to report yet. Claims appear here after a fund has an expense in this week."
+			}) : null,
 			rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
 				className: "report-card rounded-3xl bg-surface p-4",
 				children: [
@@ -1482,6 +1512,10 @@ function BalancesScreen() {
 						})
 					]
 				}),
+				list.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "rounded-3xl border border-line px-4 py-6 text-sm text-muted",
+					children: "No fund balances yet. Create a fund and the target, gifts, and approved claims will show here."
+				}) : null,
 				list.map((program) => {
 					const committed = committedOn(entries, program.id);
 					const waiting = pendingOn(entries, program.id);
@@ -1551,7 +1585,12 @@ function BalancesScreen() {
 	] });
 }
 function fundUrl(kind, programId) {
-	const path = `/${kind}/${programId}`;
+	return absolutePath(`/${kind}/${programId}`);
+}
+function joinUrl(personId) {
+	return absolutePath(`/join/${personId}`);
+}
+function absolutePath(path) {
 	if (typeof window === "undefined") return path;
 	const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
 	return `${window.location.origin}${prefix}${path}`;
@@ -1634,6 +1673,7 @@ function HomeScreen() {
 					children: viewer.name.split(" ")[0]
 				})]
 			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GettingStartedCard, {}),
 			viewer.role === "treasurer" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 				className: "rounded-3xl bg-surface p-5",
 				children: [
@@ -1853,7 +1893,10 @@ function HomeScreen() {
 						className: "text-sm text-fg",
 						children: "All"
 					})]
-				}), mine.slice(0, 4).map((program) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ProgramCard, {
+				}), mine.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "rounded-3xl border border-line px-4 py-6 text-sm text-muted",
+					children: "No funds yet. Add a fund when you are ready to take an expense. Members only see funds they are invited to."
+				}) : mine.slice(0, 4).map((program) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ProgramCard, {
 					programId: program.id,
 					showChurch: manyChurches
 				}, program.id))]
@@ -2012,8 +2055,8 @@ function ProgramsScreen({ tab = false }) {
 				programId: program.id,
 				showChurch: manyChurches
 			}, program.id)), list.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "py-6 text-sm text-muted",
-				children: "Nothing in this band yet."
+				className: "rounded-3xl border border-line px-4 py-6 text-sm text-muted",
+				children: "No funds in this view. Add a fund to open an expense link, or clear the church filter."
 			}) : null]
 		}),
 		canAddFund(viewer) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -2414,8 +2457,8 @@ function ApprovalsScreen({ tab = false }) {
 		className: "flex flex-col px-4 pt-2",
 		children: [
 			queue.actionable.length === 0 && queue.blocked.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "py-10 text-sm text-muted",
-				children: "Nothing is waiting on you."
+				className: "rounded-3xl border border-line px-4 py-6 text-sm text-muted",
+				children: "Nothing is waiting on you. Claims show up here after someone submits an expense to a fund you can see."
 			}) : null,
 			queue.actionable.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EntryRow, { entry }, entry.id)),
 			queue.blocked.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
@@ -2730,8 +2773,8 @@ function ActivityScreen({ tab = false }) {
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "flex flex-col px-4",
 			children: [rows.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EntryRow, { entry }, entry.id)), rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "py-8 text-sm text-muted",
-				children: "Nothing here yet."
+				className: "rounded-3xl border border-line px-4 py-6 text-sm text-muted",
+				children: "No transactions yet. Record a gift or submit an expense and it will show up here."
 			}) : null]
 		})
 	] });
@@ -2840,15 +2883,96 @@ function PersonCard({ personId }) {
 		}) : null]
 	});
 }
+function GettingStartedCard() {
+	const dismissed = useLedger((s) => s.checklistDismissed);
+	const dismiss = useLedger((s) => s.dismissChecklist);
+	const books = useLedger((s) => s.books);
+	const units = useLedger((s) => s.units);
+	const people = useLedger((s) => s.people);
+	const programs = useLedger((s) => s.programs);
+	const entries = useLedger((s) => s.entries);
+	const go = useLedger((s) => s.go);
+	if (books !== "own" || dismissed) return null;
+	const items = gettingStarted({
+		units,
+		people,
+		programs,
+		entries
+	});
+	const finished = items.filter((item) => item.done).length;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+		className: "rounded-3xl bg-surface p-5",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-baseline justify-between gap-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					className: "font-medium",
+					children: "Getting started"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					className: "text-sm text-muted",
+					onClick: dismiss,
+					children: "Dismiss"
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+				className: "mt-1 text-sm text-muted",
+				children: [
+					finished,
+					" of ",
+					items.length,
+					" done"
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-3 flex flex-col gap-3",
+				children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					className: "w-full text-left",
+					onClick: () => {
+						if (item.id === "fund") go({
+							name: "fund",
+							id: "new"
+						});
+						if (item.id === "church") go({ name: "church" });
+						if (item.id === "invite") go({ name: "invite" });
+						if (item.id === "entry") go({
+							name: "entry",
+							kind: "income"
+						});
+					},
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: item.done ? "text-muted" : "font-medium",
+						children: item.done ? `Done · ${item.label}` : item.label
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "block text-sm text-muted",
+						children: item.hint
+					})]
+				}) }, item.id))
+			})
+		]
+	});
+}
 function InviteScreen() {
 	const viewer = useViewer();
 	const invite = useLedger((s) => s.invite);
+	const inviteSomeone = useLedger((s) => s.inviteSomeone);
+	const programs = useLedger((s) => s.programs);
+	const [link, setLink] = (0, import_react.useState)("");
 	const [name, setName] = (0, import_react.useState)("");
 	const [role, setRole] = (0, import_react.useState)("member");
 	const [bands, setBands] = (0, import_react.useState)(["Youth"]);
+	if (viewer.role === "treasurer" || viewer.role === "church_leader") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InviteLinkForm, {
+		programs,
+		onCreate: (input) => {
+			const id = inviteSomeone(input);
+			setLink(id ? joinUrl(id) : "");
+		},
+		link
+	});
 	if (viewer.role !== "admin") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackHeader, { title: "Add a person" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 		className: "px-4 py-8 text-sm text-muted",
-		children: "Only an admin adds people."
+		children: "Ask a treasurer to invite you. You only see funds you are added to."
 	})] });
 	function toggle(band) {
 		setBands((current) => current.includes(band) ? current.filter((item) => item !== band) : [...current, band]);
@@ -2896,6 +3020,93 @@ function InviteScreen() {
 				type: "submit",
 				disabled: !name.trim() || bands.length === 0,
 				children: "Add person"
+			})
+		]
+	})] });
+}
+function InviteLinkForm({ programs, onCreate, link }) {
+	const [name, setName] = (0, import_react.useState)("");
+	const [email, setEmail] = (0, import_react.useState)("");
+	const [role, setRole] = (0, import_react.useState)("church_leader");
+	const [fundId, setFundId] = (0, import_react.useState)(programs[0]?.id ?? "");
+	const ready = name.trim().length > 1 && (email.trim() === "" || emailOk(email));
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackHeader, {
+		title: "Invite someone",
+		hint: "The link works on this device"
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+		className: "flex flex-col gap-4 px-4 pt-3 pb-6",
+		onSubmit: (event) => {
+			event.preventDefault();
+			if (!ready) return;
+			onCreate({
+				name,
+				email,
+				role,
+				fundId: role === "member" || role === "fund_coordinator" ? fundId : void 0
+			});
+			setName("");
+			setEmail("");
+		},
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Name",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: name,
+					onChange: (event) => setName(event.target.value),
+					placeholder: "Imani Brooks"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Email, if you have it",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: email,
+					onChange: (event) => setEmail(event.target.value),
+					placeholder: "imani@parish.ca",
+					inputMode: "email"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "flex flex-wrap gap-2",
+				children: [
+					["church_leader", "Church leader"],
+					["fund_coordinator", "Coordinator"],
+					["member", "Member"]
+				].map(([value, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Chip, {
+					selected: role === value,
+					onClick: () => setRole(value),
+					children: label
+				}, value))
+			}),
+			role !== "church_leader" && programs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Fund they can see",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+					className: "h-12 w-full rounded-xl border border-line bg-surface-2 px-3",
+					value: fundId,
+					onChange: (event) => setFundId(event.target.value),
+					children: programs.map((program) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+						value: program.id,
+						children: program.name
+					}, program.id))
+				})
+			}) : null,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "submit",
+				disabled: !ready,
+				children: "Create invite link"
+			}),
+			link ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "break-all text-sm text-muted",
+				children: link
+			}) : null,
+			link ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "button",
+				variant: "ghost",
+				onClick: () => void navigator.clipboard?.writeText(link),
+				children: "Copy link"
+			}) : null,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-sm text-muted",
+				children: "Members only see the fund you attach. There is no email server, so copy the link."
 			})
 		]
 	})] });
@@ -3006,6 +3217,461 @@ function SimpleHome() {
 		]
 	});
 }
+function Shell({ children }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "min-h-dvh bg-bg text-fg",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line",
+			children
+		})
+	});
+}
+function WelcomeScreen() {
+	const step = useLedger((s) => s.onboarding);
+	if (step === "account") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AccountStep, {});
+	if (step === "org") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OrgStep, {});
+	if (step === "church") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChurchStep, {});
+	if (step === "fund") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FundStep, {});
+	if (step === "invite") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InviteStep, {});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Intro, {});
+}
+function Intro() {
+	const startSetup = useLedger((s) => s.startSetup);
+	const loadDemo = useLedger((s) => s.loadDemo);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "text-sm text-muted",
+			children: "Church fund bookkeeping"
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+			className: "font-display mt-2 text-5xl leading-none tracking-tight",
+			children: "Tresurely"
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-4 max-w-sm text-sm text-muted",
+			children: "Tresurely keeps the books for a church family. You record gifts and expenses, and a claim walks through the people who must approve it. Tresurely does not send money."
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mt-8 flex flex-col gap-3",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				onClick: startSetup,
+				children: "Get started"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				variant: "ghost",
+				onClick: loadDemo,
+				children: "Load demo data"
+			})]
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-6 text-sm text-muted",
+			children: "Demo data is a sample parish. It is not loaded until you ask for it."
+		})
+	] });
+}
+function AccountStep() {
+	const saveAccount = useLedger((s) => s.saveAccount);
+	const [name, setName] = (0, import_react.useState)("");
+	const [email, setEmail] = (0, import_react.useState)("");
+	const ready = name.trim().length > 1 && emailOk(email);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
+		n: 1,
+		title: "Your account",
+		hint: "You are the treasurer setting this up."
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+		className: "mt-6 flex flex-col gap-4",
+		onSubmit: (event) => {
+			event.preventDefault();
+			if (ready) saveAccount(name, email);
+		},
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Your name",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: name,
+					onChange: (event) => setName(event.target.value),
+					placeholder: "Thomas Reid"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Email",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: email,
+					onChange: (event) => setEmail(event.target.value),
+					placeholder: "thomas@parish.ca",
+					inputMode: "email"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-sm text-muted",
+				children: "No password, no code, and no Google sign-in. The email is how people know the account. Sign-in on this device is still picking your name."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "submit",
+				disabled: !ready,
+				children: "Continue"
+			})
+		]
+	})] });
+}
+function OrgStep() {
+	const saveOrg = useLedger((s) => s.saveOrg);
+	const [name, setName] = (0, import_react.useState)("");
+	const [kind, setKind] = (0, import_react.useState)("local");
+	const [currency, setCurrency] = (0, import_react.useState)("CAD");
+	const ready = name.trim().length > 1;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
+		n: 2,
+		title: "Your organization",
+		hint: "The level you sit at. Churches are created under it."
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+		className: "mt-6 flex flex-col gap-4",
+		onSubmit: (event) => {
+			event.preventDefault();
+			if (ready) saveOrg({
+				name,
+				kind,
+				currency
+			});
+		},
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Organization name",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: name,
+					onChange: (event) => setName(event.target.value),
+					placeholder: "Toronto"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "flex flex-col gap-2",
+				children: LEVELS.map((level) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => setKind(level.kind),
+					className: `rounded-3xl px-4 py-3 text-left ${kind === level.kind ? "bg-accent text-accent-fg" : "bg-surface"}`,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "block font-medium",
+						children: level.label
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: `text-sm ${kind === level.kind ? "text-accent-fg/80" : "text-muted"}`,
+						children: level.hint
+					})]
+				}, level.kind))
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mb-2 text-sm font-medium text-muted",
+				children: "Currency"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "flex flex-wrap gap-2",
+				children: CURRENCIES.map((code) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Chip, {
+					selected: currency === code,
+					onClick: () => setCurrency(code),
+					children: code
+				}, code))
+			})] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "submit",
+				disabled: !ready,
+				children: "Create organization"
+			})
+		]
+	})] });
+}
+function ChurchStep() {
+	const addChurch = useLedger((s) => s.addChurch);
+	const skip = useLedger((s) => s.skipOnboarding);
+	const [name, setName] = (0, import_react.useState)("");
+	const [leader, setLeader] = (0, import_react.useState)("");
+	const [email, setEmail] = (0, import_react.useState)("");
+	const ready = name.trim().length > 1 && leader.trim().length > 1 && (email.trim() === "" || emailOk(email));
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
+		n: 3,
+		title: "First church",
+		hint: "Optional. It sits under the level you just created."
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+		className: "mt-6 flex flex-col gap-4",
+		onSubmit: (event) => {
+			event.preventDefault();
+			if (!ready) return;
+			addChurch({
+				name,
+				leaderName: leader,
+				leaderEmail: email
+			});
+		},
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Church name",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: name,
+					onChange: (event) => setName(event.target.value),
+					placeholder: "St. Brigid"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Church leader",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: leader,
+					onChange: (event) => setLeader(event.target.value),
+					placeholder: "Ruth Abebe"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Leader email, if you have it",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: email,
+					onChange: (event) => setEmail(event.target.value),
+					placeholder: "ruth@parish.ca",
+					inputMode: "email"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "submit",
+				disabled: !ready,
+				children: "Add church"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "button",
+				variant: "ghost",
+				onClick: skip,
+				children: "Skip for now"
+			})
+		]
+	})] });
+}
+function FundStep() {
+	const createStarterFund = useLedger((s) => s.createStarterFund);
+	const skip = useLedger((s) => s.skipOnboarding);
+	const [name, setName] = (0, import_react.useState)("");
+	const [purpose, setPurpose] = (0, import_react.useState)("");
+	const [target, setTarget] = (0, import_react.useState)("");
+	const [closesOn, setClosesOn] = (0, import_react.useState)("");
+	const [opened, setOpened] = (0, import_react.useState)(null);
+	const ready = name.trim().length > 1 && purpose.trim().length > 1;
+	const link = opened ? fundUrl("spend", opened) : "";
+	if (opened) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
+			n: 4,
+			title: "Expense link",
+			hint: "Anyone with this link can submit a claim to this fund only."
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-6 break-all rounded-3xl bg-surface px-4 py-4 text-sm",
+			children: link
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mt-4 flex flex-col gap-3",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "button",
+				variant: "ghost",
+				onClick: () => void navigator.clipboard?.writeText(link),
+				children: "Copy link"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "button",
+				onClick: skip,
+				children: "Continue"
+			})]
+		})
+	] });
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
+		n: 4,
+		title: "First fund",
+		hint: "Optional. You can name approvers later. You sign last."
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+		className: "mt-6 flex flex-col gap-4",
+		onSubmit: (event) => {
+			event.preventDefault();
+			if (!ready) return;
+			const dollars = target.trim() === "" ? 0 : Math.round(Number(target) * 100);
+			const id = createStarterFund({
+				name,
+				purpose,
+				budget: Number.isFinite(dollars) ? dollars : 0,
+				closesOn
+			});
+			if (id) setOpened(id);
+		},
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Fund name",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: name,
+					onChange: (event) => setName(event.target.value),
+					placeholder: "Youth Ministry"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Purpose",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: purpose,
+					onChange: (event) => setPurpose(event.target.value),
+					placeholder: "Youth nights and the Saturday van"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Target in dollars, optional",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					inputMode: "decimal",
+					value: target,
+					onChange: (event) => setTarget(event.target.value),
+					placeholder: "8000"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Close date, optional",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					type: "date",
+					value: closesOn,
+					onChange: (event) => setClosesOn(event.target.value)
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "submit",
+				disabled: !ready,
+				children: "Create fund"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "button",
+				variant: "ghost",
+				onClick: skip,
+				children: "Skip for now"
+			})
+		]
+	})] });
+}
+function InviteStep() {
+	const inviteSomeone = useLedger((s) => s.inviteSomeone);
+	const programs = useLedger((s) => s.programs);
+	const skip = useLedger((s) => s.skipOnboarding);
+	const [name, setName] = (0, import_react.useState)("");
+	const [email, setEmail] = (0, import_react.useState)("");
+	const [role, setRole] = (0, import_react.useState)("church_leader");
+	const [fundId, setFundId] = (0, import_react.useState)(programs[0]?.id ?? "");
+	const [links, setLinks] = (0, import_react.useState)([]);
+	const ready = name.trim().length > 1 && (email.trim() === "" || emailOk(email));
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
+			n: 5,
+			title: "Invite people",
+			hint: "Optional. The link works on this device, because the books stay in the browser."
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+			className: "mt-6 flex flex-col gap-4",
+			onSubmit: (event) => {
+				event.preventDefault();
+				if (!ready) return;
+				const id = inviteSomeone({
+					name,
+					email,
+					role,
+					fundId: role === "member" || role === "fund_coordinator" ? fundId : void 0
+				});
+				if (!id) return;
+				setLinks((current) => [...current, {
+					name: name.trim(),
+					href: joinUrl(id)
+				}]);
+				setName("");
+				setEmail("");
+			},
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Name",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+						value: name,
+						onChange: (event) => setName(event.target.value),
+						placeholder: "Imani Brooks"
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Email, if you have it",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+						value: email,
+						onChange: (event) => setEmail(event.target.value),
+						placeholder: "imani@parish.ca",
+						inputMode: "email"
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex flex-wrap gap-2",
+					children: [
+						["church_leader", "Church leader"],
+						["fund_coordinator", "Coordinator"],
+						["member", "Member"]
+					].map(([value, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Chip, {
+						selected: role === value,
+						onClick: () => setRole(value),
+						children: label
+					}, value))
+				}),
+				role !== "church_leader" && programs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Fund they can see",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+						className: "h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-base",
+						value: fundId,
+						onChange: (event) => setFundId(event.target.value),
+						children: programs.map((program) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+							value: program.id,
+							children: program.name
+						}, program.id))
+					})
+				}) : null,
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					type: "submit",
+					disabled: !ready,
+					children: "Create invite link"
+				})
+			]
+		}),
+		links.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+			className: "mt-4 flex flex-col gap-3",
+			children: links.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+				className: "rounded-3xl bg-surface px-4 py-3",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "font-medium",
+						children: item.name
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-1 break-all text-sm text-muted",
+						children: item.href
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						className: "mt-2 text-sm",
+						onClick: () => void navigator.clipboard?.writeText(item.href),
+						children: "Copy link"
+					})
+				]
+			}, item.href))
+		}) : null,
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+			className: "mt-6",
+			variant: "ghost",
+			onClick: skip,
+			children: links.length > 0 ? "Go to the dashboard" : "Skip for now"
+		})
+	] });
+}
+function StepLabel({ n, title, hint }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+			className: "text-sm text-muted",
+			children: [
+				"Step ",
+				n,
+				" of 5"
+			]
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+			className: "font-display mt-2 text-4xl leading-none tracking-tight",
+			children: title
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-3 text-sm text-muted",
+			children: hint
+		})
+	] });
+}
 function viewKey(view) {
 	if (view.name === "program" || view.name === "request" || view.name === "event" || view.name === "fund") return `${view.name}-${view.id}`;
 	if (view.name === "entry") return `entry-${view.kind}-${view.entryId ?? view.programId ?? "new"}`;
@@ -3046,11 +3712,27 @@ function StewardApp() {
 	const dismiss = useLedger((s) => s.dismissNotice);
 	const root = useLedger((s) => s.root);
 	const signedIn = useLedger((s) => s.signedIn);
+	const onboarding = useLedger((s) => s.onboarding);
+	const currency = useLedger((s) => s.currency);
 	const viewer = useViewer();
 	const units = useLedger((s) => s.units);
 	const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs, units).actionable.length);
+	const [ready, setReady] = (0, import_react.useState)(false);
 	(0, import_react.useEffect)(() => {
-		useLedger.persist.rehydrate();
+		setMoneyCurrency(currency);
+	}, [currency]);
+	(0, import_react.useEffect)(() => {
+		const persist = useLedger.persist;
+		if (!persist) {
+			setReady(true);
+			return;
+		}
+		if (persist.hasHydrated()) setReady(true);
+		else {
+			const pending = persist.rehydrate();
+			if (pending && typeof pending.then === "function") pending.then(() => setReady(true));
+			else setReady(true);
+		}
 		if (!("serviceWorker" in navigator)) return;
 		const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
 		navigator.serviceWorker.register(`${prefix}/sw.js`).catch(() => void 0);
@@ -3058,7 +3740,9 @@ function StewardApp() {
 	(0, import_react.useEffect)(() => {
 		window.scrollTo(0, 0);
 	}, [view]);
-	if (!signedIn) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoginScreen, {});
+	if (!ready) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "min-h-dvh bg-bg" });
+	if (onboarding !== "done") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WelcomeScreen, {});
+	if (!signedIn || !viewer.id) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoginScreen, {});
 	const home = {
 		name: "home",
 		label: "Home",

@@ -1,9 +1,5 @@
-import { x as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
-import { l as ArrowLeft } from "../_libs/lucide-react.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
-import { t as twMerge } from "../_libs/tailwind-merge.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/ui-RDa3z-lh.js
-var import_jsx_runtime = require_jsx_runtime();
+//#region node_modules/.nitro/vite/services/ssr/assets/store-DbojOZFo.js
 var ORG = "St. Brigid Parish";
 var DEMO_TITLE = "Church family";
 var DEMO_PLACE = "Canada";
@@ -711,12 +707,21 @@ function seedRegistrations() {
 		}
 	];
 }
-var cad = new Intl.NumberFormat("en-CA", {
-	style: "currency",
-	currency: "CAD"
-});
+var formatters = /* @__PURE__ */ new Map();
+var currencyCode = "CAD";
+function setMoneyCurrency(code) {
+	currencyCode = code || "CAD";
+}
 function money(cents) {
-	return cad.format(cents / 100);
+	let formatter = formatters.get(currencyCode);
+	if (!formatter) {
+		formatter = new Intl.NumberFormat("en-CA", {
+			style: "currency",
+			currency: currencyCode
+		});
+		formatters.set(currencyCode, formatter);
+	}
+	return formatter.format(cents / 100);
 }
 function signedMoney(kind, cents) {
 	const body = money(cents);
@@ -859,8 +864,10 @@ function visiblePeople(person, people, units) {
 	if (person.role === "treasurer" || person.role === "admin" || person.role === "church_leader") return people.filter((item) => ids.has(item.unitId));
 	return people.filter((item) => item.id === person.id);
 }
-function fundAcceptsClaims(program) {
-	return !program.closed;
+function fundAcceptsClaims(program, today = todayISO()) {
+	if (program.closed) return false;
+	if (program.closesOn && program.closesOn < today) return false;
+	return true;
 }
 function namedOnFund(program, personId) {
 	if (personId === program.primary.approverId || personId === program.primary.backupId) return true;
@@ -877,18 +884,26 @@ function creatorSlot(program) {
 		backupId: backup
 	};
 }
+function slotNamed(slot) {
+	return Boolean(slot?.approverId && slot.backupId && slot.approverId !== slot.backupId);
+}
 /** Fund approver, up to two optional levels, the fund creator when needed, then the treasurer. */
 function approvalChain(program) {
 	const extra = program.extraLevels.slice(0, 2);
-	const steps = [{
+	const steps = [];
+	if (slotNamed(program.primary)) steps.push({
 		label: "Fund approver",
 		kind: "fund",
 		slot: program.primary
-	}, ...extra.map((slot, index) => ({
-		label: index === 0 ? "Second approver" : "Third approver",
-		kind: "fund",
-		slot
-	}))];
+	});
+	extra.forEach((slot, index) => {
+		if (!slotNamed(slot)) return;
+		steps.push({
+			label: index === 0 ? "Second approver" : "Third approver",
+			kind: "fund",
+			slot
+		});
+	});
 	const creator = creatorSlot(program);
 	if (creator) steps.push({
 		label: "Fund creator",
@@ -909,7 +924,8 @@ function slotValid(slot, people) {
 	return ids.has(slot.approverId) && ids.has(slot.backupId);
 }
 function fundConfigValid(program, people) {
-	if (!slotValid(program.primary, people)) return false;
+	if (Boolean(program.primary?.approverId || program.primary?.backupId) && !slotValid(program.primary, people)) return false;
+	if (!slotNamed(program.primary) && program.extraLevels.length > 0) return false;
 	if (program.extraLevels.length > 2) return false;
 	return program.extraLevels.every((slot) => slotValid(slot, people));
 }
@@ -1038,6 +1054,84 @@ function roleLabel(role) {
 function seesAllFunds(person) {
 	return person.role === "admin" || person.role === "treasurer" || person.role === "church_leader";
 }
+var CURRENCIES = [
+	"CAD",
+	"USD",
+	"EUR",
+	"GBP"
+];
+var LEVELS = [
+	{
+		kind: "national",
+		label: "Country",
+		hint: "Sees every province under it"
+	},
+	{
+		kind: "province",
+		label: "Province or region",
+		hint: "Sees the cities and churches under it"
+	},
+	{
+		kind: "local",
+		label: "City or area",
+		hint: "Sees the churches in this place"
+	},
+	{
+		kind: "church",
+		label: "Local church",
+		hint: "Just this church"
+	}
+];
+function blankMeta() {
+	return {
+		onboarding: "welcome",
+		currency: "CAD",
+		checklistDismissed: false,
+		books: "empty",
+		pendingAccount: null
+	};
+}
+function emailOk(value) {
+	const text = value.trim();
+	if (text.length < 5 || text.length > 120 || text.includes(" ")) return false;
+	const at = text.indexOf("@");
+	return at > 0 && text.indexOf(".", at) > at + 1;
+}
+/** Steps after the account and the organization can be skipped. */
+function nextStep(step) {
+	if (step === "church") return "fund";
+	if (step === "fund") return "invite";
+	if (step === "invite") return "done";
+	return step;
+}
+function gettingStarted(input) {
+	return [
+		{
+			id: "fund",
+			label: "Create a fund",
+			hint: "Name what the money is for. The expense link opens with the fund.",
+			done: input.programs.length > 0
+		},
+		{
+			id: "church",
+			label: "Add a church",
+			hint: "A church sits under your level and gets its own leader.",
+			done: input.units.some((unit) => unit.kind === "church")
+		},
+		{
+			id: "invite",
+			label: "Invite someone",
+			hint: "Church leaders and coordinators only see what you give them.",
+			done: input.people.length > 1
+		},
+		{
+			id: "entry",
+			label: "Record a transaction",
+			hint: "A gift or an expense is the first line in the books.",
+			done: input.entries.length > 0
+		}
+	];
+}
 function blankEntry(partial) {
 	return {
 		externalName: "",
@@ -1052,6 +1146,20 @@ function blankEntry(partial) {
 }
 function fresh() {
 	return {
+		viewerId: "",
+		signedIn: false,
+		homeMode: "dashboard",
+		units: [],
+		people: [],
+		programs: [],
+		entries: [],
+		events: [],
+		registrations: [],
+		...blankMeta()
+	};
+}
+function demoBooks() {
+	return {
 		viewerId: ADMIN_ID,
 		signedIn: false,
 		homeMode: "dashboard",
@@ -1060,7 +1168,12 @@ function fresh() {
 		programs: seedPrograms(),
 		entries: seedEntries(),
 		events: seedEvents(),
-		registrations: seedRegistrations()
+		registrations: seedRegistrations(),
+		onboarding: "done",
+		currency: "CAD",
+		checklistDismissed: true,
+		books: "demo",
+		pendingAccount: null
 	};
 }
 function pop(get) {
@@ -1560,6 +1673,7 @@ var useLedger = create()(persist((set, get) => ({
 			people = [...people, {
 				id: uid(),
 				name: leaderName,
+				email: input.leaderEmail?.trim() || void 0,
 				role: "church_leader",
 				bands: [],
 				unitId: churchId
@@ -1571,12 +1685,15 @@ var useLedger = create()(persist((set, get) => ({
 			kind: "church",
 			parentId: viewer.unitId
 		};
+		const settingUp = state.onboarding !== "done";
 		set({
 			units: [...state.units, church],
 			people,
 			notice: `${church.name} is under you. ${leaderName} can sign in as church leader.`,
-			view: { name: "tree" },
-			history: []
+			...settingUp ? { onboarding: "fund" } : {
+				view: { name: "tree" },
+				history: []
+			}
 		});
 	},
 	addUnitPerson: (name, role, unitId) => {
@@ -1672,23 +1789,185 @@ var useLedger = create()(persist((set, get) => ({
 			notice: "Registration removed."
 		});
 	},
-	reset: () => {
-		const signedIn = get().signedIn;
-		const homeMode = get().homeMode;
-		const viewerId = get().people.some((person) => person.id === get().viewerId) ? get().viewerId : ADMIN_ID;
+	startSetup: () => set({
+		onboarding: "account",
+		notice: null
+	}),
+	saveAccount: (name, email) => {
+		const trimmed = name.trim();
+		if (!trimmed || !emailOk(email)) {
+			set({ notice: "Add your name and a real email. Tresurely does not send a code." });
+			return;
+		}
 		set({
-			...fresh(),
-			signedIn,
-			homeMode,
-			viewerId,
+			pendingAccount: {
+				name: trimmed,
+				email: email.trim()
+			},
+			onboarding: "org",
+			notice: null
+		});
+	},
+	saveOrg: (input) => {
+		const pending = get().pendingAccount;
+		const name = input.name.trim();
+		if (!pending || !name) {
+			set({ notice: "Name the organization." });
+			return;
+		}
+		const unitId = uid();
+		const personId = uid();
+		const unit = {
+			id: unitId,
+			name,
+			kind: input.kind,
+			parentId: null
+		};
+		const person = {
+			id: personId,
+			name: pending.name,
+			email: pending.email,
+			role: "treasurer",
+			bands: [],
+			unitId
+		};
+		set({
+			units: [unit],
+			people: [person],
+			viewerId: personId,
+			signedIn: true,
+			currency: input.currency || "CAD",
+			books: "own",
+			pendingAccount: null,
+			onboarding: "church",
+			notice: null,
+			view: { name: "home" },
+			history: []
+		});
+	},
+	skipOnboarding: () => {
+		const step = nextStep(get().onboarding);
+		if (step === get().onboarding) return;
+		set({
+			onboarding: step,
+			notice: null,
+			view: { name: "home" },
+			history: []
+		});
+	},
+	createStarterFund: (input) => {
+		const state = get();
+		const viewer = viewerOf(state);
+		const name = input.name.trim();
+		const purpose = input.purpose.trim();
+		if (!viewer || !name || !purpose) {
+			set({ notice: "Name the fund and say what it is for." });
+			return null;
+		}
+		const program = {
+			id: uid(),
+			name,
+			purpose,
+			band: "General",
+			budget: Math.max(0, Math.round(input.budget)),
+			unitId: viewer.unitId,
+			closed: false,
+			closesOn: input.closesOn || void 0,
+			coordinatorId: null,
+			creatorId: null,
+			memberIds: [],
+			primary: {
+				approverId: "",
+				backupId: ""
+			},
+			extraLevels: []
+		};
+		set({
+			programs: [...state.programs, program],
+			notice: `${program.name} is open.`
+		});
+		return program.id;
+	},
+	inviteSomeone: (input) => {
+		const state = get();
+		const viewer = viewerOf(state);
+		const name = input.name.trim();
+		if (!viewer || viewer.role !== "treasurer" && viewer.role !== "admin" && viewer.role !== "church_leader") {
+			set({ notice: "A treasurer invites people." });
+			return null;
+		}
+		if (!name) return null;
+		if (input.email.trim() && !emailOk(input.email)) {
+			set({ notice: "That email does not look usable." });
+			return null;
+		}
+		const churches = state.units.filter((unit) => unit.kind === "church" && isInSubtree(state.units, viewer.unitId, unit.id));
+		const unitId = input.role === "church_leader" && churches.length > 0 ? churches[churches.length - 1].id : viewer.unitId;
+		const person = {
+			id: uid(),
+			name,
+			email: input.email.trim() || void 0,
+			role: input.role,
+			bands: [],
+			unitId
+		};
+		let programs = state.programs;
+		if (input.fundId && input.role === "member") programs = programs.map((program) => program.id === input.fundId && canSeeProgram(viewer, program, state.units) ? {
+			...program,
+			memberIds: program.memberIds.includes(person.id) ? program.memberIds : [...program.memberIds, person.id]
+		} : program);
+		if (input.fundId && input.role === "fund_coordinator") programs = programs.map((program) => program.id === input.fundId && canSeeProgram(viewer, program, state.units) ? {
+			...program,
+			coordinatorId: person.id
+		} : program);
+		set({
+			people: [...state.people, person],
+			programs,
+			notice: `${person.name} can open their invite link on this device.`
+		});
+		return person.id;
+	},
+	acceptInvite: (personId) => {
+		const person = get().people.find((item) => item.id === personId);
+		if (!person) return false;
+		set({
+			viewerId: person.id,
+			signedIn: true,
+			onboarding: "done",
 			view: { name: "home" },
 			history: [],
-			notice: "Sample parish restored."
+			notice: `Signed in as ${person.name}.`
+		});
+		return true;
+	},
+	loadDemo: () => {
+		set({
+			...demoBooks(),
+			view: { name: "home" },
+			history: [],
+			notice: "Demo books loaded. Pick a person. Nothing here is your parish."
+		});
+	},
+	clearAll: () => {
+		set({
+			...fresh(),
+			view: { name: "home" },
+			history: [],
+			notice: null
+		});
+	},
+	dismissChecklist: () => set({ checklistDismissed: true }),
+	reset: () => {
+		set({
+			...demoBooks(),
+			view: { name: "home" },
+			history: [],
+			notice: "Demo books loaded again."
 		});
 	}
 }), {
 	name: "steward-ledger-v1",
-	version: 4,
+	version: 5,
 	skipHydration: true,
 	partialize: (state) => ({
 		viewerId: state.viewerId,
@@ -1699,31 +1978,48 @@ var useLedger = create()(persist((set, get) => ({
 		programs: state.programs,
 		entries: state.entries,
 		events: state.events,
-		registrations: state.registrations
+		registrations: state.registrations,
+		onboarding: state.onboarding,
+		currency: state.currency,
+		checklistDismissed: state.checklistDismissed,
+		books: state.books,
+		pendingAccount: state.pendingAccount
 	}),
 	merge: (persisted, current) => {
 		const saved = persisted;
-		if (!saved?.people || !saved.programs || !saved.entries || !saved.units || !saved.viewerId) return current;
+		if (!saved || !Array.isArray(saved.people) || !Array.isArray(saved.units) || !saved.onboarding) return current;
 		return {
 			...current,
-			viewerId: saved.viewerId,
+			viewerId: saved.viewerId ?? "",
 			signedIn: saved.signedIn ?? false,
 			homeMode: saved.homeMode ?? "dashboard",
 			units: saved.units,
 			people: saved.people,
-			programs: saved.programs,
-			entries: saved.entries,
-			events: saved.events ?? seedEvents(),
-			registrations: saved.registrations ?? []
+			programs: saved.programs ?? [],
+			entries: saved.entries ?? [],
+			events: saved.events ?? [],
+			registrations: saved.registrations ?? [],
+			onboarding: saved.onboarding,
+			currency: saved.currency ?? "CAD",
+			checklistDismissed: saved.checklistDismissed ?? false,
+			books: saved.books ?? (saved.people.length === 0 ? "empty" : "own"),
+			pendingAccount: saved.pendingAccount ?? null
 		};
 	},
 	migrate: (persisted, version) => {
-		if (version < 4) return fresh();
+		if (version < 5) return fresh();
 		return persisted;
 	}
 }));
+var NOBODY = {
+	id: "",
+	name: "",
+	role: "member",
+	bands: [],
+	unitId: ""
+};
 function useViewer() {
-	return useLedger((s) => s.people.find((p) => p.id === s.viewerId) ?? s.people[0]);
+	return useLedger((s) => s.people.find((p) => p.id === s.viewerId) ?? s.people[0] ?? NOBODY);
 }
 function applyCoordinator(state, coordinatorId, rootId) {
 	if (!coordinatorId) return { people: state.people };
@@ -1735,96 +2031,5 @@ function applyCoordinator(state, coordinatorId, rootId) {
 		role: "fund_coordinator"
 	} : person) };
 }
-function cn(...parts) {
-	return twMerge(parts.filter(Boolean).join(" "));
-}
-function Button({ variant = "primary", className, ...props }) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-		className: cn("inline-flex h-12 items-center justify-center gap-2 rounded-xl px-4 text-base font-medium transition-transform duration-150 active:scale-[0.98] disabled:opacity-40", variant === "primary" && "bg-accent text-accent-fg", variant === "ghost" && "border border-line bg-surface text-fg", variant === "danger" && "border border-line bg-surface text-bad", className),
-		...props
-	});
-}
-function Chip({ selected, children, onClick }) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-		type: "button",
-		onClick,
-		className: cn("h-10 shrink-0 rounded-full px-4 text-sm font-medium", selected ? "bg-accent text-accent-fg" : "border border-line bg-surface-2 text-fg"),
-		children
-	});
-}
-function Field({ label, children }) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-		className: "flex flex-col gap-2",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-			className: "text-sm font-medium text-muted",
-			children: label
-		}), children]
-	});
-}
-function TextInput(props) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-		...props,
-		className: cn("h-12 w-full rounded-xl border border-line bg-surface-2 px-4 text-base text-fg outline-none placeholder:text-subtle", props.className)
-	});
-}
-function SelectInput(props) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
-		...props,
-		className: cn("h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-base text-fg", props.className)
-	});
-}
-function BackHeader({ title, hint }) {
-	const back = useLedger((s) => s.back);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
-		className: "flex items-center gap-3 px-4 pt-5 pb-2",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-			type: "button",
-			onClick: back,
-			"aria-label": "Back",
-			className: "flex size-11 items-center justify-center rounded-xl border border-line bg-surface",
-			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "size-5" })
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "min-w-0",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-				className: "truncate text-lg font-medium",
-				children: title
-			}), hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "truncate text-sm text-muted",
-				children: hint
-			}) : null]
-		})]
-	});
-}
-function Keypad({ onKey }) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "grid grid-cols-3 gap-2",
-		children: [
-			"1",
-			"2",
-			"3",
-			"4",
-			"5",
-			"6",
-			"7",
-			"8",
-			"9",
-			"0",
-			"back"
-		].map((key) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-			type: "button",
-			onClick: () => onKey(key),
-			className: "h-12 rounded-xl bg-surface-2 text-lg font-medium",
-			children: key === "back" ? "Delete" : key
-		}, key))
-	});
-}
-function Notice({ text, onClose }) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-		type: "button",
-		onClick: onClose,
-		className: "w-full rounded-xl border border-line bg-surface-2 px-4 py-3 text-left text-sm text-fg",
-		children: text
-	});
-}
 //#endregion
-export { isOnStep as A, seesAllFunds as B, churchesInScope as C, fundConfigValid as D, entryPerson as E, prettyWhen as F, unitKindLabel as G, todayISO as H, programName as I, visibleEntries as J, useLedger as K, pushDigit as L, pendingOn as M, personName as N, giftsOn as O, prettyDate as P, queueFor as R, canSeeProgram as S, deductibleOn as T, treasurerCovers as U, signedMoney as V, unitDepth as W, visiblePrograms as X, visiblePeople as Y, visibleUnits as Z, canAddChurch as _, DEMO_PLACE as a, canManageFund as b, Field as c, Notice as d, ORG as f, approvalChain as g, TextInput as h, Chip as i, money as j, isInSubtree as k, INCOME_CATEGORIES as l, SelectInput as m, BackHeader as n, DEMO_TITLE as o, ROLES as p, useViewer as q, Button as r, EXPENSE_CATEGORIES as s, BANDS as t, Keypad as u, canAddFund as v, committedOn as w, canSeeEntry as x, canDecide as y, roleLabel as z };
+export { personName as A, todayISO as B, fundConfigValid as C, isOnStep as D, isInSubtree as E, queueFor as F, useViewer as G, unitDepth as H, roleLabel as I, visiblePrograms as J, visibleEntries as K, seesAllFunds as L, prettyWhen as M, programName as N, money as O, pushDigit as P, setMoneyCurrency as R, fundAcceptsClaims as S, giftsOn as T, unitKindLabel as U, treasurerCovers as V, useLedger as W, visibleUnits as Y, churchesInScope as _, EXPENSE_CATEGORIES as a, emailOk as b, ORG as c, canAddChurch as d, canAddFund as f, canSeeProgram as g, canSeeEntry as h, DEMO_TITLE as i, prettyDate as j, pendingOn as k, ROLES as l, canManageFund as m, CURRENCIES as n, INCOME_CATEGORIES as o, canDecide as p, visiblePeople as q, DEMO_PLACE as r, LEVELS as s, BANDS as t, approvalChain as u, committedOn as v, gettingStarted as w, entryPerson as x, deductibleOn as y, signedMoney as z };

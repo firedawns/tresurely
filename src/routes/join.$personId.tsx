@@ -12,10 +12,19 @@ function JoinRoute() {
   const person = useLedger((s) => s.people.find((item) => item.id === personId));
   const viewerId = useLedger((s) => s.viewerId);
   const signedIn = useLedger((s) => s.signedIn);
-  const [ready, setReady] = useState(() => useLedger.persist.hasHydrated());
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const pending = useLedger.persist.rehydrate();
+    const persist = useLedger.persist;
+    if (!persist) {
+      setReady(true);
+      return;
+    }
+    if (persist.hasHydrated()) {
+      setReady(true);
+      return;
+    }
+    const pending = persist.rehydrate();
     if (pending && typeof (pending as Promise<void>).then === "function") {
       void (pending as Promise<void>).then(() => setReady(true));
       return;

@@ -1,7 +1,8 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { q as require_react, x as require_jsx_runtime, y as Link } from "../_libs/@tanstack/react-router+[...].mjs";
-import { H as todayISO, K as useLedger, L as pushDigit, c as Field, f as ORG, h as TextInput, i as Chip, j as money, r as Button, s as EXPENSE_CATEGORIES, u as Keypad } from "./ui-RDa3z-lh.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/public-CY65F2GE.js
+import { B as todayISO, O as money, P as pushDigit, S as fundAcceptsClaims, W as useLedger, a as EXPENSE_CATEGORIES, c as ORG } from "./store-DbojOZFo.mjs";
+import { a as Keypad, c as TextInput, i as Field, n as Button, r as Chip } from "./ui-Bl-PnbGm.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/public-BZ4ag-Sr.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function useBooksReady() {
@@ -152,7 +153,7 @@ function PublicExpense({ programId }) {
 		className: "pt-8 text-sm text-muted",
 		children: "Opening the fund…"
 	}) });
-	if (!program || program.closed) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+	if (!program || !fundAcceptsClaims(program)) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 		className: "font-display mt-6 text-3xl tracking-tight",
 		children: "This link is closed"
 	}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {

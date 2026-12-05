@@ -78,17 +78,26 @@ export function StewardApp() {
   const viewer = useViewer();
   const units = useLedger((s) => s.units);
   const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs, units).actionable.length);
-  const [ready, setReady] = useState(() => useLedger.persist.hasHydrated());
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setMoneyCurrency(currency);
   }, [currency]);
 
   useEffect(() => {
-    const pending = useLedger.persist.rehydrate();
-    if (pending && typeof (pending as Promise<void>).then === "function") {
-      void (pending as Promise<void>).then(() => setReady(true));
-    } else setReady(true);
+    const persist = useLedger.persist;
+    if (!persist) {
+      setReady(true);
+      return;
+    }
+    if (persist.hasHydrated()) {
+      setReady(true);
+    } else {
+      const pending = persist.rehydrate();
+      if (pending && typeof (pending as Promise<void>).then === "function") {
+        void (pending as Promise<void>).then(() => setReady(true));
+      } else setReady(true);
+    }
     if (!("serviceWorker" in navigator)) return;
     const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
     void navigator.serviceWorker.register(`${prefix}/sw.js`).catch(() => undefined);
