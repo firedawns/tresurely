@@ -1,8 +1,7 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { q as require_react, x as require_jsx_runtime, y as Link } from "../_libs/@tanstack/react-router+[...].mjs";
-import { B as todayISO, O as money, P as pushDigit, S as fundAcceptsClaims, W as useLedger, a as EXPENSE_CATEGORIES, c as ORG } from "./store-DbojOZFo.mjs";
-import { a as Keypad, c as TextInput, i as Field, n as Button, r as Chip } from "./ui-Bl-PnbGm.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/public-BZ4ag-Sr.js
+import { J as require_react, S as require_jsx_runtime, y as Link } from "../_libs/@tanstack/react-router+[...].mjs";
+import { $ as useLedger, A as fundAcceptsClaims, I as money, U as pushDigit, Y as todayISO, _ as TextInput, a as Chip, c as EXPENSE_CATEGORIES, d as Keypad, l as Field, m as ORG, r as Button } from "./ui-B0Q5t0Gl.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/public-BoRuOmhj.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function useBooksReady() {
@@ -176,7 +175,7 @@ function PublicExpense({ programId }) {
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 			className: "mt-2 text-sm text-muted",
-			children: "Steward does not send the money. Payment, if approved, happens outside the app."
+			children: "Tresurely does not send the money. Payment, if approved, happens outside the app."
 		})
 	] });
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [

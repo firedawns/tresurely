@@ -1,10 +1,9 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { q as require_react, x as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
+import { J as require_react, S as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { a as Landmark, c as Calendar, i as Menu, o as Inbox, r as Receipt, s as House, t as Users } from "../_libs/lucide-react.mjs";
-import { a as previewPathPrefix } from "./router-CP_mA1Rr.mjs";
-import { A as personName, B as todayISO, C as fundConfigValid, D as isOnStep, E as isInSubtree, F as queueFor, G as useViewer, H as unitDepth, I as roleLabel, J as visiblePrograms, K as visibleEntries, L as seesAllFunds, M as prettyWhen, N as programName, O as money, P as pushDigit, R as setMoneyCurrency, T as giftsOn, U as unitKindLabel, V as treasurerCovers, W as useLedger, Y as visibleUnits, _ as churchesInScope, a as EXPENSE_CATEGORIES, b as emailOk, c as ORG, d as canAddChurch, f as canAddFund, g as canSeeProgram, h as canSeeEntry, i as DEMO_TITLE, j as prettyDate, k as pendingOn, l as ROLES, m as canManageFund, n as CURRENCIES, o as INCOME_CATEGORIES, p as canDecide, q as visiblePeople, r as DEMO_PLACE, s as LEVELS, t as BANDS, u as approvalChain, v as committedOn, w as gettingStarted, x as entryPerson, y as deductibleOn, z as signedMoney } from "./store-DbojOZFo.mjs";
-import { a as Keypad, c as TextInput, i as Field, n as Button, o as Notice, r as Chip, s as SelectInput, t as BackHeader } from "./ui-Bl-PnbGm.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-BfB-eqkA.js
+import { a as previewPathPrefix } from "./router-Dy8XrN8v.mjs";
+import { $ as useLedger, B as prettyDate, C as canSeeEntry, D as deductibleOn, E as committedOn, F as isOnStep, G as roleLabel, H as programName, I as money, J as signedMoney, K as seesAllFunds, L as openingOn, M as gettingStarted, N as giftsOn, O as emailOk, P as isInSubtree, Q as unitKindLabel, R as pendingOn, S as canManageFund, T as churchesInScope, U as pushDigit, V as prettyWhen, W as queueFor, X as treasurerCovers, Y as todayISO, Z as unitDepth, _ as TextInput, a as Chip, b as canAddFund, c as EXPENSE_CATEGORIES, d as Keypad, et as useViewer, f as LEVELS, g as SelectInput, h as ROLES, i as CURRENCIES, it as visibleUnits, j as fundConfigValid, k as entryPerson, l as Field, m as ORG, n as BackHeader, nt as visiblePeople, o as DEMO_PLACE, p as Notice, q as setMoneyCurrency, r as Button, rt as visiblePrograms, s as DEMO_TITLE, t as BANDS, tt as visibleEntries, u as INCOME_CATEGORIES, v as approvalChain, w as canSeeProgram, x as canDecide, y as canAddChurch, z as personName } from "./ui-B0Q5t0Gl.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-mGMnHqKh.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function EventsScreen({ tab = false }) {
@@ -724,7 +723,7 @@ function LoginScreen() {
 	const signIn = useLedger((s) => s.signIn);
 	const org = units.find((unit) => unit.parentId === null) ?? units[0];
 	const [role, setRole] = (0, import_react.useState)(null);
-	const list = people.filter((person) => person.role === role);
+	const list = people.filter((person) => person.role === role && person.inviteAccepted !== false);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		className: "min-h-dvh bg-bg text-fg",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -736,7 +735,7 @@ function LoginScreen() {
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 					className: "font-display mt-2 text-5xl leading-none tracking-tight",
-					children: books === "demo" ? "Steward" : "Sign in"
+					children: books === "demo" ? "Tresurely" : "Sign in"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "mt-4 max-w-sm text-sm text-muted",
@@ -987,15 +986,15 @@ function InstallScreen() {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 				className: "font-display mt-4 text-4xl leading-none tracking-tight",
-				children: "Add Steward to your home screen"
+				children: "Add Tresurely to your home screen"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "mt-4 text-sm text-muted",
-				children: "The first rollout is this installable web app. A native App Store or Play Store build comes later. Steward works in the browser and can open like an app once it is installed."
+				children: "The first rollout is this installable web app. A native App Store or Play Store build comes later. Tresurely works in the browser and can open like an app once it is installed."
 			}),
 			installed ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "mt-4 text-sm text-good",
-				children: "Steward is installed on this device."
+				children: "Tresurely is installed on this device."
 			}) : null,
 			prompt ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 				className: "mt-4 w-full",
@@ -1012,10 +1011,10 @@ function InstallScreen() {
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ol", {
 					className: "mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Open Steward in Safari. Other browsers on iPhone cannot add a home screen icon this way." }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Open Tresurely in Safari. Other browsers on iPhone cannot add a home screen icon this way." }),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Tap the Share button in the toolbar." }),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Scroll the sheet and tap Add to Home Screen." }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Confirm the name Steward, then tap Add." })
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Confirm the name Tresurely, then tap Add." })
 					]
 				})]
 			}),
@@ -1027,10 +1026,10 @@ function InstallScreen() {
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ol", {
 					className: "mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Open Steward in Chrome." }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Open Tresurely in Chrome." }),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Tap the menu, the three dots at the top of the browser." }),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Tap Install app, or Add to Home Screen if Install app is not listed." }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Confirm. Steward opens from the home screen without the browser bar." })
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Confirm. Tresurely opens from the home screen without the browser bar." })
 					]
 				})]
 			})
@@ -1063,7 +1062,7 @@ function ReceiptsScreen() {
 					children: "Coming later"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "mt-2 text-sm text-muted",
-					children: "Official Canada Revenue Agency donation receipts are not issued in this demo. A gift recorded in Steward can be marked tax-deductible in the parish books. The treasurer still prepares any official receipt outside the app."
+					children: "Official Canada Revenue Agency donation receipts are not issued in this demo. A gift recorded in Tresurely can be marked tax-deductible in the parish books. The treasurer still prepares any official receipt outside the app."
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
@@ -1177,6 +1176,7 @@ function weeklySummary(entries, programs, start, end, churchOf = () => "") {
 		const rejected = ofStatus(rows, "rejected");
 		const pending = ofStatus(rows, "pending");
 		const returned = ofStatus(rows, "changes");
+		const opening = entries.filter((entry) => entry.openingBalance && entry.status === "posted" && entry.programId === program.id && entry.date >= start && entry.date <= end);
 		return {
 			programId: program.id,
 			name: program.name,
@@ -1188,7 +1188,9 @@ function weeklySummary(entries, programs, start, end, churchOf = () => "") {
 			pendingCount: pending.length,
 			pendingTotal: sumAmount(pending),
 			returnedCount: returned.length,
-			returnedTotal: sumAmount(returned)
+			returnedTotal: sumAmount(returned),
+			openingCount: opening.length,
+			openingTotal: sumAmount(opening)
 		};
 	});
 }
@@ -1204,7 +1206,9 @@ function addWeeks(rows) {
 		pendingCount: total.pendingCount + row.pendingCount,
 		pendingTotal: total.pendingTotal + row.pendingTotal,
 		returnedCount: total.returnedCount + row.returnedCount,
-		returnedTotal: total.returnedTotal + row.returnedTotal
+		returnedTotal: total.returnedTotal + row.returnedTotal,
+		openingCount: total.openingCount + row.openingCount,
+		openingTotal: total.openingTotal + row.openingTotal
 	}), {
 		programId: "all",
 		name: "All funds",
@@ -1216,7 +1220,9 @@ function addWeeks(rows) {
 		pendingCount: 0,
 		pendingTotal: 0,
 		returnedCount: 0,
-		returnedTotal: 0
+		returnedTotal: 0,
+		openingCount: 0,
+		openingTotal: 0
 	});
 }
 function dollars(cents) {
@@ -1235,7 +1241,9 @@ function weeklyCsv(rows, start, end) {
 		"Pending count",
 		"Pending CAD",
 		"Sent back count",
-		"Sent back CAD"
+		"Sent back CAD",
+		"Opening count",
+		"Opening CAD"
 	].join(",")];
 	for (const row of [...rows, addWeeks(rows)]) lines.push([
 		start,
@@ -1249,7 +1257,9 @@ function weeklyCsv(rows, start, end) {
 		row.pendingCount,
 		dollars(row.pendingTotal),
 		row.returnedCount,
-		dollars(row.returnedTotal)
+		dollars(row.returnedTotal),
+		row.openingCount,
+		dollars(row.openingTotal)
 	].join(","));
 	return lines.join("\n");
 }
@@ -1282,7 +1292,7 @@ function ReportScreen() {
 		const url = URL.createObjectURL(blob);
 		const link = document.createElement("a");
 		link.href = url;
-		link.download = `steward-week-${start}.csv`;
+		link.download = `tresurely-week-${start}.csv`;
 		document.body.appendChild(link);
 		link.click();
 		link.remove();
@@ -1384,6 +1394,15 @@ function ReportScreen() {
 							})
 						]
 					}),
+					row.openingCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "report-muted mt-3 text-sm",
+						children: [
+							"Opening balance: ",
+							row.openingCount,
+							" · ",
+							money(row.openingTotal)
+						]
+					}) : null,
 					row.returnedCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 						className: "report-muted mt-3 text-sm",
 						children: [
@@ -1424,7 +1443,7 @@ function ReportScreen() {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 						className: "report-muted mt-3 text-sm",
-						children: ["Counts use the expense date. Approved claims are paid outside Steward.", totals.returnedCount > 0 ? ` Sent back this week: ${totals.returnedCount}.` : ""]
+						children: ["Counts use the expense date. Approved claims are paid outside Tresurely.", totals.returnedCount > 0 ? ` Sent back this week: ${totals.returnedCount}.` : ""]
 					})
 				]
 			}),
@@ -1520,6 +1539,7 @@ function BalancesScreen() {
 					const committed = committedOn(entries, program.id);
 					const waiting = pendingOn(entries, program.id);
 					const given = giftsOn(entries, program.id);
+					const opened = openingOn(entries, program.id);
 					const left = program.budget - committed;
 					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
 						className: "rounded-3xl bg-surface p-4",
@@ -1558,6 +1578,13 @@ function BalancesScreen() {
 									})] }),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", {
 										className: "text-muted",
+										children: "Opening balance"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", {
+										className: "tabular-nums",
+										children: money(opened)
+									})] }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", {
+										className: "text-muted",
 										children: "Gifts tagged here"
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", {
 										className: "tabular-nums",
@@ -1578,7 +1605,7 @@ function BalancesScreen() {
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ComingLater, {
 					title: "Payouts — Coming later",
-					body: "Reimbursement, Interac e-Transfer, cheque printing, and a member wallet are not in this demo. Pay approved claims outside Steward, then mark them paid on the claim."
+					body: "Reimbursement, Interac e-Transfer, cheque printing, and a member wallet are not in this demo. Pay approved claims outside Tresurely, then mark them paid on the claim."
 				})
 			]
 		})
@@ -1648,8 +1675,8 @@ function HomeScreen() {
 	const mine = visiblePrograms(viewer, programs, units);
 	const visible = visibleEntries(viewer, entries, programs, units);
 	const home = units.find((unit) => unit.id === viewer.unitId);
-	const gifts = visible.reduce((sum, entry) => entry.kind === "income" && entry.status === "posted" ? sum + entry.amount : sum, 0);
-	const queue = queueFor(viewer, entries, programs, units);
+	const gifts = visible.reduce((sum, entry) => entry.kind === "income" && entry.status === "posted" && !entry.openingBalance ? sum + entry.amount : sum, 0);
+	const queue = queueFor(viewer, entries, programs, units, people);
 	const mineOpen = visible.filter((entry) => entry.personId === viewer.id && entry.kind === "expense" && (entry.status === "pending" || entry.status === "changes"));
 	const wide = seesAllFunds(viewer) || viewer.role === "fund_coordinator";
 	const recent = visible.filter((entry) => wide || entry.personId === viewer.id).slice(0, 4);
@@ -1665,7 +1692,7 @@ function HomeScreen() {
 					children: home?.name ?? "St. Brigid Parish"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 					className: "font-display text-3xl leading-none tracking-tight",
-					children: "Steward"
+					children: "Tresurely"
 				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 					type: "button",
 					onClick: () => go({ name: "more" }),
@@ -1980,7 +2007,7 @@ function EntryRow({ entry }) {
 			className: "min-w-0",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 				className: "block truncate font-medium",
-				children: entry.note || entry.category
+				children: entry.openingBalance ? "Opening balance" : entry.note || entry.category
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 				className: "block truncate text-sm text-muted",
 				children: [
@@ -2138,6 +2165,7 @@ function ProgramScreen({ id }) {
 							". Gifts tagged here: ",
 							money(gifts),
 							".",
+							openingOn(entries, program.id) > 0 ? ` Opening balance: ${money(openingOn(entries, program.id))}.` : "",
 							deductible > 0 ? ` Tax-deductible: ${money(deductible)}.` : "",
 							" Payment of claims happens outside the app."
 						]
@@ -2167,11 +2195,12 @@ function ProgramScreen({ id }) {
 							]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 							className: "mt-1 text-sm",
-							children: step.kind === "treasurer" ? "Treasurer role · final sign-off" : `${personName(people, step.slot?.approverId ?? "")} · backup ${personName(people, step.slot?.backupId ?? "")}`
+							children: step.kind === "treasurer" ? "Treasurer role · final sign-off" : `${personName(people, step.slot?.approverId ?? "")}${step.slot?.backupId ? ` · backup ${personName(people, step.slot.backupId)}` : ""}`
 						})]
 					}, step.label))
 				})]
 			}),
+			manages ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OpeningForm, { programId: program.id }) : null,
 			manages ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 				variant: "ghost",
 				onClick: () => go({
@@ -2234,7 +2263,7 @@ function ShareLinks({ programId, closed }) {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShareRow, {
 				title: "Expense link",
-				body: closed ? "This fund is closed. The link no longer accepts a claim." : "This link is for this fund only, and it stays open until the fund is closed. Steward does not send the money.",
+				body: closed ? "This fund is closed. The link no longer accepts a claim." : "This link is for this fund only, and it stays open until the fund is closed. Tresurely does not send the money.",
 				href: fundUrl("spend", programId)
 			})
 		]
@@ -2431,8 +2460,9 @@ function ApprovalsScreen({ tab = false }) {
 	const entries = useLedger((s) => s.entries);
 	const programs = useLedger((s) => s.programs);
 	const units = useLedger((s) => s.units);
+	const people = useLedger((s) => s.people);
 	const viewer = useViewer();
-	const queue = queueFor(viewer, entries, programs, units);
+	const queue = queueFor(viewer, entries, programs, units, people);
 	const treasurer = viewer.role === "treasurer";
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [tab ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
 		className: "px-4 pt-6 pb-2",
@@ -2707,7 +2737,7 @@ function RequestScreen({ id }) {
 			}) : null,
 			entry.kind === "expense" && (entry.status === "approved" || entry.status === "posted") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ComingLater, {
 				title: "Payouts — Coming later",
-				body: "The in-app disbursement, Interac e-Transfer, and cheque printing stay off. Use Mark as paid when the parish has paid the member outside Steward.",
+				body: "The in-app disbursement, Interac e-Transfer, and cheque printing stay off. Use Mark as paid when the parish has paid the member outside Tresurely.",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 					variant: "ghost",
 					className: "mt-3 w-full",
@@ -2883,6 +2913,53 @@ function PersonCard({ personId }) {
 		}) : null]
 	});
 }
+function OpeningForm({ programId }) {
+	const existing = useLedger((s) => s.entries.find((entry) => entry.openingBalance && entry.programId === programId));
+	const setOpeningBalance = useLedger((s) => s.setOpeningBalance);
+	const [amount, setAmount] = (0, import_react.useState)(existing ? String(existing.amount / 100) : "");
+	const [date, setDate] = (0, import_react.useState)(existing?.date ?? todayISO());
+	const cents = Math.round(Number(amount) * 100);
+	const ready = amount.trim() !== "" && Number.isFinite(cents) && cents >= 0 && Boolean(date);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+		className: "flex flex-col gap-3 rounded-3xl bg-surface p-4",
+		onSubmit: (event) => {
+			event.preventDefault();
+			if (!ready) return;
+			setOpeningBalance(programId, cents, date);
+		},
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "font-medium",
+				children: "Opening balance"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-sm text-muted",
+				children: "What is already in this fund, as of a date. Not a gift."
+			})] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Amount in dollars",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					inputMode: "decimal",
+					value: amount,
+					onChange: (event) => setAmount(event.target.value),
+					placeholder: "1200"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "As of",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					type: "date",
+					value: date,
+					onChange: (event) => setDate(event.target.value)
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "submit",
+				disabled: !ready,
+				children: existing ? "Update opening balance" : "Record opening balance"
+			})
+		]
+	});
+}
 function GettingStartedCard() {
 	const dismissed = useLedger((s) => s.checklistDismissed);
 	const dismiss = useLedger((s) => s.dismissChecklist);
@@ -2892,7 +2969,9 @@ function GettingStartedCard() {
 	const programs = useLedger((s) => s.programs);
 	const entries = useLedger((s) => s.entries);
 	const go = useLedger((s) => s.go);
+	const viewer = useViewer();
 	if (books !== "own" || dismissed) return null;
+	if (viewer.role !== "treasurer" && viewer.role !== "admin" && viewer.role !== "church_leader") return null;
 	const items = gettingStarted({
 		units,
 		people,
@@ -2940,6 +3019,17 @@ function GettingStartedCard() {
 							name: "entry",
 							kind: "income"
 						});
+						if (item.id === "opening") {
+							const fund = programs[0];
+							if (fund) go({
+								name: "program",
+								id: fund.id
+							});
+							else go({
+								name: "fund",
+								id: "new"
+							});
+						}
 					},
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 						className: item.done ? "text-muted" : "font-medium",
@@ -3193,7 +3283,7 @@ function SimpleHome() {
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 					className: "font-display mt-6 text-4xl leading-none tracking-tight",
-					children: "Steward"
+					children: "Tresurely"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 					className: "mt-3 text-sm text-muted",
@@ -3232,6 +3322,7 @@ function WelcomeScreen() {
 	if (step === "org") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OrgStep, {});
 	if (step === "church") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChurchStep, {});
 	if (step === "fund") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FundStep, {});
+	if (step === "balance") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BalanceStep, {});
 	if (step === "invite") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InviteStep, {});
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Intro, {});
 }
@@ -3382,7 +3473,32 @@ function ChurchStep() {
 	const [name, setName] = (0, import_react.useState)("");
 	const [leader, setLeader] = (0, import_react.useState)("");
 	const [email, setEmail] = (0, import_react.useState)("");
+	const [link, setLink] = (0, import_react.useState)("");
 	const ready = name.trim().length > 1 && leader.trim().length > 1 && (email.trim() === "" || emailOk(email));
+	if (link) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
+			n: 3,
+			title: "Church leader invite",
+			hint: "They confirm their name on this link. It works on this device."
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-6 break-all rounded-3xl bg-surface px-4 py-4 text-sm",
+			children: link
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mt-4 flex flex-col gap-3",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "button",
+				variant: "ghost",
+				onClick: () => void navigator.clipboard?.writeText(link),
+				children: "Copy link"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "button",
+				onClick: skip,
+				children: "Continue"
+			})]
+		})
+	] });
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
 		n: 3,
 		title: "First church",
@@ -3392,11 +3508,12 @@ function ChurchStep() {
 		onSubmit: (event) => {
 			event.preventDefault();
 			if (!ready) return;
-			addChurch({
+			const id = addChurch({
 				name,
 				leaderName: leader,
 				leaderEmail: email
 			});
+			if (id) setLink(joinUrl(id));
 		},
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
@@ -3475,7 +3592,7 @@ function FundStep() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
 		n: 4,
 		title: "First fund",
-		hint: "Optional. You can name approvers later. You sign last."
+		hint: "Optional. A church fund is approved by its church leader. Otherwise you are the approver, and you still sign last."
 	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 		className: "mt-6 flex flex-col gap-4",
 		onSubmit: (event) => {
@@ -3538,6 +3655,84 @@ function FundStep() {
 		]
 	})] });
 }
+function BalanceStep() {
+	const programs = useLedger((s) => s.programs);
+	const setOpeningBalance = useLedger((s) => s.setOpeningBalance);
+	const skip = useLedger((s) => s.skipOnboarding);
+	const [fundId, setFundId] = (0, import_react.useState)(programs[0]?.id ?? "");
+	const [amount, setAmount] = (0, import_react.useState)("");
+	const [date, setDate] = (0, import_react.useState)(todayISO());
+	const cents = Math.round(Number(amount) * 100);
+	const ready = Boolean(fundId) && Number.isFinite(cents) && cents >= 0 && amount.trim() !== "" && Boolean(date);
+	if (programs.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
+		n: 5,
+		title: "Opening balance",
+		hint: "Optional. Create a fund first if you want to record what is already in it."
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+		className: "mt-6",
+		variant: "ghost",
+		onClick: skip,
+		children: "Skip for now"
+	})] });
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
+		n: 5,
+		title: "Opening balance",
+		hint: "Optional. What is already in the fund, as of a date. This is not a gift."
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+		className: "mt-6 flex flex-col gap-4",
+		onSubmit: (event) => {
+			event.preventDefault();
+			if (!ready) return;
+			setOpeningBalance(fundId, cents, date);
+			skip();
+		},
+		children: [
+			programs.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Fund",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+					className: "h-12 w-full rounded-xl border border-line bg-surface-2 px-3",
+					value: fundId,
+					onChange: (event) => setFundId(event.target.value),
+					children: programs.map((program) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+						value: program.id,
+						children: program.name
+					}, program.id))
+				})
+			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-sm text-muted",
+				children: programs[0]?.name
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Amount in dollars",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					inputMode: "decimal",
+					value: amount,
+					onChange: (event) => setAmount(event.target.value),
+					placeholder: "1200"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "As of",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					type: "date",
+					value: date,
+					onChange: (event) => setDate(event.target.value)
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "submit",
+				disabled: !ready,
+				children: "Record opening balance"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				type: "button",
+				variant: "ghost",
+				onClick: skip,
+				children: "Skip for now"
+			})
+		]
+	})] });
+}
 function InviteStep() {
 	const inviteSomeone = useLedger((s) => s.inviteSomeone);
 	const programs = useLedger((s) => s.programs);
@@ -3550,7 +3745,7 @@ function InviteStep() {
 	const ready = name.trim().length > 1 && (email.trim() === "" || emailOk(email));
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
-			n: 5,
+			n: 6,
 			title: "Invite people",
 			hint: "Optional. The link works on this device, because the books stay in the browser."
 		}),
@@ -3659,7 +3854,7 @@ function StepLabel({ n, title, hint }) {
 			children: [
 				"Step ",
 				n,
-				" of 5"
+				" of 6"
 			]
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
@@ -3716,7 +3911,7 @@ function StewardApp() {
 	const currency = useLedger((s) => s.currency);
 	const viewer = useViewer();
 	const units = useLedger((s) => s.units);
-	const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs, units).actionable.length);
+	const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs, units, s.people).actionable.length);
 	const [ready, setReady] = (0, import_react.useState)(false);
 	(0, import_react.useEffect)(() => {
 		setMoneyCurrency(currency);

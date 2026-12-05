@@ -1035,7 +1035,9 @@ function GettingStartedCard() {
   const programs = useLedger((s) => s.programs);
   const entries = useLedger((s) => s.entries);
   const go = useLedger((s) => s.go);
+  const viewer = useViewer();
   if (books !== "own" || dismissed) return null;
+  if (viewer.role !== "treasurer" && viewer.role !== "admin" && viewer.role !== "church_leader") return null;
   const items = gettingStarted({ units, people, programs, entries });
   const finished = items.filter((item) => item.done).length;
   return (

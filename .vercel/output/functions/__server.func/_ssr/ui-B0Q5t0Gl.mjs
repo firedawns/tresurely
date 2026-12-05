@@ -1,5 +1,9 @@
+import { S as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
+import { l as ArrowLeft } from "../_libs/lucide-react.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/store-DbojOZFo.js
+import { t as twMerge } from "../_libs/tailwind-merge.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/ui-B0Q5t0Gl.js
+var import_jsx_runtime = require_jsx_runtime();
 var ORG = "St. Brigid Parish";
 var DEMO_TITLE = "Church family";
 var DEMO_PLACE = "Canada";
@@ -869,6 +873,62 @@ function fundAcceptsClaims(program, today = todayISO()) {
 	if (program.closesOn && program.closesOn < today) return false;
 	return true;
 }
+/**
+* Church funds default to the church leader, who already approves that church's
+* spending. The treasurer stays the last sign-off. A fund held by a city,
+* province, or country has no church leader, so the treasurer of that level is
+* the named approver.
+*/
+function defaultApproverId(unitId, people, units) {
+	const start = units.find((unit) => unit.id === unitId);
+	if (start?.kind === "church") {
+		const leader = people.find((person) => person.unitId === start.id && person.role === "church_leader");
+		if (leader) return leader.id;
+	}
+	let current = start;
+	const seen = /* @__PURE__ */ new Set();
+	while (current && !seen.has(current.id)) {
+		seen.add(current.id);
+		const treasurer = people.find((person) => person.unitId === current.id && person.role === "treasurer");
+		if (treasurer) return treasurer.id;
+		current = units.find((unit) => unit.id === current?.parentId);
+	}
+	return people.find((person) => person.role === "treasurer")?.id ?? null;
+}
+function withDefaultApprover(program, people, units) {
+	if (program.primary.approverId) return program;
+	const approverId = defaultApproverId(program.unitId, people, units);
+	if (!approverId) return program;
+	const primary = {
+		approverId,
+		backupId: people.find((person) => person.id !== approverId && person.unitId === program.unitId && person.role !== "member" && person.role !== "fund_coordinator")?.id ?? ""
+	};
+	return {
+		...program,
+		primary
+	};
+}
+function repairPrograms(programs, people, units) {
+	return programs.map((program) => withDefaultApprover(program, people, units));
+}
+function assigneesFor(step, program, people, units) {
+	if (step.kind === "treasurer") return people.filter((person) => treasurerCovers(person, program, units));
+	const ids = [step.slot?.approverId, step.slot?.backupId].filter((id) => Boolean(id));
+	return people.filter((person) => ids.includes(person.id));
+}
+/** Move past a step where the claimant is the only person who could sign, if someone else can sign later. */
+function normalizeStepIndex(entry, steps, program, people, units) {
+	let index = Math.max(0, entry.stepIndex);
+	while (index < steps.length - 1) {
+		if (assigneesFor(steps[index], program, people, units).filter((person) => person.id !== entry.personId).length > 0) return index;
+		if (!steps.slice(index + 1).some((step) => assigneesFor(step, program, people, units).some((person) => person.id !== entry.personId))) return index;
+		index += 1;
+	}
+	return Math.min(index, Math.max(0, steps.length - 1));
+}
+function someoneElseCanSign(entry, steps, fromIndex, program, people, units) {
+	return steps.slice(fromIndex).some((step) => assigneesFor(step, program, people, units).some((person) => person.id !== entry.personId));
+}
 function namedOnFund(program, personId) {
 	if (personId === program.primary.approverId || personId === program.primary.backupId) return true;
 	return program.extraLevels.some((level) => level.approverId === personId || level.backupId === personId);
@@ -885,7 +945,7 @@ function creatorSlot(program) {
 	};
 }
 function slotNamed(slot) {
-	return Boolean(slot?.approverId && slot.backupId && slot.approverId !== slot.backupId);
+	return Boolean(slot?.approverId && slot.approverId !== slot.backupId);
 }
 /** Fund approver, up to two optional levels, the fund creator when needed, then the treasurer. */
 function approvalChain(program) {
@@ -923,14 +983,22 @@ function slotValid(slot, people) {
 	const ids = new Set(people.map((person) => person.id));
 	return ids.has(slot.approverId) && ids.has(slot.backupId);
 }
+function primaryReady(slot, people) {
+	if (!slot?.approverId) return !slot?.backupId;
+	if (slot.backupId && slot.approverId === slot.backupId) return false;
+	const ids = new Set(people.map((person) => person.id));
+	if (!ids.has(slot.approverId)) return false;
+	if (slot.backupId && !ids.has(slot.backupId)) return false;
+	return true;
+}
 function fundConfigValid(program, people) {
-	if (Boolean(program.primary?.approverId || program.primary?.backupId) && !slotValid(program.primary, people)) return false;
+	if (!primaryReady(program.primary, people)) return false;
 	if (!slotNamed(program.primary) && program.extraLevels.length > 0) return false;
 	if (program.extraLevels.length > 2) return false;
 	return program.extraLevels.every((slot) => slotValid(slot, people));
 }
 /** Whether this person may approve, send back, or decline the claim at its current step. */
-function canDecide(person, entry, program, units) {
+function canDecide(person, entry, program, units, people) {
 	if (entry.kind !== "expense") return {
 		ok: false,
 		reason: "Gifts are not claims."
@@ -948,29 +1016,28 @@ function canDecide(person, entry, program, units) {
 		ok: false,
 		reason: "This claim has no approval step."
 	};
+	if (person.id === entry.personId) {
+		const steps = approvalChain(program);
+		if (!Boolean(people && !someoneElseCanSign(entry, steps, entry.stepIndex, program, people, units))) return {
+			ok: false,
+			reason: step.kind === "treasurer" ? "The treasurer cannot approve their own claim." : "An approver cannot approve their own claim."
+		};
+	}
 	if (step.kind === "treasurer") {
 		if (!treasurerCovers(person, program, units)) return {
 			ok: false,
 			reason: "Waiting on the treasurer."
 		};
-		if (person.id === entry.personId) return {
-			ok: false,
-			reason: "The treasurer cannot approve their own claim."
-		};
 		return { ok: true };
 	}
 	const slot = step.slot;
-	if (!slot?.approverId || !slot.backupId) return {
+	if (!slot?.approverId) return {
 		ok: false,
-		reason: "This step needs an approver and a backup."
+		reason: "This step needs an approver."
 	};
 	if (!(person.id === slot.approverId || person.id === slot.backupId)) return {
 		ok: false,
 		reason: "Waiting on the assigned approver."
-	};
-	if (person.id === entry.personId) return {
-		ok: false,
-		reason: "An approver cannot approve their own claim."
 	};
 	return { ok: true };
 }
@@ -985,14 +1052,21 @@ function isOnStep(person, entry, program, units) {
 	return person.id === slot.approverId || person.id === slot.backupId;
 }
 /** Claims sitting on a step this person is assigned to. Own claims are blocked, not actionable. */
-function queueFor(person, entries, programs, units) {
+function queueFor(person, entries, programs, units, people = []) {
 	const actionable = [];
 	const blocked = [];
 	for (const entry of entries) {
 		if (!entry.programId) continue;
 		const program = programs.find((item) => item.id === entry.programId);
-		if (!program || !isOnStep(person, entry, program, units)) continue;
-		if (canDecide(person, entry, program, units).ok) actionable.push(entry);
+		if (!program) continue;
+		people.length;
+		const stepIndex = people.length > 0 ? normalizeStepIndex(entry, approvalChain(program), program, people, units) : entry.stepIndex;
+		const placed = stepIndex === entry.stepIndex ? entry : {
+			...entry,
+			stepIndex
+		};
+		if (!isOnStep(person, placed, program, units)) continue;
+		if (canDecide(person, placed, program, units, people.length > 0 ? people : void 0).ok) actionable.push(entry);
 		else if (person.id === entry.personId) blocked.push(entry);
 	}
 	return {
@@ -1013,7 +1087,13 @@ function committedOn(entries, programId) {
 }
 function giftsOn(entries, programId) {
 	return entries.reduce((sum, entry) => {
-		if (!isPosted(entry) || entry.kind !== "income" || entry.programId !== programId) return sum;
+		if (!isPosted(entry) || entry.openingBalance || entry.kind !== "income" || entry.programId !== programId) return sum;
+		return sum + entry.amount;
+	}, 0);
+}
+function openingOn(entries, programId) {
+	return entries.reduce((sum, entry) => {
+		if (!isPosted(entry) || !entry.openingBalance || entry.programId !== programId) return sum;
 		return sum + entry.amount;
 	}, 0);
 }
@@ -1100,7 +1180,8 @@ function emailOk(value) {
 /** Steps after the account and the organization can be skipped. */
 function nextStep(step) {
 	if (step === "church") return "fund";
-	if (step === "fund") return "invite";
+	if (step === "fund") return "balance";
+	if (step === "balance") return "invite";
 	if (step === "invite") return "done";
 	return step;
 }
@@ -1128,7 +1209,14 @@ function gettingStarted(input) {
 			id: "entry",
 			label: "Record a transaction",
 			hint: "A gift or an expense is the first line in the books.",
-			done: input.entries.length > 0
+			done: input.entries.some((entry) => !entry.openingBalance)
+		},
+		{
+			id: "opening",
+			label: "Record an opening balance",
+			hint: "Optional. The amount already in a fund, as of a date.",
+			done: input.entries.some((entry) => Boolean(entry.openingBalance)),
+			optional: true
 		}
 	];
 }
@@ -1256,13 +1344,20 @@ var useLedger = create()(persist((set, get) => ({
 		history: [],
 		notice: null
 	}),
-	signIn: (id) => set({
-		viewerId: id,
-		signedIn: true,
-		view: { name: "home" },
-		history: [],
-		notice: null
-	}),
+	signIn: (id) => {
+		const person = get().people.find((item) => item.id === id);
+		if (!person || person.inviteAccepted === false) {
+			set({ notice: "Open the invite link to join. Picking a name is for people who already joined." });
+			return;
+		}
+		set({
+			viewerId: id,
+			signedIn: true,
+			view: { name: "home" },
+			history: [],
+			notice: null
+		});
+	},
 	signOut: () => set({
 		signedIn: false,
 		view: { name: "home" },
@@ -1312,7 +1407,7 @@ var useLedger = create()(persist((set, get) => ({
 			set({ notice: "This fund is closed." });
 			return;
 		}
-		const entry = blankEntry({
+		const drafted = blankEntry({
 			id: uid(),
 			...draft,
 			kind: "expense",
@@ -1322,6 +1417,10 @@ var useLedger = create()(persist((set, get) => ({
 			stepIndex: 0,
 			timeline: [eventStamp(viewer.id, "submitted", draft.note, "Submitted")]
 		});
+		const entry = {
+			...drafted,
+			stepIndex: normalizeStepIndex(drafted, approvalChain(program), program, state.people, state.units)
+		};
 		const nav = pop(get);
 		set({
 			entries: [entry, ...get().entries],
@@ -1362,7 +1461,7 @@ var useLedger = create()(persist((set, get) => ({
 		const state = get();
 		const found = findClaim(state, id);
 		if (!found) return;
-		const gate = canDecide(found.person, found.entry, found.program, state.units);
+		const gate = canDecide(found.person, found.entry, found.program, state.units, state.people);
 		if (!gate.ok) {
 			set({ notice: gate.reason });
 			return;
@@ -1387,7 +1486,7 @@ var useLedger = create()(persist((set, get) => ({
 		const state = get();
 		const found = findClaim(state, id);
 		if (!found) return;
-		const gate = canDecide(found.person, found.entry, found.program, state.units);
+		const gate = canDecide(found.person, found.entry, found.program, state.units, state.people);
 		if (!gate.ok) {
 			set({ notice: gate.reason });
 			return;
@@ -1411,7 +1510,7 @@ var useLedger = create()(persist((set, get) => ({
 		const state = get();
 		const found = findClaim(state, id);
 		if (!found) return;
-		const gate = canDecide(found.person, found.entry, found.program, state.units);
+		const gate = canDecide(found.person, found.entry, found.program, state.units, state.people);
 		if (!gate.ok) {
 			set({ notice: gate.reason });
 			return;
@@ -1475,7 +1574,7 @@ var useLedger = create()(persist((set, get) => ({
 				paidNote: note,
 				timeline: [...item.timeline, eventStamp(person.id, "marked_paid", trimmed, "Marked as paid")]
 			} : item),
-			notice: "Marked as paid. The money still moved outside Steward."
+			notice: "Marked as paid. The money still moved outside Tresurely."
 		});
 	},
 	invite: (name, role, bands) => {
@@ -1495,7 +1594,7 @@ var useLedger = create()(persist((set, get) => ({
 		if (!person.name) return;
 		set({
 			people: [...state.people, person],
-			notice: `${person.name} added as ${roleLabel(role)}. Switch person to open Steward as them.`
+			notice: `${person.name} added as ${roleLabel(role)}. Switch person to open Tresurely as them.`
 		});
 	},
 	updatePerson: (id, patch) => {
@@ -1553,7 +1652,7 @@ var useLedger = create()(persist((set, get) => ({
 			draft.primary.approverId,
 			draft.primary.backupId,
 			...draft.extraLevels.flatMap((level) => [level.approverId, level.backupId])
-		], viewer.unitId)) {
+		].filter((id) => Boolean(id)), viewer.unitId)) {
 			set({ notice: "Approvers have to be people you can see." });
 			return;
 		}
@@ -1562,7 +1661,7 @@ var useLedger = create()(persist((set, get) => ({
 			set({ notice: "The coordinator has to be someone you can see." });
 			return;
 		}
-		const program = {
+		const program = withDefaultApprover({
 			id: uid(),
 			name,
 			purpose,
@@ -1574,7 +1673,7 @@ var useLedger = create()(persist((set, get) => ({
 			creatorId: viewer.role === "church_leader" ? viewer.id : null,
 			memberIds: input.memberIds ?? [],
 			...draft
-		};
+		}, state.people, state.units);
 		set({
 			people: coordinator?.people ?? state.people,
 			programs: [...state.programs, program],
@@ -1641,10 +1740,10 @@ var useLedger = create()(persist((set, get) => ({
 		const viewer = viewerOf(state);
 		if (!viewer || !canAddChurch(viewer)) {
 			set({ notice: "Only a treasurer adds a church under their own level." });
-			return;
+			return null;
 		}
 		const name = input.name.trim();
-		if (!name) return;
+		if (!name) return null;
 		const churchId = uid();
 		let people = state.people;
 		let leaderName = "";
@@ -1652,11 +1751,11 @@ var useLedger = create()(persist((set, get) => ({
 			const target = people.find((person) => person.id === input.leaderId);
 			if (!target || !isInSubtree(state.units, viewer.unitId, target.unitId)) {
 				set({ notice: "Choose a person you can see." });
-				return;
+				return null;
 			}
 			if (target.role === "treasurer" || target.role === "admin" || target.id === viewer.id) {
 				set({ notice: "Treasurers and admins keep their seat. Pick a member, or add a new church leader." });
-				return;
+				return null;
 			}
 			leaderName = target.name;
 			people = people.map((person) => person.id === target.id ? {
@@ -1668,7 +1767,7 @@ var useLedger = create()(persist((set, get) => ({
 			leaderName = input.leaderName?.trim() ?? "";
 			if (!leaderName) {
 				set({ notice: "Name the church leader." });
-				return;
+				return null;
 			}
 			people = [...people, {
 				id: uid(),
@@ -1676,7 +1775,9 @@ var useLedger = create()(persist((set, get) => ({
 				email: input.leaderEmail?.trim() || void 0,
 				role: "church_leader",
 				bands: [],
-				unitId: churchId
+				unitId: churchId,
+				invitedById: viewer.id,
+				inviteAccepted: false
 			}];
 		}
 		const church = {
@@ -1686,15 +1787,17 @@ var useLedger = create()(persist((set, get) => ({
 			parentId: viewer.unitId
 		};
 		const settingUp = state.onboarding !== "done";
+		const leader = people.find((person) => person.unitId === churchId && person.role === "church_leader");
 		set({
 			units: [...state.units, church],
 			people,
-			notice: `${church.name} is under you. ${leaderName} can sign in as church leader.`,
-			...settingUp ? { onboarding: "fund" } : {
+			notice: `${church.name} is under you. ${leaderName} joins from their invite link.`,
+			...settingUp ? {} : {
 				view: { name: "tree" },
 				history: []
 			}
 		});
+		return leader?.id ?? null;
 	},
 	addUnitPerson: (name, role, unitId) => {
 		const state = get();
@@ -1864,7 +1967,7 @@ var useLedger = create()(persist((set, get) => ({
 			set({ notice: "Name the fund and say what it is for." });
 			return null;
 		}
-		const program = {
+		const program = withDefaultApprover({
 			id: uid(),
 			name,
 			purpose,
@@ -1881,7 +1984,7 @@ var useLedger = create()(persist((set, get) => ({
 				backupId: ""
 			},
 			extraLevels: []
-		};
+		}, state.people, state.units);
 		set({
 			programs: [...state.programs, program],
 			notice: `${program.name} is open.`
@@ -1909,7 +2012,9 @@ var useLedger = create()(persist((set, get) => ({
 			email: input.email.trim() || void 0,
 			role: input.role,
 			bands: [],
-			unitId
+			unitId,
+			invitedById: viewer.id,
+			inviteAccepted: false
 		};
 		let programs = state.programs;
 		if (input.fundId && input.role === "member") programs = programs.map((program) => program.id === input.fundId && canSeeProgram(viewer, program, state.units) ? {
@@ -1929,7 +2034,7 @@ var useLedger = create()(persist((set, get) => ({
 	},
 	acceptInvite: (personId) => {
 		const person = get().people.find((item) => item.id === personId);
-		if (!person) return false;
+		if (!person || person.inviteAccepted === false) return false;
 		set({
 			viewerId: person.id,
 			signedIn: true,
@@ -1939,6 +2044,72 @@ var useLedger = create()(persist((set, get) => ({
 			notice: `Signed in as ${person.name}.`
 		});
 		return true;
+	},
+	completeJoin: (personId, name, email) => {
+		const person = get().people.find((item) => item.id === personId);
+		const trimmed = name.trim();
+		if (!person || !trimmed || !emailOk(email)) {
+			set({ notice: "Add your name and email to join." });
+			return false;
+		}
+		set({
+			people: get().people.map((item) => item.id === personId ? {
+				...item,
+				name: trimmed,
+				email: email.trim(),
+				inviteAccepted: true
+			} : item),
+			viewerId: personId,
+			signedIn: true,
+			onboarding: "done",
+			view: { name: "home" },
+			history: [],
+			notice: `Signed in as ${trimmed}.`
+		});
+		return true;
+	},
+	setOpeningBalance: (programId, amount, date) => {
+		const state = get();
+		const viewer = viewerOf(state);
+		const program = state.programs.find((item) => item.id === programId);
+		if (!viewer || !program || !canManageFund(viewer, program, state.units)) {
+			set({ notice: "Only the treasurer or church leader records an opening balance." });
+			return;
+		}
+		const cents = Math.round(amount);
+		if (!date || !Number.isFinite(cents) || cents < 0) {
+			set({ notice: "Add the amount and the as-of date." });
+			return;
+		}
+		const existing = state.entries.find((entry) => entry.openingBalance && entry.programId === programId);
+		if (existing) {
+			set({
+				entries: state.entries.map((entry) => entry.id === existing.id ? {
+					...entry,
+					amount: cents,
+					date,
+					note: "Opening balance"
+				} : entry),
+				notice: "Opening balance updated."
+			});
+			return;
+		}
+		set({
+			entries: [blankEntry({
+				id: uid(),
+				kind: "income",
+				amount: cents,
+				programId,
+				category: "Opening balance",
+				note: "Opening balance",
+				date,
+				status: "posted",
+				personId: viewer.id,
+				reviewNote: "",
+				openingBalance: true
+			}), ...state.entries],
+			notice: "Opening balance recorded."
+		});
 	},
 	loadDemo: () => {
 		set({
@@ -1967,7 +2138,7 @@ var useLedger = create()(persist((set, get) => ({
 	}
 }), {
 	name: "steward-ledger-v1",
-	version: 5,
+	version: 6,
 	skipHydration: true,
 	partialize: (state) => ({
 		viewerId: state.viewerId,
@@ -1995,7 +2166,7 @@ var useLedger = create()(persist((set, get) => ({
 			homeMode: saved.homeMode ?? "dashboard",
 			units: saved.units,
 			people: saved.people,
-			programs: saved.programs ?? [],
+			programs: repairPrograms(saved.programs ?? [], saved.people, saved.units),
 			entries: saved.entries ?? [],
 			events: saved.events ?? [],
 			registrations: saved.registrations ?? [],
@@ -2007,7 +2178,7 @@ var useLedger = create()(persist((set, get) => ({
 		};
 	},
 	migrate: (persisted, version) => {
-		if (version < 5) return fresh();
+		if (version < 6) return fresh();
 		return persisted;
 	}
 }));
@@ -2031,5 +2202,96 @@ function applyCoordinator(state, coordinatorId, rootId) {
 		role: "fund_coordinator"
 	} : person) };
 }
+function cn(...parts) {
+	return twMerge(parts.filter(Boolean).join(" "));
+}
+function Button({ variant = "primary", className, ...props }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+		className: cn("inline-flex h-12 items-center justify-center gap-2 rounded-xl px-4 text-base font-medium transition-transform duration-150 active:scale-[0.98] disabled:opacity-40", variant === "primary" && "bg-accent text-accent-fg", variant === "ghost" && "border border-line bg-surface text-fg", variant === "danger" && "border border-line bg-surface text-bad", className),
+		...props
+	});
+}
+function Chip({ selected, children, onClick }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+		type: "button",
+		onClick,
+		className: cn("h-10 shrink-0 rounded-full px-4 text-sm font-medium", selected ? "bg-accent text-accent-fg" : "border border-line bg-surface-2 text-fg"),
+		children
+	});
+}
+function Field({ label, children }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+		className: "flex flex-col gap-2",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+			className: "text-sm font-medium text-muted",
+			children: label
+		}), children]
+	});
+}
+function TextInput(props) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+		...props,
+		className: cn("h-12 w-full rounded-xl border border-line bg-surface-2 px-4 text-base text-fg outline-none placeholder:text-subtle", props.className)
+	});
+}
+function SelectInput(props) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+		...props,
+		className: cn("h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-base text-fg", props.className)
+	});
+}
+function BackHeader({ title, hint }) {
+	const back = useLedger((s) => s.back);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
+		className: "flex items-center gap-3 px-4 pt-5 pb-2",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+			type: "button",
+			onClick: back,
+			"aria-label": "Back",
+			className: "flex size-11 items-center justify-center rounded-xl border border-line bg-surface",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "size-5" })
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "min-w-0",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+				className: "truncate text-lg font-medium",
+				children: title
+			}), hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "truncate text-sm text-muted",
+				children: hint
+			}) : null]
+		})]
+	});
+}
+function Keypad({ onKey }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "grid grid-cols-3 gap-2",
+		children: [
+			"1",
+			"2",
+			"3",
+			"4",
+			"5",
+			"6",
+			"7",
+			"8",
+			"9",
+			"0",
+			"back"
+		].map((key) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+			type: "button",
+			onClick: () => onKey(key),
+			className: "h-12 rounded-xl bg-surface-2 text-lg font-medium",
+			children: key === "back" ? "Delete" : key
+		}, key))
+	});
+}
+function Notice({ text, onClose }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+		type: "button",
+		onClick: onClose,
+		className: "w-full rounded-xl border border-line bg-surface-2 px-4 py-3 text-left text-sm text-fg",
+		children: text
+	});
+}
 //#endregion
-export { personName as A, todayISO as B, fundConfigValid as C, isOnStep as D, isInSubtree as E, queueFor as F, useViewer as G, unitDepth as H, roleLabel as I, visiblePrograms as J, visibleEntries as K, seesAllFunds as L, prettyWhen as M, programName as N, money as O, pushDigit as P, setMoneyCurrency as R, fundAcceptsClaims as S, giftsOn as T, unitKindLabel as U, treasurerCovers as V, useLedger as W, visibleUnits as Y, churchesInScope as _, EXPENSE_CATEGORIES as a, emailOk as b, ORG as c, canAddChurch as d, canAddFund as f, canSeeProgram as g, canSeeEntry as h, DEMO_TITLE as i, prettyDate as j, pendingOn as k, ROLES as l, canManageFund as m, CURRENCIES as n, INCOME_CATEGORIES as o, canDecide as p, visiblePeople as q, DEMO_PLACE as r, LEVELS as s, BANDS as t, approvalChain as u, committedOn as v, gettingStarted as w, entryPerson as x, deductibleOn as y, signedMoney as z };
+export { useLedger as $, fundAcceptsClaims as A, prettyDate as B, canSeeEntry as C, deductibleOn as D, committedOn as E, isOnStep as F, roleLabel as G, programName as H, money as I, signedMoney as J, seesAllFunds as K, openingOn as L, gettingStarted as M, giftsOn as N, emailOk as O, isInSubtree as P, unitKindLabel as Q, pendingOn as R, canManageFund as S, churchesInScope as T, pushDigit as U, prettyWhen as V, queueFor as W, treasurerCovers as X, todayISO as Y, unitDepth as Z, TextInput as _, Chip as a, canAddFund as b, EXPENSE_CATEGORIES as c, Keypad as d, useViewer as et, LEVELS as f, SelectInput as g, ROLES as h, CURRENCIES as i, visibleUnits as it, fundConfigValid as j, entryPerson as k, Field as l, ORG as m, BackHeader as n, visiblePeople as nt, DEMO_PLACE as o, Notice as p, setMoneyCurrency as q, Button as r, visiblePrograms as rt, DEMO_TITLE as s, BANDS as t, visibleEntries as tt, INCOME_CATEGORIES as u, approvalChain as v, canSeeProgram as w, canDecide as x, canAddChurch as y, personName as z };

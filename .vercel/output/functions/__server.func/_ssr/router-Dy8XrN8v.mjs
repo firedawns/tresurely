@@ -1,8 +1,8 @@
 import { i as __toESM } from "../_runtime.mjs";
-import { _ as createFileRoute, b as useRouter, d as Scripts, f as HeadContent, g as lazyRouteComponent, h as Outlet, m as createRouter, q as require_react, v as createRootRoute, x as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
+import { J as require_react, S as require_jsx_runtime, _ as createFileRoute, d as Scripts, f as HeadContent, g as lazyRouteComponent, h as Outlet, m as createRouter, v as createRootRoute, x as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-CP_mA1Rr.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-Dy8XrN8v.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -341,7 +341,7 @@ function PreviewHostBridge() {
 	return null;
 }
 var styles_default = "/assets/styles-BfxaMWuk.css";
-var APP_NAME = "Steward";
+var APP_NAME = "Tresurely";
 var THEME = "#0c0d0b";
 var Route$4 = createRootRoute({
 	head: () => ({
@@ -354,7 +354,7 @@ var Route$4 = createRootRoute({
 			{ title: APP_NAME },
 			{
 				name: "description",
-				content: "Parish treasury for St. Brigid. Expense claims, approvals, and events. Demo data stays on this device."
+				content: "Tresurely keeps church fund books on this device. It records gifts and expenses. It does not send money."
 			},
 			{
 				name: "theme-color",
@@ -408,13 +408,13 @@ var Route$4 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter$3 = () => import("./routes-BfB-eqkA.mjs");
+var $$splitComponentImporter$3 = () => import("./routes-mGMnHqKh.mjs");
 var Route$3 = createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter$3, "component") });
-var $$splitComponentImporter$2 = () => import("./give._programId-TKJEAD93.mjs");
+var $$splitComponentImporter$2 = () => import("./give._programId-BR58qqnt.mjs");
 var Route$2 = createFileRoute("/give/$programId")({ component: lazyRouteComponent($$splitComponentImporter$2, "component") });
-var $$splitComponentImporter$1 = () => import("./join._personId-DutDn4QH.mjs");
+var $$splitComponentImporter$1 = () => import("./join._personId-1BNIzgca.mjs");
 var Route$1 = createFileRoute("/join/$personId")({ component: lazyRouteComponent($$splitComponentImporter$1, "component") });
-var $$splitComponentImporter = () => import("./spend._programId-Bn3l-tZZ.mjs");
+var $$splitComponentImporter = () => import("./spend._programId-ypQWaDS_.mjs");
 var Route = createFileRoute("/spend/$programId")({ component: lazyRouteComponent($$splitComponentImporter, "component") });
 var rootRouteChildren = {
 	IndexRoute: Route$3.update({

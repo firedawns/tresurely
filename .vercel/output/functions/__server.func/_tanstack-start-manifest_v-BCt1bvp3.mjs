@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-DXk6Gb2_.js
+//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-BCt1bvp3.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "/agent/repos/tresurely/src/routes/__root.tsx",
@@ -9,39 +9,35 @@ var tsrStartManifest = () => ({ routes: {
 			"/spend/$programId"
 		],
 		preloads: [
-			"/assets/index-BcuV1Y8U.js",
-			"/assets/jsx-runtime-Dk72oS4N.js",
-			"/assets/preload-helper-Bu9L2bPO.js"
+			"/assets/index-sv2yIhtl.js",
+			"/assets/createLucideIcon-B0gP0fY2.js",
+			"/assets/preload-helper-C7bfJww9.js"
 		],
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-BcuV1Y8U.js"
+			src: "/assets/index-sv2yIhtl.js"
 		} }]
 	},
 	"/": {
 		filePath: "/agent/repos/tresurely/src/routes/index.tsx",
 		children: void 0,
-		preloads: [
-			"/assets/routes-ClzeuScy.js",
-			"/assets/ui-DPo1EWLW.js",
-			"/assets/store-Ca8sXk_g.js"
-		]
+		preloads: ["/assets/routes-BFyY7c1A.js", "/assets/ui-Bx0cDUak.js"]
 	},
 	"/give/$programId": {
 		filePath: "/agent/repos/tresurely/src/routes/give.$programId.tsx",
 		children: void 0,
-		preloads: ["/assets/give._programId-BgDvVzm4.js", "/assets/public-CgYOI0wu.js"]
+		preloads: ["/assets/give._programId-B6NMYgOL.js", "/assets/public-DwKYCuCG.js"]
 	},
 	"/join/$personId": {
 		filePath: "/agent/repos/tresurely/src/routes/join.$personId.tsx",
 		children: void 0,
-		preloads: ["/assets/join._personId-Ci9Z51HE.js", "/assets/store-Ca8sXk_g.js"]
+		preloads: ["/assets/join._personId-M67Ikf6E.js", "/assets/ui-Bx0cDUak.js"]
 	},
 	"/spend/$programId": {
 		filePath: "/agent/repos/tresurely/src/routes/spend.$programId.tsx",
 		children: void 0,
-		preloads: ["/assets/spend._programId-BJzApDKI.js", "/assets/public-CgYOI0wu.js"]
+		preloads: ["/assets/spend._programId-CINfAtgk.js", "/assets/public-DwKYCuCG.js"]
 	}
 } });
 //#endregion
