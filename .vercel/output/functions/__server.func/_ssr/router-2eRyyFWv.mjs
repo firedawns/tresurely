@@ -2,7 +2,7 @@ import { i as __toESM } from "../_runtime.mjs";
 import { J as require_react, S as require_jsx_runtime, _ as createFileRoute, d as Scripts, f as HeadContent, g as lazyRouteComponent, h as Outlet, m as createRouter, v as createRootRoute, x as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-Dy8XrN8v.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-2eRyyFWv.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -408,14 +408,14 @@ var Route$4 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter$3 = () => import("./routes-mGMnHqKh.mjs");
+var $$splitComponentImporter$3 = () => import("./routes-B2IG1Qvq.mjs");
 var Route$3 = createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter$3, "component") });
-var $$splitComponentImporter$2 = () => import("./give._programId-BR58qqnt.mjs");
+var $$splitComponentImporter$2 = () => import("./give._programId-DEkCdq7_.mjs");
 var Route$2 = createFileRoute("/give/$programId")({ component: lazyRouteComponent($$splitComponentImporter$2, "component") });
-var $$splitComponentImporter$1 = () => import("./join._personId-1BNIzgca.mjs");
-var Route$1 = createFileRoute("/join/$personId")({ component: lazyRouteComponent($$splitComponentImporter$1, "component") });
-var $$splitComponentImporter = () => import("./spend._programId-ypQWaDS_.mjs");
-var Route = createFileRoute("/spend/$programId")({ component: lazyRouteComponent($$splitComponentImporter, "component") });
+var $$splitComponentImporter$1 = () => import("./spend._programId-D1ueLOAC.mjs");
+var Route$1 = createFileRoute("/spend/$programId")({ component: lazyRouteComponent($$splitComponentImporter$1, "component") });
+var $$splitComponentImporter = () => import("./join._code._token-2R_xqlHB.mjs");
+var Route = createFileRoute("/join/$code/$token")({ component: lazyRouteComponent($$splitComponentImporter, "component") });
 var rootRouteChildren = {
 	IndexRoute: Route$3.update({
 		id: "/",
@@ -427,14 +427,14 @@ var rootRouteChildren = {
 		path: "/give/$programId",
 		getParentRoute: () => Route$4
 	}),
-	JoinPersonIdRoute: Route$1.update({
-		id: "/join/$personId",
-		path: "/join/$personId",
-		getParentRoute: () => Route$4
-	}),
-	SpendProgramIdRoute: Route.update({
+	SpendProgramIdRoute: Route$1.update({
 		id: "/spend/$programId",
 		path: "/spend/$programId",
+		getParentRoute: () => Route$4
+	}),
+	JoinCodeTokenRoute: Route.update({
+		id: "/join/$code/$token",
+		path: "/join/$code/$token",
 		getParentRoute: () => Route$4
 	})
 };

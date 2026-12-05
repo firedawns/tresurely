@@ -2,7 +2,7 @@ import { S as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].
 import { l as ArrowLeft } from "../_libs/lucide-react.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
 import { t as twMerge } from "../_libs/tailwind-merge.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/ui-B0Q5t0Gl.js
+//#region node_modules/.nitro/vite/services/ssr/assets/ui-C_ebwtPR.js
 var import_jsx_runtime = require_jsx_runtime();
 var ORG = "St. Brigid Parish";
 var DEMO_TITLE = "Church family";
@@ -58,43 +58,57 @@ function seedUnits() {
 			id: UNIT_CANADA,
 			name: "Canada",
 			kind: "national",
-			parentId: null
+			parentId: null,
+			code: "CAN-2401",
+			city: "Ottawa"
 		},
 		{
 			id: UNIT_ONTARIO,
 			name: "Ontario",
 			kind: "province",
-			parentId: UNIT_CANADA
+			parentId: UNIT_CANADA,
+			code: "ONT-3512",
+			city: "Toronto"
 		},
 		{
 			id: UNIT_TORONTO,
 			name: "Toronto",
 			kind: "local",
-			parentId: UNIT_ONTARIO
+			parentId: UNIT_ONTARIO,
+			code: "TOR-6190",
+			city: "Toronto"
 		},
 		{
 			id: UNIT_LONDON,
 			name: "London",
 			kind: "local",
-			parentId: UNIT_ONTARIO
+			parentId: UNIT_ONTARIO,
+			code: "LON-7742",
+			city: "London"
 		},
 		{
 			id: UNIT_BRIGID,
 			name: "St. Brigid",
 			kind: "church",
-			parentId: UNIT_TORONTO
+			parentId: UNIT_TORONTO,
+			code: "STB-4821",
+			city: "Toronto"
 		},
 		{
 			id: UNIT_ANNE,
 			name: "St. Anne",
 			kind: "church",
-			parentId: UNIT_TORONTO
+			parentId: UNIT_TORONTO,
+			code: "STA-2638",
+			city: "Toronto"
 		},
 		{
 			id: UNIT_PAUL,
 			name: "St. Paul",
 			kind: "church",
-			parentId: UNIT_LONDON
+			parentId: UNIT_LONDON,
+			code: "STP-9054",
+			city: "London"
 		}
 	];
 }
@@ -769,7 +783,7 @@ function pushDigit(cents, key) {
 	return next;
 }
 /** Ids of `rootId` and every unit under it. Parents and siblings are absent. */
-function subtreeIds(units, rootId) {
+function subtreeIds$1(units, rootId) {
 	const children = /* @__PURE__ */ new Map();
 	for (const unit of units) {
 		if (!unit.parentId) continue;
@@ -788,10 +802,10 @@ function subtreeIds(units, rootId) {
 	return ids;
 }
 function isInSubtree(units, rootId, unitId) {
-	return subtreeIds(units, rootId).has(unitId);
+	return subtreeIds$1(units, rootId).has(unitId);
 }
 function visibleUnits(person, units) {
-	const ids = subtreeIds(units, person.unitId);
+	const ids = subtreeIds$1(units, person.unitId);
 	return units.filter((unit) => ids.has(unit.id));
 }
 function churchesInScope(person, units) {
@@ -864,7 +878,7 @@ function visibleEntries(person, entries, programs, units) {
 	return entries.filter((entry) => canSeeEntry(person, entry, programs, units));
 }
 function visiblePeople(person, people, units) {
-	const ids = subtreeIds(units, person.unitId);
+	const ids = subtreeIds$1(units, person.unitId);
 	if (person.role === "treasurer" || person.role === "admin" || person.role === "church_leader") return people.filter((item) => ids.has(item.unitId));
 	return people.filter((item) => item.id === person.id);
 }
@@ -916,6 +930,67 @@ function assigneesFor(step, program, people, units) {
 	const ids = [step.slot?.approverId, step.slot?.backupId].filter((id) => Boolean(id));
 	return people.filter((person) => ids.includes(person.id));
 }
+function unitOf(person, units) {
+	return units.find((unit) => unit.id === person.unitId);
+}
+/** Treasurer of the unit directly above this person. Does not skip a level. */
+function treasurerOneLevelUp(person, people, units) {
+	const parentId = unitOf(person, units)?.parentId;
+	if (!parentId) return null;
+	return people.find((item) => item.unitId === parentId && item.role === "treasurer" && item.id !== person.id) ?? null;
+}
+function peerApprover(person, people) {
+	return people.find((item) => item.unitId === person.unitId && item.id !== person.id && (item.role === "treasurer" || item.role === "admin")) ?? null;
+}
+/**
+* A person never approves their own claim. If they are the only signer at
+* this step, the claim goes to the treasurer one level up. The top treasurer
+* goes to another treasurer or admin in the same organization. Otherwise it
+* waits, and nobody is approved automatically.
+*/
+function placeClaim(person, program, steps, people, units) {
+	const index = normalizeStepIndex({
+		personId: person.id,
+		stepIndex: 0
+	}, steps, program, people, units);
+	const skippedOwn = steps.slice(0, index).some((step) => {
+		const assignees = assigneesFor(step, program, people, units);
+		return assignees.length > 0 && assignees.every((item) => item.id === person.id);
+	});
+	const others = assigneesFor(steps[index] ?? {
+		kind: "treasurer",
+		slot: null
+	}, program, people, units).filter((item) => item.id !== person.id);
+	if (!skippedOwn && others.length > 0) return {
+		stepIndex: index,
+		escalatedToId: null,
+		needsSecondApprover: false,
+		note: ""
+	};
+	const up = treasurerOneLevelUp(person, people, units);
+	if (up) {
+		const level = unitOf(up, units)?.name ?? "the level above";
+		return {
+			stepIndex: index,
+			escalatedToId: up.id,
+			needsSecondApprover: false,
+			note: `Escalated to ${up.name} (${level}). ${person.name} cannot approve their own claim.`
+		};
+	}
+	const peer = peerApprover(person, people);
+	if (peer) return {
+		stepIndex: index,
+		escalatedToId: peer.id,
+		needsSecondApprover: false,
+		note: `Sent to ${peer.name}. ${person.name} cannot approve their own claim, and there is no level above.`
+	};
+	return {
+		stepIndex: index,
+		escalatedToId: null,
+		needsSecondApprover: true,
+		note: "Needs a second approver. Invite a treasurer or an admin. This claim is not approved."
+	};
+}
 /** Move past a step where the claimant is the only person who could sign, if someone else can sign later. */
 function normalizeStepIndex(entry, steps, program, people, units) {
 	let index = Math.max(0, entry.stepIndex);
@@ -926,8 +1001,121 @@ function normalizeStepIndex(entry, steps, program, people, units) {
 	}
 	return Math.min(index, Math.max(0, steps.length - 1));
 }
-function someoneElseCanSign(entry, steps, fromIndex, program, people, units) {
-	return steps.slice(fromIndex).some((step) => assigneesFor(step, program, people, units).some((person) => person.id !== entry.personId));
+/** Digits that are not easy to mix up with letters. */
+var DIGITS = "23456789";
+function codePrefix(name) {
+	return (name.toUpperCase().replace(/[^A-Z]/g, "") + "XXX").slice(0, 3);
+}
+function normalizeChurchId(code) {
+	return code.trim().toUpperCase().replace(/\s+/g, "");
+}
+/** A short public id such as STA-4821. The caller supplies the random source so tests stay fixed. */
+function makeChurchCode(name, taken, random = Math.random) {
+	const prefix = codePrefix(name);
+	const used = new Set(Array.from(taken, (code) => normalizeChurchId(code)));
+	for (let attempt = 0; attempt < 40; attempt += 1) {
+		let digits = "";
+		for (let index = 0; index < 4; index += 1) digits += DIGITS[Math.floor(random() * 8)] ?? "2";
+		const code = `${prefix}-${digits}`;
+		if (!used.has(code)) return code;
+	}
+	throw new Error("Could not make a church ID");
+}
+function norm(value) {
+	return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+function asRecord(unit) {
+	if (!unit.code) return null;
+	return {
+		code: unit.code,
+		unitId: unit.id,
+		name: unit.name,
+		city: unit.city ?? "",
+		kind: unit.kind
+	};
+}
+function subtreeIds(units, rootId) {
+	const children = /* @__PURE__ */ new Map();
+	for (const unit of units) {
+		if (!unit.parentId) continue;
+		const list = children.get(unit.parentId) ?? [];
+		list.push(unit.id);
+		children.set(unit.parentId, list);
+	}
+	const ids = /* @__PURE__ */ new Set();
+	const stack = [rootId];
+	while (stack.length > 0) {
+		const id = stack.pop();
+		if (!id || ids.has(id)) continue;
+		ids.add(id);
+		for (const child of children.get(id) ?? []) stack.push(child);
+	}
+	return ids;
+}
+/** Browser directory. Pass the current units and requests; writes come back on the request objects. */
+function localDirectory(units, requests) {
+	return {
+		lookupById(code) {
+			const key = normalizeChurchId(code);
+			if (!key) return null;
+			const unit = units.find((item) => item.code && normalizeChurchId(item.code) === key);
+			return unit ? asRecord(unit) : null;
+		},
+		searchByNameCity(name, city) {
+			const wantedName = norm(name);
+			const wantedCity = norm(city);
+			if (!wantedName || !wantedCity) return [];
+			return units.flatMap((unit) => {
+				const record = asRecord(unit);
+				if (!record) return [];
+				const unitName = norm(unit.name);
+				if (norm(unit.city ?? "") !== wantedCity) return [];
+				if (unitName.includes(wantedName) || wantedName.includes(unitName)) return [record];
+				return [];
+			});
+		},
+		createJoinRequest(input) {
+			const found = this.lookupById(input.code);
+			const name = input.name.trim();
+			const email = input.email.trim();
+			if (!found || !name || !email) return null;
+			const request = {
+				id: `req-${found.unitId}-${email.toLowerCase()}`,
+				code: found.code,
+				unitId: found.unitId,
+				name,
+				email,
+				status: "pending",
+				role: null,
+				fundId: null,
+				personId: null,
+				createdAt: (/* @__PURE__ */ new Date()).toISOString()
+			};
+			requests.push(request);
+			return request;
+		},
+		listJoinRequests(viewerUnitId) {
+			const ids = subtreeIds(units, viewerUnitId);
+			return requests.filter((request) => request.status === "pending" && ids.has(request.unitId));
+		},
+		decideJoinRequest(id, decision) {
+			const request = requests.find((item) => item.id === id);
+			if (!request || request.status !== "pending") return null;
+			request.status = decision.status;
+			if (decision.status === "approved") {
+				request.role = decision.role;
+				request.fundId = decision.fundId;
+			}
+			request.decidedAt = (/* @__PURE__ */ new Date()).toISOString();
+			return request;
+		}
+	};
+}
+function resolveInvite(code, token, units, people) {
+	const key = normalizeChurchId(code);
+	const unit = units.find((item) => item.code && normalizeChurchId(item.code) === key);
+	if (!unit) return false;
+	return people.some((person) => person.id === token && person.unitId === unit.id);
 }
 function namedOnFund(program, personId) {
 	if (personId === program.primary.approverId || personId === program.primary.backupId) return true;
@@ -998,7 +1186,7 @@ function fundConfigValid(program, people) {
 	return program.extraLevels.every((slot) => slotValid(slot, people));
 }
 /** Whether this person may approve, send back, or decline the claim at its current step. */
-function canDecide(person, entry, program, units, people) {
+function canDecide(person, entry, program, units, _people) {
 	if (entry.kind !== "expense") return {
 		ok: false,
 		reason: "Gifts are not claims."
@@ -1016,12 +1204,20 @@ function canDecide(person, entry, program, units, people) {
 		ok: false,
 		reason: "This claim has no approval step."
 	};
-	if (person.id === entry.personId) {
-		const steps = approvalChain(program);
-		if (!Boolean(people && !someoneElseCanSign(entry, steps, entry.stepIndex, program, people, units))) return {
+	if (entry.needsSecondApprover) return {
+		ok: false,
+		reason: "Needs a second approver."
+	};
+	if (person.id === entry.personId) return {
+		ok: false,
+		reason: "You cannot approve your own claim."
+	};
+	if (entry.escalatedToId) {
+		if (person.id !== entry.escalatedToId) return {
 			ok: false,
-			reason: step.kind === "treasurer" ? "The treasurer cannot approve their own claim." : "An approver cannot approve their own claim."
+			reason: "Waiting on the approver one level up."
 		};
+		return { ok: true };
 	}
 	if (step.kind === "treasurer") {
 		if (!treasurerCovers(person, program, units)) return {
@@ -1043,6 +1239,8 @@ function canDecide(person, entry, program, units, people) {
 }
 function isOnStep(person, entry, program, units) {
 	if (entry.kind !== "expense" || entry.status !== "pending") return false;
+	if (entry.needsSecondApprover) return false;
+	if (entry.escalatedToId) return person.id === entry.escalatedToId;
 	if (!canSeeProgram(person, program, units)) return false;
 	const step = approvalChain(program)[entry.stepIndex];
 	if (!step) return false;
@@ -1059,14 +1257,8 @@ function queueFor(person, entries, programs, units, people = []) {
 		if (!entry.programId) continue;
 		const program = programs.find((item) => item.id === entry.programId);
 		if (!program) continue;
-		people.length;
-		const stepIndex = people.length > 0 ? normalizeStepIndex(entry, approvalChain(program), program, people, units) : entry.stepIndex;
-		const placed = stepIndex === entry.stepIndex ? entry : {
-			...entry,
-			stepIndex
-		};
-		if (!isOnStep(person, placed, program, units)) continue;
-		if (canDecide(person, placed, program, units, people.length > 0 ? people : void 0).ok) actionable.push(entry);
+		if (!isOnStep(person, entry, program, units)) continue;
+		if (canDecide(person, entry, program, units, people.length > 0 ? people : void 0).ok) actionable.push(entry);
 		else if (person.id === entry.personId) blocked.push(entry);
 	}
 	return {
@@ -1168,7 +1360,9 @@ function blankMeta() {
 		currency: "CAD",
 		checklistDismissed: false,
 		books: "empty",
-		pendingAccount: null
+		pendingAccount: null,
+		pendingRequestId: null,
+		issuedCode: null
 	};
 }
 function emailOk(value) {
@@ -1179,7 +1373,8 @@ function emailOk(value) {
 }
 /** Steps after the account and the organization can be skipped. */
 function nextStep(step) {
-	if (step === "church") return "fund";
+	if (step === "created-id") return "churches";
+	if (step === "church" || step === "churches") return "fund";
 	if (step === "fund") return "balance";
 	if (step === "balance") return "invite";
 	if (step === "invite") return "done";
@@ -1243,6 +1438,7 @@ function fresh() {
 		entries: [],
 		events: [],
 		registrations: [],
+		joinRequests: [],
 		...blankMeta()
 	};
 }
@@ -1261,7 +1457,10 @@ function demoBooks() {
 		currency: "CAD",
 		checklistDismissed: true,
 		books: "demo",
-		pendingAccount: null
+		pendingAccount: null,
+		pendingRequestId: null,
+		issuedCode: null,
+		joinRequests: []
 	};
 }
 function pop(get) {
@@ -1417,14 +1616,18 @@ var useLedger = create()(persist((set, get) => ({
 			stepIndex: 0,
 			timeline: [eventStamp(viewer.id, "submitted", draft.note, "Submitted")]
 		});
+		const placed = placeClaim(viewer, program, approvalChain(program), state.people, state.units);
 		const entry = {
 			...drafted,
-			stepIndex: normalizeStepIndex(drafted, approvalChain(program), program, state.people, state.units)
+			stepIndex: placed.stepIndex,
+			escalatedToId: placed.escalatedToId,
+			needsSecondApprover: placed.needsSecondApprover,
+			timeline: placed.note ? [...drafted.timeline, eventStamp(viewer.id, "escalated", placed.note, "Escalated")] : drafted.timeline
 		};
 		const nav = pop(get);
 		set({
 			entries: [entry, ...get().entries],
-			notice: "Claim sent to the fund approver.",
+			notice: placed.needsSecondApprover ? "Needs a second approver. Invite a treasurer or an admin." : placed.escalatedToId ? "Escalated one level up. You cannot approve your own claim." : "Claim sent to the fund approver.",
 			...nav
 		});
 	},
@@ -1468,7 +1671,7 @@ var useLedger = create()(persist((set, get) => ({
 		}
 		const steps = approvalChain(found.program);
 		const step = steps[found.entry.stepIndex];
-		const last = found.entry.stepIndex >= steps.length - 1;
+		const last = Boolean(found.entry.escalatedToId) || found.entry.stepIndex >= steps.length - 1;
 		const nav = pop(get);
 		set({
 			entries: state.entries.map((entry) => entry.id === id ? {
@@ -1784,14 +1987,16 @@ var useLedger = create()(persist((set, get) => ({
 			id: churchId,
 			name,
 			kind: "church",
-			parentId: viewer.unitId
+			parentId: viewer.unitId,
+			city: state.units.find((unit) => unit.id === viewer.unitId)?.city,
+			code: makeChurchCode(name, state.units.flatMap((unit) => unit.code ? [unit.code] : []))
 		};
 		const settingUp = state.onboarding !== "done";
 		const leader = people.find((person) => person.unitId === churchId && person.role === "church_leader");
 		set({
 			units: [...state.units, church],
 			people,
-			notice: `${church.name} is under you. ${leaderName} joins from their invite link.`,
+			notice: `${church.name} is ${church.code}. ${leaderName} joins from their invite link.`,
 			...settingUp ? {} : {
 				view: { name: "tree" },
 				history: []
@@ -1907,24 +2112,205 @@ var useLedger = create()(persist((set, get) => ({
 				name: trimmed,
 				email: email.trim()
 			},
-			onboarding: "org",
+			onboarding: "church-id",
 			notice: null
 		});
 	},
-	saveOrg: (input) => {
-		const pending = get().pendingAccount;
-		const name = input.name.trim();
-		if (!pending || !name) {
-			set({ notice: "Name the organization." });
+	submitChurchId: (code) => {
+		const state = get();
+		const account = state.pendingAccount;
+		if (!account) return;
+		const requests = [...state.joinRequests];
+		const directory = localDirectory(state.units, requests);
+		const found = directory.lookupById(code);
+		if (!found) {
+			set({
+				onboarding: "not-found",
+				notice: null
+			});
 			return;
 		}
+		const request = directory.createJoinRequest({
+			code: found.code,
+			name: account.name,
+			email: account.email
+		});
+		if (!request) return;
+		set({
+			joinRequests: requests,
+			pendingRequestId: request.id,
+			onboarding: "pending",
+			signedIn: false,
+			notice: null
+		});
+	},
+	startNewOrg: () => set({
+		onboarding: "duplicate",
+		notice: null
+	}),
+	requestJoin: (code) => {
+		const state = get();
+		const account = state.pendingAccount;
+		if (!account) return;
+		const requests = [...state.joinRequests];
+		const request = localDirectory(state.units, requests).createJoinRequest({
+			code,
+			name: account.name,
+			email: account.email
+		});
+		if (!request) {
+			set({ notice: "That church ID is not on this device." });
+			return;
+		}
+		set({
+			joinRequests: requests,
+			pendingRequestId: request.id,
+			onboarding: "pending",
+			signedIn: false,
+			notice: null
+		});
+	},
+	checkJoinRequest: () => {
+		const state = get();
+		const request = state.joinRequests.find((item) => item.id === state.pendingRequestId);
+		if (!request || request.status !== "approved" || !request.personId) {
+			set({ notice: request?.status === "declined" ? "This request was declined." : "Still waiting for a leader." });
+			return;
+		}
+		set({
+			viewerId: request.personId,
+			signedIn: true,
+			onboarding: "done",
+			books: "own",
+			view: { name: "home" },
+			history: [],
+			notice: "You are in. You only see what this church shared with you."
+		});
+	},
+	backToChurchId: () => set({
+		onboarding: "church-id",
+		pendingRequestId: null,
+		notice: null
+	}),
+	openLeaderSignIn: () => set({
+		onboarding: "done",
+		signedIn: false,
+		notice: null
+	}),
+	returnToRequest: () => {
+		if (!get().pendingRequestId) return;
+		set({
+			onboarding: "pending",
+			signedIn: false,
+			view: { name: "home" },
+			history: [],
+			notice: null
+		});
+	},
+	addSetupUnit: (input) => {
+		const state = get();
+		const viewer = viewerOf(state);
+		const name = input.name.trim();
+		if (!viewer || !name) return null;
+		const parentId = input.parentId || viewer.unitId;
+		if (!isInSubtree(state.units, viewer.unitId, parentId)) return null;
+		const code = makeChurchCode(name, state.units.flatMap((unit) => unit.code ? [unit.code] : []));
+		const unitId = uid();
+		const leaderName = input.leaderName.trim();
+		let people = state.people;
+		if (input.kind === "church" && leaderName) people = [...people, {
+			id: uid(),
+			name: leaderName,
+			email: input.leaderEmail.trim() || void 0,
+			role: "church_leader",
+			bands: [],
+			unitId,
+			invitedById: viewer.id,
+			inviteAccepted: false
+		}];
+		const unit = {
+			id: unitId,
+			name,
+			kind: input.kind,
+			parentId,
+			code,
+			city: input.city.trim()
+		};
+		set({
+			units: [...state.units, unit],
+			people,
+			issuedCode: code,
+			notice: `${name} is ${code}.`
+		});
+		return code;
+	},
+	decideJoinRequest: (id, decision) => {
+		const state = get();
+		const viewer = viewerOf(state);
+		if (!viewer || viewer.role !== "treasurer" && viewer.role !== "church_leader" && viewer.role !== "admin") {
+			set({ notice: "A church leader or treasurer decides join requests." });
+			return;
+		}
+		const requests = state.joinRequests.map((item) => ({ ...item }));
+		const decided = localDirectory(state.units, requests).decideJoinRequest(id, decision);
+		if (!decided || !isInSubtree(state.units, viewer.unitId, decided.unitId)) {
+			set({ notice: "That request is not in your church." });
+			return;
+		}
+		if (decided.status !== "approved" || !decided.role) {
+			set({
+				joinRequests: requests,
+				notice: "Request declined."
+			});
+			return;
+		}
+		const personId = uid();
+		decided.personId = personId;
+		const person = {
+			id: personId,
+			name: decided.name,
+			email: decided.email,
+			role: decided.role,
+			bands: [],
+			unitId: decided.unitId,
+			inviteAccepted: true
+		};
+		let programs = state.programs;
+		if (decided.fundId && decided.role === "member") programs = programs.map((program) => program.id === decided.fundId ? {
+			...program,
+			memberIds: [...program.memberIds, personId]
+		} : program);
+		if (decided.fundId && decided.role === "fund_coordinator") programs = programs.map((program) => program.id === decided.fundId ? {
+			...program,
+			coordinatorId: personId
+		} : program);
+		set({
+			joinRequests: requests,
+			people: [...state.people, person],
+			programs,
+			notice: `${person.name} can sign in.`
+		});
+	},
+	saveOrg: (input) => {
+		const state = get();
+		const pending = state.pendingAccount;
+		const name = input.name.trim();
+		const city = input.city.trim();
+		if (!pending || !name || !city) {
+			set({ notice: "Name the organization and its city." });
+			return;
+		}
+		const code = makeChurchCode(name, state.units.flatMap((unit) => unit.code ? [unit.code] : []));
 		const unitId = uid();
 		const personId = uid();
 		const unit = {
 			id: unitId,
 			name,
 			kind: input.kind,
-			parentId: null
+			parentId: null,
+			code,
+			city,
+			craNumber: input.craNumber.trim() || void 0
 		};
 		const person = {
 			id: personId,
@@ -1935,14 +2321,15 @@ var useLedger = create()(persist((set, get) => ({
 			unitId
 		};
 		set({
-			units: [unit],
-			people: [person],
+			units: [...state.units, unit],
+			people: [...state.people, person],
 			viewerId: personId,
 			signedIn: true,
 			currency: input.currency || "CAD",
 			books: "own",
-			pendingAccount: null,
-			onboarding: "church",
+			pendingAccount: pending,
+			issuedCode: code,
+			onboarding: "created-id",
 			notice: null,
 			view: { name: "home" },
 			history: []
@@ -2005,7 +2392,7 @@ var useLedger = create()(persist((set, get) => ({
 			return null;
 		}
 		const churches = state.units.filter((unit) => unit.kind === "church" && isInSubtree(state.units, viewer.unitId, unit.id));
-		const unitId = input.role === "church_leader" && churches.length > 0 ? churches[churches.length - 1].id : viewer.unitId;
+		const unitId = (input.unitId && isInSubtree(state.units, viewer.unitId, input.unitId) ? input.unitId : null) ?? (input.role === "church_leader" && churches.length > 0 ? churches[churches.length - 1].id : viewer.unitId);
 		const person = {
 			id: uid(),
 			name,
@@ -2154,7 +2541,10 @@ var useLedger = create()(persist((set, get) => ({
 		currency: state.currency,
 		checklistDismissed: state.checklistDismissed,
 		books: state.books,
-		pendingAccount: state.pendingAccount
+		pendingAccount: state.pendingAccount,
+		pendingRequestId: state.pendingRequestId,
+		issuedCode: state.issuedCode,
+		joinRequests: state.joinRequests
 	}),
 	merge: (persisted, current) => {
 		const saved = persisted;
@@ -2174,7 +2564,10 @@ var useLedger = create()(persist((set, get) => ({
 			currency: saved.currency ?? "CAD",
 			checklistDismissed: saved.checklistDismissed ?? false,
 			books: saved.books ?? (saved.people.length === 0 ? "empty" : "own"),
-			pendingAccount: saved.pendingAccount ?? null
+			pendingAccount: saved.pendingAccount ?? null,
+			pendingRequestId: saved.pendingRequestId ?? null,
+			issuedCode: saved.issuedCode ?? null,
+			joinRequests: saved.joinRequests ?? []
 		};
 	},
 	migrate: (persisted, version) => {
@@ -2294,4 +2687,4 @@ function Notice({ text, onClose }) {
 	});
 }
 //#endregion
-export { useLedger as $, fundAcceptsClaims as A, prettyDate as B, canSeeEntry as C, deductibleOn as D, committedOn as E, isOnStep as F, roleLabel as G, programName as H, money as I, signedMoney as J, seesAllFunds as K, openingOn as L, gettingStarted as M, giftsOn as N, emailOk as O, isInSubtree as P, unitKindLabel as Q, pendingOn as R, canManageFund as S, churchesInScope as T, pushDigit as U, prettyWhen as V, queueFor as W, treasurerCovers as X, todayISO as Y, unitDepth as Z, TextInput as _, Chip as a, canAddFund as b, EXPENSE_CATEGORIES as c, Keypad as d, useViewer as et, LEVELS as f, SelectInput as g, ROLES as h, CURRENCIES as i, visibleUnits as it, fundConfigValid as j, entryPerson as k, Field as l, ORG as m, BackHeader as n, visiblePeople as nt, DEMO_PLACE as o, Notice as p, setMoneyCurrency as q, Button as r, visiblePrograms as rt, DEMO_TITLE as s, BANDS as t, visibleEntries as tt, INCOME_CATEGORIES as u, approvalChain as v, canSeeProgram as w, canDecide as x, canAddChurch as y, personName as z };
+export { unitDepth as $, fundAcceptsClaims as A, personName as B, canSeeEntry as C, deductibleOn as D, committedOn as E, isOnStep as F, queueFor as G, prettyWhen as H, localDirectory as I, seesAllFunds as J, resolveInvite as K, money as L, gettingStarted as M, giftsOn as N, emailOk as O, isInSubtree as P, treasurerCovers as Q, openingOn as R, canManageFund as S, churchesInScope as T, programName as U, prettyDate as V, pushDigit as W, signedMoney as X, setMoneyCurrency as Y, todayISO as Z, TextInput as _, Chip as a, visiblePrograms as at, canAddFund as b, EXPENSE_CATEGORIES as c, Keypad as d, unitKindLabel as et, LEVELS as f, SelectInput as g, ROLES as h, CURRENCIES as i, visiblePeople as it, fundConfigValid as j, entryPerson as k, Field as l, ORG as m, BackHeader as n, useViewer as nt, DEMO_PLACE as o, visibleUnits as ot, Notice as p, roleLabel as q, Button as r, visibleEntries as rt, DEMO_TITLE as s, BANDS as t, useLedger as tt, INCOME_CATEGORIES as u, approvalChain as v, canSeeProgram as w, canDecide as x, canAddChurch as y, pendingOn as z };

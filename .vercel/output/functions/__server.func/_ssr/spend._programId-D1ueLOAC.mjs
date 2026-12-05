@@ -1,10 +1,10 @@
 import { S as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
-import { n as Route } from "./router-Dy8XrN8v.mjs";
-import { t as PublicExpense } from "./public-BoRuOmhj.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/spend._programId-ypQWaDS_.js
+import { r as Route$1 } from "./router-2eRyyFWv.mjs";
+import { t as PublicExpense } from "./public-B4otIrOp.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/spend._programId-D1ueLOAC.js
 var import_jsx_runtime = require_jsx_runtime();
 function SpendRoute() {
-	const { programId } = Route.useParams();
+	const { programId } = Route$1.useParams();
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PublicExpense, { programId });
 }
 //#endregion

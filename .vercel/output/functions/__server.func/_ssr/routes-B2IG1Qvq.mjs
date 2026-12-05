@@ -1,9 +1,9 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { J as require_react, S as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { a as Landmark, c as Calendar, i as Menu, o as Inbox, r as Receipt, s as House, t as Users } from "../_libs/lucide-react.mjs";
-import { a as previewPathPrefix } from "./router-Dy8XrN8v.mjs";
-import { $ as useLedger, B as prettyDate, C as canSeeEntry, D as deductibleOn, E as committedOn, F as isOnStep, G as roleLabel, H as programName, I as money, J as signedMoney, K as seesAllFunds, L as openingOn, M as gettingStarted, N as giftsOn, O as emailOk, P as isInSubtree, Q as unitKindLabel, R as pendingOn, S as canManageFund, T as churchesInScope, U as pushDigit, V as prettyWhen, W as queueFor, X as treasurerCovers, Y as todayISO, Z as unitDepth, _ as TextInput, a as Chip, b as canAddFund, c as EXPENSE_CATEGORIES, d as Keypad, et as useViewer, f as LEVELS, g as SelectInput, h as ROLES, i as CURRENCIES, it as visibleUnits, j as fundConfigValid, k as entryPerson, l as Field, m as ORG, n as BackHeader, nt as visiblePeople, o as DEMO_PLACE, p as Notice, q as setMoneyCurrency, r as Button, rt as visiblePrograms, s as DEMO_TITLE, t as BANDS, tt as visibleEntries, u as INCOME_CATEGORIES, v as approvalChain, w as canSeeProgram, x as canDecide, y as canAddChurch, z as personName } from "./ui-B0Q5t0Gl.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-mGMnHqKh.js
+import { a as previewPathPrefix } from "./router-2eRyyFWv.mjs";
+import { $ as unitDepth, B as personName, C as canSeeEntry, D as deductibleOn, E as committedOn, F as isOnStep, G as queueFor, H as prettyWhen, I as localDirectory, J as seesAllFunds, L as money, M as gettingStarted, N as giftsOn, O as emailOk, P as isInSubtree, Q as treasurerCovers, R as openingOn, S as canManageFund, T as churchesInScope, U as programName, V as prettyDate, W as pushDigit, X as signedMoney, Y as setMoneyCurrency, Z as todayISO, _ as TextInput, a as Chip, at as visiblePrograms, b as canAddFund, c as EXPENSE_CATEGORIES, d as Keypad, et as unitKindLabel, f as LEVELS, g as SelectInput, h as ROLES, i as CURRENCIES, it as visiblePeople, j as fundConfigValid, k as entryPerson, l as Field, m as ORG, n as BackHeader, nt as useViewer, o as DEMO_PLACE, ot as visibleUnits, p as Notice, q as roleLabel, r as Button, rt as visibleEntries, s as DEMO_TITLE, t as BANDS, tt as useLedger, u as INCOME_CATEGORIES, v as approvalChain, w as canSeeProgram, x as canDecide, y as canAddChurch, z as pendingOn } from "./ui-C_ebwtPR.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-B2IG1Qvq.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function EventsScreen({ tab = false }) {
@@ -721,6 +721,8 @@ function LoginScreen() {
 	const units = useLedger((s) => s.units);
 	const books = useLedger((s) => s.books);
 	const signIn = useLedger((s) => s.signIn);
+	const pendingRequestId = useLedger((s) => s.pendingRequestId);
+	const returnToRequest = useLedger((s) => s.returnToRequest);
 	const org = units.find((unit) => unit.parentId === null) ?? units[0];
 	const [role, setRole] = (0, import_react.useState)(null);
 	const list = people.filter((person) => person.role === role && person.inviteAccepted !== false);
@@ -741,6 +743,12 @@ function LoginScreen() {
 					className: "mt-4 max-w-sm text-sm text-muted",
 					children: books === "demo" ? "Sample books for a church family. Pick a role, then a person. There is no password, and nothing is paid inside the app." : "Pick your name. There is no password. People only appear here after they are invited on this device."
 				}),
+				pendingRequestId ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: returnToRequest,
+					className: "mt-4 self-start text-sm text-muted",
+					children: "Back to my request"
+				}) : null,
 				role === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "mt-8 flex flex-col gap-3",
 					children: ROLES.map((item) => {
@@ -825,6 +833,44 @@ function MoreScreen() {
 				className: "mt-1 text-sm text-muted",
 				children: roleLabel(viewer.role)
 			}),
+			home?.code ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "mt-6 rounded-3xl bg-surface p-5",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-sm text-muted",
+						children: "Church ID"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "font-display mt-1 text-4xl leading-none tracking-tight",
+						children: home.code
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-2 text-sm text-muted",
+						children: "People request to join with this code. The app made it. They cannot type their own."
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+						className: "mt-4",
+						variant: "ghost",
+						onClick: () => void navigator.clipboard?.writeText(home.code ?? ""),
+						children: "Copy ID"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+						className: "mt-4 flex flex-col gap-2",
+						children: units.filter((unit) => unit.id !== home.id && unit.code && isInSubtree(units, home.id, unit.id)).map((unit) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+							className: "flex items-center justify-between gap-3 text-sm",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [unit.name, /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "text-muted",
+								children: [" · ", unit.code]
+							})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								className: "text-muted",
+								onClick: () => void navigator.clipboard?.writeText(unit.code ?? ""),
+								children: "Copy"
+							})]
+						}, unit.id))
+					})
+				]
+			}) : null,
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 				className: "mt-6",
 				children: [
@@ -1614,8 +1660,8 @@ function BalancesScreen() {
 function fundUrl(kind, programId) {
 	return absolutePath(`/${kind}/${programId}`);
 }
-function joinUrl(personId) {
-	return absolutePath(`/join/${personId}`);
+function joinUrl(code, token) {
+	return absolutePath(`/join/${code}/${token}`);
 }
 function absolutePath(path) {
 	if (typeof window === "undefined") return path;
@@ -1701,6 +1747,7 @@ function HomeScreen() {
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GettingStartedCard, {}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(JoinRequestBadge, {}),
 			viewer.role === "treasurer" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 				className: "rounded-3xl bg-surface p-5",
 				children: [
@@ -2029,7 +2076,10 @@ function EntryRow({ entry }) {
 					className: "block text-sm text-good",
 					children: "Tax-deductible"
 				}) : null,
-				entry.kind === "expense" && entry.status !== "posted" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StatusLabel, {
+				entry.needsSecondApprover ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "block text-sm text-warn",
+					children: "Needs a second approver"
+				}) : entry.kind === "expense" && entry.status !== "posted" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StatusLabel, {
 					status: entry.status,
 					compact: true
 				}) : null
@@ -2560,8 +2610,19 @@ function RequestScreen({ id }) {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "mt-3",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StatusLabel, { status: entry.status })
+						children: entry.needsSecondApprover ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-sm font-medium text-warn",
+							children: "Needs a second approver"
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StatusLabel, { status: entry.status })
 					}),
+					entry.escalatedToId ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "mt-2 text-sm text-muted",
+						children: [
+							"Escalated to ",
+							personName(people, entry.escalatedToId),
+							". The person who submitted it cannot sign."
+						]
+					}) : null,
 					entry.status === "approved" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "mt-2 text-sm text-good",
 						children: "Approved — paid outside the app."
@@ -2616,7 +2677,7 @@ function RequestScreen({ id }) {
 							]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 							className: "text-sm",
-							children: [item.label, item.slot ? ` · ${personName(people, item.slot.approverId)} or ${personName(people, item.slot.backupId)}` : " · final sign-off"]
+							children: [item.label, item.slot ? ` · ${personName(people, item.slot.approverId)}${item.slot.backupId ? ` or ${personName(people, item.slot.backupId)}` : ""}` : " · final sign-off"]
 						})]
 					}, item.label);
 				})
@@ -2644,6 +2705,25 @@ function RequestScreen({ id }) {
 						children: item.comment
 					}) : null
 				] }, item.id))]
+			}) : null,
+			entry.needsSecondApprover ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "rounded-3xl border border-line px-4 py-4",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+						className: "font-medium",
+						children: "Needs a second approver"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-2 text-sm text-muted",
+						children: "You cannot approve your own claim, and there is no treasurer one level up. Invite a treasurer or an admin. This claim stays unapproved."
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+						className: "mt-4",
+						variant: "ghost",
+						onClick: () => go({ name: "invite" }),
+						children: "Invite someone"
+					})
+				]
 			}) : null,
 			gate.ok ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex flex-col gap-3",
@@ -2682,14 +2762,9 @@ function RequestScreen({ id }) {
 				className: "text-sm text-warn",
 				children: gate.reason
 			}) : null,
-			entry.status === "pending" && !onStep ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+			entry.status === "pending" && !onStep && !entry.needsSecondApprover ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "text-sm text-muted",
-				children: [
-					"Waiting on ",
-					step?.label ?? "the next approver",
-					".",
-					step?.slot ? ` ${personName(people, step.slot.approverId)} or ${personName(people, step.slot.backupId)}.` : " The treasurer signs last."
-				]
+				children: entry.escalatedToId ? `Waiting on ${personName(people, entry.escalatedToId)}.` : `Waiting on ${step?.label ?? "the next approver"}.${step?.slot ? ` ${personName(people, step.slot.approverId)}${step.slot.backupId ? ` or ${personName(people, step.slot.backupId)}` : ""}.` : " The treasurer signs last."}`
 			}) : null,
 			mine && entry.status === "changes" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 				onClick: () => go({
@@ -2754,6 +2829,7 @@ function actionLabel(action) {
 	if (action === "returned") return "Sent back";
 	if (action === "rejected") return "Rejected";
 	if (action === "resubmitted") return "Resubmitted";
+	if (action === "escalated") return "Escalated";
 	return "Marked as paid";
 }
 function ActivityScreen({ tab = false }) {
@@ -2960,6 +3036,122 @@ function OpeningForm({ programId }) {
 		]
 	});
 }
+function pendingForViewer(viewerUnitId, units, requests) {
+	return requests.filter((request) => request.status === "pending" && isInSubtree(units, viewerUnitId, request.unitId));
+}
+function JoinRequestBadge() {
+	const viewer = useViewer();
+	const units = useLedger((s) => s.units);
+	const requests = useLedger((s) => s.joinRequests);
+	const go = useLedger((s) => s.go);
+	if (viewer.role !== "treasurer" && viewer.role !== "church_leader" && viewer.role !== "admin") return null;
+	const pending = pendingForViewer(viewer.unitId, units, requests);
+	if (pending.length === 0) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+		type: "button",
+		onClick: () => go({ name: "requests" }),
+		className: "rounded-3xl bg-accent px-5 py-4 text-left text-accent-fg",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "block text-sm",
+				children: "Join requests"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "font-display text-4xl leading-none tracking-tight",
+				children: pending.length
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "mt-2 block text-sm",
+				children: "Someone asked to join with a church ID. Approve a role, or decline."
+			})
+		]
+	});
+}
+function JoinRequestsScreen() {
+	const viewer = useViewer();
+	const units = useLedger((s) => s.units);
+	const programs = useLedger((s) => s.programs);
+	const requests = useLedger((s) => s.joinRequests);
+	const decide = useLedger((s) => s.decideJoinRequest);
+	const pending = pendingForViewer(viewer.unitId, units, requests);
+	const [role, setRole] = (0, import_react.useState)("member");
+	const [fundId, setFundId] = (0, import_react.useState)(programs[0]?.id ?? "");
+	const needsFund = role === "member" || role === "fund_coordinator";
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "px-4 pt-6 pb-8",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackHeader, {
+				title: "Join requests",
+				hint: "A church ID never opens the books by itself."
+			}),
+			pending.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-sm text-muted",
+				children: "No one is waiting."
+			}) : null,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "flex flex-col gap-4",
+				children: pending.map((request) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+					className: "rounded-3xl bg-surface p-5",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "font-medium",
+							children: request.name
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "text-sm text-muted",
+							children: [
+								request.email,
+								" · ",
+								request.code
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "mt-3 flex flex-wrap gap-2",
+							children: [
+								["member", "Member"],
+								["fund_coordinator", "Coordinator"],
+								["church_leader", "Church leader"],
+								["fund_approver", "Approver"]
+							].map(([value, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Chip, {
+								selected: role === value,
+								onClick: () => setRole(value),
+								children: label
+							}, value))
+						}),
+						needsFund ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+							label: "Fund they can see",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+								className: "mt-2 h-12 w-full rounded-xl border border-line bg-surface-2 px-3",
+								value: fundId,
+								onChange: (event) => setFundId(event.target.value),
+								children: programs.map((program) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: program.id,
+									children: program.name
+								}, program.id))
+							})
+						}) : null,
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mt-4 flex flex-col gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+								disabled: needsFund && !fundId,
+								onClick: () => decide(request.id, {
+									status: "approved",
+									role,
+									fundId: needsFund ? fundId : null
+								}),
+								children: "Approve"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+								variant: "ghost",
+								onClick: () => decide(request.id, { status: "declined" }),
+								children: "Decline"
+							})]
+						})
+					]
+				}, request.id))
+			})
+		]
+	});
+}
 function GettingStartedCard() {
 	const dismissed = useLedger((s) => s.checklistDismissed);
 	const dismiss = useLedger((s) => s.dismissChecklist);
@@ -3056,7 +3248,8 @@ function InviteScreen() {
 		programs,
 		onCreate: (input) => {
 			const id = inviteSomeone(input);
-			setLink(id ? joinUrl(id) : "");
+			const code = useLedger.getState().units.find((unit) => unit.id === (input.unitId ?? useLedger.getState().viewerId))?.code;
+			setLink(id && code ? joinUrl(code, id) : "");
 		},
 		link
 	});
@@ -3115,6 +3308,11 @@ function InviteScreen() {
 	})] });
 }
 function InviteLinkForm({ programs, onCreate, link }) {
+	const units = useLedger((s) => s.units);
+	const viewer = useViewer();
+	const churches = units.filter((unit) => unit.kind === "church" && unit.code && isInSubtree(units, viewer.unitId, unit.id));
+	const targets = churches.length > 0 ? churches : units.filter((unit) => unit.code && isInSubtree(units, viewer.unitId, unit.id));
+	const [churchId, setChurchId] = (0, import_react.useState)(targets[0]?.id ?? viewer.unitId);
 	const [name, setName] = (0, import_react.useState)("");
 	const [email, setEmail] = (0, import_react.useState)("");
 	const [role, setRole] = (0, import_react.useState)("church_leader");
@@ -3122,7 +3320,7 @@ function InviteLinkForm({ programs, onCreate, link }) {
 	const ready = name.trim().length > 1 && (email.trim() === "" || emailOk(email));
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackHeader, {
 		title: "Invite someone",
-		hint: "The link works on this device"
+		hint: "The link carries the church ID"
 	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 		className: "flex flex-col gap-4 px-4 pt-3 pb-6",
 		onSubmit: (event) => {
@@ -3132,12 +3330,29 @@ function InviteLinkForm({ programs, onCreate, link }) {
 				name,
 				email,
 				role,
+				unitId: churchId,
 				fundId: role === "member" || role === "fund_coordinator" ? fundId : void 0
 			});
 			setName("");
 			setEmail("");
 		},
 		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "Church",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+					className: "h-12 w-full rounded-xl border border-line bg-surface-2 px-3",
+					value: churchId,
+					onChange: (event) => setChurchId(event.target.value),
+					children: targets.map((unit) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+						value: unit.id,
+						children: [
+							unit.name,
+							" · ",
+							unit.code
+						]
+					}, unit.id))
+				})
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
 				label: "Name",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
@@ -3319,8 +3534,13 @@ function Shell({ children }) {
 function WelcomeScreen() {
 	const step = useLedger((s) => s.onboarding);
 	if (step === "account") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AccountStep, {});
+	if (step === "church-id") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChurchIdStep, {});
+	if (step === "not-found") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NotFoundStep, {});
+	if (step === "pending") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PendingStep, {});
+	if (step === "duplicate") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DuplicateStep, {});
 	if (step === "org") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OrgStep, {});
-	if (step === "church") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChurchStep, {});
+	if (step === "created-id") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CreatedIdStep, {});
+	if (step === "churches" || step === "church") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChurchesStep, {});
 	if (step === "fund") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FundStep, {});
 	if (step === "balance") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BalanceStep, {});
 	if (step === "invite") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InviteStep, {});
@@ -3366,8 +3586,8 @@ function AccountStep() {
 	const ready = name.trim().length > 1 && emailOk(email);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
 		n: 1,
-		title: "Your account",
-		hint: "You are the treasurer setting this up."
+		title: "Your name",
+		hint: "Next you will enter a church ID, or set up a new church."
 	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 		className: "mt-6 flex flex-col gap-4",
 		onSubmit: (event) => {
@@ -3404,12 +3624,255 @@ function AccountStep() {
 		]
 	})] });
 }
-function OrgStep() {
-	const saveOrg = useLedger((s) => s.saveOrg);
+function ChurchIdStep() {
+	const submitChurchId = useLedger((s) => s.submitChurchId);
+	const startNewOrg = useLedger((s) => s.startNewOrg);
+	const [code, setCode] = (0, import_react.useState)("");
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+			className: "font-display text-4xl leading-none tracking-tight",
+			children: "Enter your church ID"
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-3 text-sm text-muted",
+			children: "A leader shares a code such as STA-4821. You do not invent one. An ID on its own does not open the books."
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+			className: "mt-6 flex flex-col gap-4",
+			onSubmit: (event) => {
+				event.preventDefault();
+				if (code.trim()) submitChurchId(code);
+			},
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Church ID",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+						value: code,
+						onChange: (event) => setCode(event.target.value),
+						placeholder: "STA-4821",
+						autoCapitalize: "characters"
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					type: "submit",
+					disabled: !code.trim(),
+					children: "Look up"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					type: "button",
+					variant: "ghost",
+					onClick: startNewOrg,
+					children: "Set up a new church or organization"
+				})
+			]
+		})
+	] });
+}
+function NotFoundStep() {
+	const backToChurchId = useLedger((s) => s.backToChurchId);
+	const startNewOrg = useLedger((s) => s.startNewOrg);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+			className: "font-display text-4xl leading-none tracking-tight",
+			children: "No church with that ID"
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-3 text-sm text-muted",
+			children: "That code is not on this device. Check the letters and numbers, or set up a new church."
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mt-6 flex flex-col gap-3",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				onClick: backToChurchId,
+				children: "Try another ID"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+				variant: "ghost",
+				onClick: startNewOrg,
+				children: "Set up a new church or organization"
+			})]
+		})
+	] });
+}
+function PendingStep() {
+	const request = useLedger((s) => s.joinRequests.find((item) => item.id === s.pendingRequestId));
+	const check = useLedger((s) => s.checkJoinRequest);
+	const openLeader = useLedger((s) => s.openLeaderSignIn);
+	const back = useLedger((s) => s.backToChurchId);
+	const notice = useLedger((s) => s.notice);
+	const declined = request?.status === "declined";
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+			className: "font-display text-4xl leading-none tracking-tight",
+			children: declined ? "Request declined" : "Request pending"
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-3 text-sm text-muted",
+			children: declined ? "A leader declined this request. You still cannot see any funds." : "A church leader or treasurer has to approve you. Until then you see no funds, balances, or claims."
+		}),
+		request ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+			className: "mt-4 text-sm",
+			children: ["Church ID ", request.code]
+		}) : null,
+		notice ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-3 text-sm text-muted",
+			children: notice
+		}) : null,
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mt-6 flex flex-col gap-3",
+			children: [
+				declined ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					onClick: check,
+					children: "Check again"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					variant: "ghost",
+					onClick: openLeader,
+					children: "Leader sign-in on this device"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					variant: "ghost",
+					onClick: back,
+					children: "Enter a different ID"
+				})
+			]
+		})
+	] });
+}
+function DuplicateStep() {
+	const units = useLedger((s) => s.units);
+	const requests = useLedger((s) => s.joinRequests);
+	const requestJoin = useLedger((s) => s.requestJoin);
 	const [name, setName] = (0, import_react.useState)("");
-	const [kind, setKind] = (0, import_react.useState)("local");
+	const [city, setCity] = (0, import_react.useState)("");
+	const saveOrg = useLedger((s) => s.saveOrg);
+	const [matches, setMatches] = (0, import_react.useState)([]);
+	const [looked, setLooked] = (0, import_react.useState)(false);
+	const [createAnyway, setCreateAnyway] = (0, import_react.useState)(false);
+	const [kind, setKind] = (0, import_react.useState)("church");
 	const [currency, setCurrency] = (0, import_react.useState)("CAD");
-	const ready = name.trim().length > 1;
+	const [cra, setCra] = (0, import_react.useState)("");
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+			className: "font-display text-4xl leading-none tracking-tight",
+			children: "Is this your church?"
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-3 text-sm text-muted",
+			children: "We look for the same name and city before creating a second organization."
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+			className: "mt-6 flex flex-col gap-4",
+			onSubmit: (event) => {
+				event.preventDefault();
+				setMatches(localDirectory(units, requests).searchByNameCity(name, city));
+				setLooked(true);
+			},
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Name",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+						value: name,
+						onChange: (event) => setName(event.target.value),
+						placeholder: "St. Brigid"
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "City",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+						value: city,
+						onChange: (event) => setCity(event.target.value),
+						placeholder: "Toronto"
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					type: "submit",
+					disabled: name.trim().length < 2 || city.trim().length < 2,
+					children: "Search"
+				})
+			]
+		}),
+		looked && matches.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-4 text-sm text-muted",
+			children: "No match on this device."
+		}) : null,
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mt-4 flex flex-col gap-3",
+			children: [
+				matches.map((match) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => requestJoin(match.code),
+					className: "rounded-3xl bg-surface px-4 py-3 text-left",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "block font-medium",
+						children: match.name
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "text-sm text-muted",
+						children: [
+							match.city,
+							" · ",
+							match.code
+						]
+					})]
+				}, match.code)),
+				looked && matches.length > 0 && !createAnyway ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					type: "button",
+					variant: "ghost",
+					onClick: () => setCreateAnyway(true),
+					children: "None of these — create a new one"
+				}) : null,
+				looked && (matches.length === 0 || createAnyway) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex flex-col gap-2",
+						children: LEVELS.map((level) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: () => setKind(level.kind),
+							className: `rounded-3xl px-4 py-3 text-left ${kind === level.kind ? "bg-accent text-accent-fg" : "bg-surface"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "block font-medium",
+								children: level.label
+							})
+						}, level.kind))
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+						label: "CRA charity number, if you have one",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+							value: cra,
+							onChange: (event) => setCra(event.target.value),
+							placeholder: "123456789 RR 0001"
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex flex-wrap gap-2",
+						children: CURRENCIES.map((code) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Chip, {
+							selected: currency === code,
+							onClick: () => setCurrency(code),
+							children: code
+						}, code))
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+						type: "button",
+						onClick: () => saveOrg({
+							name,
+							city,
+							kind,
+							currency,
+							craNumber: cra
+						}),
+						children: "Create this organization"
+					})
+				] }) : null
+			]
+		})
+	] });
+}
+function OrgStep({ initialName = "", initialCity = "" }) {
+	const saveOrg = useLedger((s) => s.saveOrg);
+	const [name, setName] = (0, import_react.useState)(initialName);
+	const [city, setCity] = (0, import_react.useState)(initialCity);
+	const [cra, setCra] = (0, import_react.useState)("");
+	const [kind, setKind] = (0, import_react.useState)("church");
+	const [currency, setCurrency] = (0, import_react.useState)("CAD");
+	const ready = name.trim().length > 1 && city.trim().length > 1;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
 		n: 2,
 		title: "Your organization",
@@ -3420,8 +3883,10 @@ function OrgStep() {
 			event.preventDefault();
 			if (ready) saveOrg({
 				name,
+				city,
 				kind,
-				currency
+				currency,
+				craNumber: cra
 			});
 		},
 		children: [
@@ -3430,7 +3895,23 @@ function OrgStep() {
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
 					value: name,
 					onChange: (event) => setName(event.target.value),
+					placeholder: "St. Brigid"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "City",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: city,
+					onChange: (event) => setCity(event.target.value),
 					placeholder: "Toronto"
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+				label: "CRA charity number, if you have one",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+					value: cra,
+					onChange: (event) => setCra(event.target.value),
+					placeholder: "123456789 RR 0001"
 				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -3467,93 +3948,175 @@ function OrgStep() {
 		]
 	})] });
 }
-function ChurchStep() {
-	const addChurch = useLedger((s) => s.addChurch);
+function CreatedIdStep() {
+	const code = useLedger((s) => s.issuedCode);
 	const skip = useLedger((s) => s.skipOnboarding);
-	const [name, setName] = (0, import_react.useState)("");
-	const [leader, setLeader] = (0, import_react.useState)("");
-	const [email, setEmail] = (0, import_react.useState)("");
-	const [link, setLink] = (0, import_react.useState)("");
-	const ready = name.trim().length > 1 && leader.trim().length > 1 && (email.trim() === "" || emailOk(email));
-	if (link) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
-			n: 3,
-			title: "Church leader invite",
-			hint: "They confirm their name on this link. It works on this device."
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+			className: "font-display text-4xl leading-none tracking-tight",
+			children: "Your church ID"
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-			className: "mt-6 break-all rounded-3xl bg-surface px-4 py-4 text-sm",
-			children: link
+			className: "mt-3 text-sm text-muted",
+			children: "Share this code. People request to join with it. They cannot type an ID of their own."
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-6 rounded-3xl bg-surface px-4 py-6 text-center font-display text-4xl tracking-tight",
+			children: code
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "mt-4 flex flex-col gap-3",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-				type: "button",
-				variant: "ghost",
-				onClick: () => void navigator.clipboard?.writeText(link),
-				children: "Copy link"
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-				type: "button",
-				onClick: skip,
-				children: "Continue"
-			})]
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					type: "button",
+					variant: "ghost",
+					onClick: () => code && void navigator.clipboard?.writeText(code),
+					children: "Copy ID"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					type: "button",
+					variant: "ghost",
+					onClick: () => {
+						if (!code) return;
+						if (navigator.share) navigator.share({
+							title: "Tresurely church ID",
+							text: code
+						});
+						else navigator.clipboard?.writeText(code);
+					},
+					children: "Share ID"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					type: "button",
+					onClick: skip,
+					children: "Add churches"
+				})
+			]
 		})
 	] });
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
-		n: 3,
-		title: "First church",
-		hint: "Optional. It sits under the level you just created."
-	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-		className: "mt-6 flex flex-col gap-4",
-		onSubmit: (event) => {
-			event.preventDefault();
-			if (!ready) return;
-			const id = addChurch({
-				name,
-				leaderName: leader,
-				leaderEmail: email
-			});
-			if (id) setLink(joinUrl(id));
-		},
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-				label: "Church name",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
-					value: name,
-					onChange: (event) => setName(event.target.value),
-					placeholder: "St. Brigid"
+}
+function ChurchesStep() {
+	const units = useLedger((s) => s.units);
+	const viewerId = useLedger((s) => s.viewerId);
+	const people = useLedger((s) => s.people);
+	const addSetupUnit = useLedger((s) => s.addSetupUnit);
+	const skip = useLedger((s) => s.skipOnboarding);
+	const viewer = people.find((person) => person.id === viewerId);
+	const parents = units.filter((unit) => unit.kind !== "church" && (unit.id === viewer?.unitId || unit.parentId));
+	const [parentId, setParentId] = (0, import_react.useState)(viewer?.unitId ?? "");
+	const [kind, setKind] = (0, import_react.useState)("church");
+	const [name, setName] = (0, import_react.useState)("");
+	const [city, setCity] = (0, import_react.useState)("");
+	const [leader, setLeader] = (0, import_react.useState)("");
+	const [email, setEmail] = (0, import_react.useState)("");
+	const added = units.filter((unit) => unit.parentId);
+	const ready = name.trim().length > 1 && (kind !== "church" || leader.trim().length > 1);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Shell, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+			className: "font-display text-4xl leading-none tracking-tight",
+			children: "Churches and levels"
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mt-3 text-sm text-muted",
+			children: "Add as many as you need. Each church gets its own ID."
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+			className: "mt-6 flex flex-col gap-4",
+			onSubmit: (event) => {
+				event.preventDefault();
+				if (!ready) return;
+				addSetupUnit({
+					name,
+					city,
+					kind,
+					parentId,
+					leaderName: leader,
+					leaderEmail: email
+				});
+				setName("");
+				setLeader("");
+				setEmail("");
+			},
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Under",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+						className: "h-12 w-full rounded-xl border border-line bg-surface-2 px-3",
+						value: parentId,
+						onChange: (event) => setParentId(event.target.value),
+						children: parents.map((unit) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+							value: unit.id,
+							children: unit.name
+						}, unit.id))
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex flex-wrap gap-2",
+					children: LEVELS.map((level) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Chip, {
+						selected: kind === level.kind,
+						onClick: () => setKind(level.kind),
+						children: level.label
+					}, level.kind))
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Name",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+						value: name,
+						onChange: (event) => setName(event.target.value),
+						placeholder: "St. Brigid"
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "City",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+						value: city,
+						onChange: (event) => setCity(event.target.value),
+						placeholder: "Toronto"
+					})
+				}),
+				kind === "church" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Church leader",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+						value: leader,
+						onChange: (event) => setLeader(event.target.value),
+						placeholder: "Ruth Abebe"
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Leader email, if you have it",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
+						value: email,
+						onChange: (event) => setEmail(event.target.value),
+						placeholder: "ruth@parish.ca",
+						inputMode: "email"
+					})
+				})] }) : null,
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					type: "submit",
+					disabled: !ready,
+					children: "Add another"
 				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-				label: "Church leader",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
-					value: leader,
-					onChange: (event) => setLeader(event.target.value),
-					placeholder: "Ruth Abebe"
-				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-				label: "Leader email, if you have it",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
-					value: email,
-					onChange: (event) => setEmail(event.target.value),
-					placeholder: "ruth@parish.ca",
-					inputMode: "email"
-				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-				type: "submit",
-				disabled: !ready,
-				children: "Add church"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
-				type: "button",
-				variant: "ghost",
-				onClick: skip,
-				children: "Skip for now"
-			})
-		]
-	})] });
+			]
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+			className: "mt-4 flex flex-col gap-2",
+			children: added.map((unit) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+				className: "rounded-2xl bg-surface px-4 py-3 text-sm",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-medium",
+					children: unit.name
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "text-muted",
+					children: [" · ", unit.code]
+				})]
+			}, unit.id))
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+			className: "mt-4",
+			variant: "ghost",
+			onClick: skip,
+			children: "Continue"
+		})
+	] });
 }
 function FundStep() {
 	const createStarterFund = useLedger((s) => s.createStarterFund);
@@ -3740,6 +4303,9 @@ function InviteStep() {
 	const [name, setName] = (0, import_react.useState)("");
 	const [email, setEmail] = (0, import_react.useState)("");
 	const [role, setRole] = (0, import_react.useState)("church_leader");
+	const units = useLedger((s) => s.units);
+	const churches = units.filter((unit) => unit.kind === "church" && unit.code);
+	const [churchId, setChurchId] = (0, import_react.useState)(churches[0]?.id ?? units.find((unit) => unit.code)?.id ?? "");
 	const [fundId, setFundId] = (0, import_react.useState)(programs[0]?.id ?? "");
 	const [links, setLinks] = (0, import_react.useState)([]);
 	const ready = name.trim().length > 1 && (email.trim() === "" || emailOk(email));
@@ -3747,28 +4313,46 @@ function InviteStep() {
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StepLabel, {
 			n: 6,
 			title: "Invite people",
-			hint: "Optional. The link works on this device, because the books stay in the browser."
+			hint: "Pick a church, then add people. The link carries that church ID plus a token."
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 			className: "mt-6 flex flex-col gap-4",
 			onSubmit: (event) => {
 				event.preventDefault();
 				if (!ready) return;
+				const code = units.find((unit) => unit.id === churchId)?.code;
 				const id = inviteSomeone({
 					name,
 					email,
 					role,
+					unitId: churchId,
 					fundId: role === "member" || role === "fund_coordinator" ? fundId : void 0
 				});
-				if (!id) return;
+				if (!id || !code) return;
 				setLinks((current) => [...current, {
 					name: name.trim(),
-					href: joinUrl(id)
+					href: joinUrl(code, id)
 				}]);
 				setName("");
 				setEmail("");
 			},
 			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+					label: "Church",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+						className: "h-12 w-full rounded-xl border border-line bg-surface-2 px-3",
+						value: churchId,
+						onChange: (event) => setChurchId(event.target.value),
+						children: (churches.length > 0 ? churches : units.filter((unit) => unit.code)).map((unit) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+							value: unit.id,
+							children: [
+								unit.name,
+								" · ",
+								unit.code
+							]
+						}, unit.id))
+					})
+				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
 					label: "Name",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextInput, {
@@ -3899,6 +4483,7 @@ function Screen() {
 	if (view.name === "church") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AddChurchScreen, {});
 	if (view.name === "install") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InstallScreen, {});
 	if (view.name === "receipts") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ReceiptsScreen, {});
+	if (view.name === "requests") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JoinRequestsScreen, {});
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MoreScreen, {});
 }
 function StewardApp() {

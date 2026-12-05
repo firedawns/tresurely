@@ -1,8 +1,8 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { J as require_react, S as require_jsx_runtime, b as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
-import { r as Route$1 } from "./router-Dy8XrN8v.mjs";
-import { $ as useLedger, O as emailOk, _ as TextInput, l as Field, r as Button } from "./ui-B0Q5t0Gl.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/join._personId-1BNIzgca.js
+import { n as Route } from "./router-2eRyyFWv.mjs";
+import { K as resolveInvite, O as emailOk, _ as TextInput, l as Field, r as Button, tt as useLedger } from "./ui-C_ebwtPR.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/join._code._token-2R_xqlHB.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function inviteContext(person, people, units, programs) {
@@ -25,9 +25,8 @@ function inviteContext(person, people, units, programs) {
 	};
 }
 function JoinRoute() {
-	const { personId } = Route$1.useParams();
+	const { code, token } = Route.useParams();
 	const navigate = useNavigate();
-	const person = useLedger((s) => s.people.find((item) => item.id === personId));
 	const people = useLedger((s) => s.people);
 	const units = useLedger((s) => s.units);
 	const programs = useLedger((s) => s.programs);
@@ -37,6 +36,7 @@ function JoinRoute() {
 	const [name, setName] = (0, import_react.useState)("");
 	const [email, setEmail] = (0, import_react.useState)("");
 	const [seeded, setSeeded] = (0, import_react.useState)(false);
+	const person = resolveInvite(code, token, units, people) ? people.find((item) => item.id === token) : void 0;
 	(0, import_react.useEffect)(() => {
 		const persist = useLedger.persist;
 		if (!persist) {
@@ -80,7 +80,7 @@ function JoinRoute() {
 					children: "Invite not on this device"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "mt-4 text-sm text-muted",
-					children: "Invites live in the browser that created them. Open the link on that device, or ask for a new one there."
+					children: "An invite link needs the church ID and a token from the device that created it. A church ID on its own does not open the books."
 				})] }) : null,
 				ready && person && context && person.inviteAccepted ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
