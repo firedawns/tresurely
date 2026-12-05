@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { EXPENSE_CATEGORIES, ORG } from "@/lib/ledger/seed";
 import { money, pushDigit, todayISO } from "@/lib/ledger/money";
+import { fundAcceptsClaims } from "@/lib/ledger/scope";
 import { useLedger } from "@/lib/ledger/store";
 import { Button, Chip, Field, Keypad, TextInput } from "./ui";
 
@@ -140,7 +141,7 @@ export function PublicExpense({ programId }: { programId: string }) {
     );
   }
 
-  if (!program || program.closed) {
+  if (!program || !fundAcceptsClaims(program)) {
     return (
       <Shell>
         <h1 className="font-display mt-6 text-3xl tracking-tight">This link is closed</h1>

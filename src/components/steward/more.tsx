@@ -11,9 +11,12 @@ export function MoreScreen() {
   const setHomeMode = useLedger((s) => s.setHomeMode);
   const go = useLedger((s) => s.go);
   const signOut = useLedger((s) => s.signOut);
-  const reset = useLedger((s) => s.reset);
+  const loadDemo = useLedger((s) => s.loadDemo);
+  const clearAll = useLedger((s) => s.clearAll);
+  const books = useLedger((s) => s.books);
+  const [confirmDemo, setConfirmDemo] = useState(false);
   const units = useLedger((s) => s.units);
-  const books = viewer.role === "admin" || viewer.role === "treasurer" || viewer.role === "church_leader";
+  const keepsBooks = viewer.role === "admin" || viewer.role === "treasurer" || viewer.role === "church_leader";
   const treasurer = viewer.role === "treasurer" || viewer.role === "admin";
   const home = units.find((unit) => unit.id === viewer.unitId);
 
@@ -62,7 +65,7 @@ export function MoreScreen() {
             Weekly report
           </Button>
         ) : null}
-        {books ? (
+        {keepsBooks ? (
           <Button variant="ghost" onClick={() => go({ name: "balances" })}>
             Fund balances
           </Button>
@@ -84,8 +87,23 @@ export function MoreScreen() {
         <Button variant="ghost" onClick={signOut}>
           Switch person
         </Button>
-        <button type="button" onClick={reset} className="h-11 text-sm text-muted">
-          Restore sample parish
+        {confirmDemo ? (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              loadDemo();
+              setConfirmDemo(false);
+            }}
+          >
+            Replace these books with the demo
+          </Button>
+        ) : (
+          <Button variant="ghost" onClick={() => setConfirmDemo(true)}>
+            {books === "demo" ? "Reload demo data" : "Load demo data"}
+          </Button>
+        )}
+        <button type="button" onClick={clearAll} className="h-11 text-sm text-muted">
+          Clear all data
         </button>
       </div>
     </div>

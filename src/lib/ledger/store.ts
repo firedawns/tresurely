@@ -21,6 +21,7 @@ import {
   seedRegistrations,
   seedUnits,
 } from "./seed";
+import { blankMeta, emailOk, nextStep, STORAGE_VERSION, type BooksKind, type OnboardingStep } from "./setup";
 import type {
   ApproverSlot,
   Entry,
@@ -47,6 +48,11 @@ type Data = {
   entries: Entry[];
   events: ParishEvent[];
   registrations: Registration[];
+  onboarding: OnboardingStep;
+  currency: string;
+  checklistDismissed: boolean;
+  books: BooksKind;
+  pendingAccount: { name: string; email: string } | null;
 };
 
 export type FundInput = {
@@ -65,6 +71,21 @@ export type ChurchInput = {
   name: string;
   leaderId?: string;
   leaderName?: string;
+  leaderEmail?: string;
+};
+
+export type StarterFundInput = {
+  name: string;
+  purpose: string;
+  budget: number;
+  closesOn: string;
+};
+
+export type InviteInput = {
+  name: string;
+  email: string;
+  role: Role;
+  fundId?: string;
 };
 
 type Ledger = Data & {
@@ -100,6 +121,16 @@ type Ledger = Data & {
   ) => void;
   addChurch: (input: ChurchInput) => void;
   addUnitPerson: (name: string, role: Role, unitId: string) => string | null;
+  startSetup: () => void;
+  saveAccount: (name: string, email: string) => void;
+  saveOrg: (input: { name: string; kind: Unit["kind"]; currency: string }) => void;
+  skipOnboarding: () => void;
+  createStarterFund: (input: StarterFundInput) => string | null;
+  inviteSomeone: (input: InviteInput) => string | null;
+  acceptInvite: (personId: string) => boolean;
+  loadDemo: () => void;
+  clearAll: () => void;
+  dismissChecklist: () => void;
   recordGift: (programId: string, draft: GiftDraft) => void;
   submitPublicExpense: (programId: string, draft: PublicExpenseDraft) => boolean;
   register: (eventId: string, headcount: number, note: string) => void;
@@ -154,6 +185,21 @@ function blankEntry(
 
 function fresh(): Data {
   return {
+    viewerId: "",
+    signedIn: false,
+    homeMode: "dashboard",
+    units: [],
+    people: [],
+    programs: [],
+    entries: [],
+    events: [],
+    registrations: [],
+    ...blankMeta(),
+  };
+}
+
+function demoBooks(): Data {
+  return {
     viewerId: ADMIN_ID,
     signedIn: false,
     homeMode: "dashboard",
@@ -163,6 +209,11 @@ function fresh(): Data {
     entries: seedEntries(),
     events: seedEvents(),
     registrations: seedRegistrations(),
+    onboarding: "done",
+    currency: "CAD",
+    checklistDismissed: true,
+    books: "demo",
+    pendingAccount: null,
   };
 }
 
@@ -618,15 +669,27 @@ export const useLedger = create<Ledger>()(
             set({ notice: "Name the church leader." });
             return;
           }
-          people = [...people, { id: uid(), name: leaderName, role: "church_leader", bands: [], unitId: churchId }];
+          people = [
+            ...people,
+            {
+              id: uid(),
+              name: leaderName,
+              email: input.leaderEmail?.trim() || undefined,
+              role: "church_leader",
+              bands: [],
+              unitId: churchId,
+            },
+          ];
         }
         const church: Unit = { id: churchId, name, kind: "church", parentId: viewer.unitId };
+        const settingUp = state.onboarding !== "done";
         set({
           units: [...state.units, church],
           people,
           notice: `${church.name} is under you. ${leaderName} can sign in as church leader.`,
-          view: { name: "tree" },
-          history: [],
+          ...(settingUp
+            ? { onboarding: "fund" as const }
+            : { view: { name: "tree" as const }, history: [] }),
         });
       },
       addUnitPerson: (name, role, unitId) => {
@@ -721,24 +784,171 @@ export const useLedger = create<Ledger>()(
           notice: "Registration removed.",
         });
       },
-      reset: () => {
-        const signedIn = get().signedIn;
-        const homeMode = get().homeMode;
-        const viewerId = get().people.some((person) => person.id === get().viewerId) ? get().viewerId : ADMIN_ID;
+      startSetup: () => set({ onboarding: "account", notice: null }),
+      saveAccount: (name, email) => {
+        const trimmed = name.trim();
+        if (!trimmed || !emailOk(email)) {
+          set({ notice: "Add your name and a real email. Tresurely does not send a code." });
+          return;
+        }
+        set({ pendingAccount: { name: trimmed, email: email.trim() }, onboarding: "org", notice: null });
+      },
+      saveOrg: (input) => {
+        const pending = get().pendingAccount;
+        const name = input.name.trim();
+        if (!pending || !name) {
+          set({ notice: "Name the organization." });
+          return;
+        }
+        const unitId = uid();
+        const personId = uid();
+        const unit: Unit = { id: unitId, name, kind: input.kind, parentId: null };
+        const person: Person = {
+          id: personId,
+          name: pending.name,
+          email: pending.email,
+          role: "treasurer",
+          bands: [],
+          unitId,
+        };
         set({
-          ...fresh(),
-          signedIn,
-          homeMode,
-          viewerId,
+          units: [unit],
+          people: [person],
+          viewerId: personId,
+          signedIn: true,
+          currency: input.currency || "CAD",
+          books: "own",
+          pendingAccount: null,
+          onboarding: "church",
+          notice: null,
           view: { name: "home" },
           history: [],
-          notice: "Sample parish restored.",
+        });
+      },
+      skipOnboarding: () => {
+        const step = nextStep(get().onboarding);
+        if (step === get().onboarding) return;
+        set({ onboarding: step, notice: null, view: { name: "home" }, history: [] });
+      },
+      createStarterFund: (input) => {
+        const state = get();
+        const viewer = viewerOf(state);
+        const name = input.name.trim();
+        const purpose = input.purpose.trim();
+        if (!viewer || !name || !purpose) {
+          set({ notice: "Name the fund and say what it is for." });
+          return null;
+        }
+        const program: Program = {
+          id: uid(),
+          name,
+          purpose,
+          band: "General",
+          budget: Math.max(0, Math.round(input.budget)),
+          unitId: viewer.unitId,
+          closed: false,
+          closesOn: input.closesOn || undefined,
+          coordinatorId: null,
+          creatorId: null,
+          memberIds: [],
+          primary: { approverId: "", backupId: "" },
+          extraLevels: [],
+        };
+        set({
+          programs: [...state.programs, program],
+          notice: `${program.name} is open.`,
+        });
+        return program.id;
+      },
+      inviteSomeone: (input) => {
+        const state = get();
+        const viewer = viewerOf(state);
+        const name = input.name.trim();
+        if (!viewer || (viewer.role !== "treasurer" && viewer.role !== "admin" && viewer.role !== "church_leader")) {
+          set({ notice: "A treasurer invites people." });
+          return null;
+        }
+        if (!name) return null;
+        if (input.email.trim() && !emailOk(input.email)) {
+          set({ notice: "That email does not look usable." });
+          return null;
+        }
+        const churches = state.units.filter(
+          (unit) => unit.kind === "church" && isInSubtree(state.units, viewer.unitId, unit.id),
+        );
+        const unitId = input.role === "church_leader" && churches.length > 0 ? churches[churches.length - 1]!.id : viewer.unitId;
+        const person: Person = {
+          id: uid(),
+          name,
+          email: input.email.trim() || undefined,
+          role: input.role,
+          bands: [],
+          unitId,
+        };
+        let programs = state.programs;
+        if (input.fundId && input.role === "member") {
+          programs = programs.map((program) =>
+            program.id === input.fundId && canSeeProgram(viewer, program, state.units)
+              ? { ...program, memberIds: program.memberIds.includes(person.id) ? program.memberIds : [...program.memberIds, person.id] }
+              : program,
+          );
+        }
+        if (input.fundId && input.role === "fund_coordinator") {
+          programs = programs.map((program) =>
+            program.id === input.fundId && canSeeProgram(viewer, program, state.units)
+              ? { ...program, coordinatorId: person.id }
+              : program,
+          );
+        }
+        set({
+          people: [...state.people, person],
+          programs,
+          notice: `${person.name} can open their invite link on this device.`,
+        });
+        return person.id;
+      },
+      acceptInvite: (personId) => {
+        const person = get().people.find((item) => item.id === personId);
+        if (!person) return false;
+        set({
+          viewerId: person.id,
+          signedIn: true,
+          onboarding: "done",
+          view: { name: "home" },
+          history: [],
+          notice: `Signed in as ${person.name}.`,
+        });
+        return true;
+      },
+      loadDemo: () => {
+        set({
+          ...demoBooks(),
+          view: { name: "home" },
+          history: [],
+          notice: "Demo books loaded. Pick a person. Nothing here is your parish.",
+        });
+      },
+      clearAll: () => {
+        set({
+          ...fresh(),
+          view: { name: "home" },
+          history: [],
+          notice: null,
+        });
+      },
+      dismissChecklist: () => set({ checklistDismissed: true }),
+      reset: () => {
+        set({
+          ...demoBooks(),
+          view: { name: "home" },
+          history: [],
+          notice: "Demo books loaded again.",
         });
       },
     }),
     {
       name: "steward-ledger-v1",
-      version: 4,
+      version: STORAGE_VERSION,
       skipHydration: true,
       partialize: (state) => ({
         viewerId: state.viewerId,
@@ -750,33 +960,45 @@ export const useLedger = create<Ledger>()(
         entries: state.entries,
         events: state.events,
         registrations: state.registrations,
+        onboarding: state.onboarding,
+        currency: state.currency,
+        checklistDismissed: state.checklistDismissed,
+        books: state.books,
+        pendingAccount: state.pendingAccount,
       }),
       merge: (persisted, current) => {
         const saved = persisted as Partial<Data> | undefined;
-        if (!saved?.people || !saved.programs || !saved.entries || !saved.units || !saved.viewerId) return current;
+        if (!saved || !Array.isArray(saved.people) || !Array.isArray(saved.units) || !saved.onboarding) return current;
         return {
           ...current,
-          viewerId: saved.viewerId,
+          viewerId: saved.viewerId ?? "",
           signedIn: saved.signedIn ?? false,
           homeMode: saved.homeMode ?? "dashboard",
           units: saved.units,
           people: saved.people,
-          programs: saved.programs,
-          entries: saved.entries,
-          events: saved.events ?? seedEvents(),
+          programs: saved.programs ?? [],
+          entries: saved.entries ?? [],
+          events: saved.events ?? [],
           registrations: saved.registrations ?? [],
+          onboarding: saved.onboarding,
+          currency: saved.currency ?? "CAD",
+          checklistDismissed: saved.checklistDismissed ?? false,
+          books: saved.books ?? (saved.people.length === 0 ? "empty" : "own"),
+          pendingAccount: saved.pendingAccount ?? null,
         };
       },
       migrate: (persisted, version) => {
-        if (version < 4) return fresh();
+        if (version < STORAGE_VERSION) return fresh();
         return persisted as Data;
       },
     },
   ),
 );
 
+const NOBODY: Person = { id: "", name: "", role: "member", bands: [], unitId: "" };
+
 export function useViewer() {
-  return useLedger((s) => s.people.find((p) => p.id === s.viewerId) ?? s.people[0]!);
+  return useLedger((s) => s.people.find((p) => p.id === s.viewerId) ?? s.people[0] ?? NOBODY);
 }
 
 function applyCoordinator(state: Ledger, coordinatorId: string | null, rootId: string): { people: Person[] } | null {

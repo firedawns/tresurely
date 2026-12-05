@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as GiveProgramIdRouteImport } from './routes/give.$programId'
+import { Route as JoinPersonIdRouteImport } from './routes/join.$personId'
 import { Route as SpendProgramIdRouteImport } from './routes/spend.$programId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const GiveProgramIdRoute = GiveProgramIdRouteImport.update({
   path: '/give/$programId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinPersonIdRoute = JoinPersonIdRouteImport.update({
+  id: '/join/$personId',
+  path: '/join/$personId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpendProgramIdRoute = SpendProgramIdRouteImport.update({
   id: '/spend/$programId',
   path: '/spend/$programId',
@@ -32,30 +38,39 @@ const SpendProgramIdRoute = SpendProgramIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/give/$programId': typeof GiveProgramIdRoute
+  '/join/$personId': typeof JoinPersonIdRoute
   '/spend/$programId': typeof SpendProgramIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/give/$programId': typeof GiveProgramIdRoute
+  '/join/$personId': typeof JoinPersonIdRoute
   '/spend/$programId': typeof SpendProgramIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/give/$programId': typeof GiveProgramIdRoute
+  '/join/$personId': typeof JoinPersonIdRoute
   '/spend/$programId': typeof SpendProgramIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/give/$programId' | '/spend/$programId'
+  fullPaths: '/' | '/give/$programId' | '/join/$personId' | '/spend/$programId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/give/$programId' | '/spend/$programId'
-  id: '__root__' | '/' | '/give/$programId' | '/spend/$programId'
+  to: '/' | '/give/$programId' | '/join/$personId' | '/spend/$programId'
+  id:
+    | '__root__'
+    | '/'
+    | '/give/$programId'
+    | '/join/$personId'
+    | '/spend/$programId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GiveProgramIdRoute: typeof GiveProgramIdRoute
+  JoinPersonIdRoute: typeof JoinPersonIdRoute
   SpendProgramIdRoute: typeof SpendProgramIdRoute
 }
 
@@ -75,6 +90,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GiveProgramIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join/$personId': {
+      id: '/join/$personId'
+      path: '/join/$personId'
+      fullPath: '/join/$personId'
+      preLoaderRoute: typeof JoinPersonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/spend/$programId': {
       id: '/spend/$programId'
       path: '/spend/$programId'
@@ -88,6 +110,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GiveProgramIdRoute: GiveProgramIdRoute,
+  JoinPersonIdRoute: JoinPersonIdRoute,
   SpendProgramIdRoute: SpendProgramIdRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Calendar, Home, Inbox, Landmark, Menu, Receipt, Users } from "lucide-react";
 import { queueFor } from "@/lib/ledger/chain";
+import { setMoneyCurrency } from "@/lib/ledger/money";
 import { previewPathPrefix } from "@/lib/preview-path-prefix";
 import { useLedger, useViewer } from "@/lib/ledger/store";
 import type { View } from "@/lib/ledger/types";
@@ -24,6 +25,7 @@ import {
   RequestScreen,
 } from "./screens";
 import { SimpleHome } from "./simple";
+import { WelcomeScreen } from "./welcome";
 
 function viewKey(view: View): string {
   if (view.name === "program" || view.name === "request" || view.name === "event" || view.name === "fund") {
@@ -71,12 +73,22 @@ export function StewardApp() {
   const dismiss = useLedger((s) => s.dismissNotice);
   const root = useLedger((s) => s.root);
   const signedIn = useLedger((s) => s.signedIn);
+  const onboarding = useLedger((s) => s.onboarding);
+  const currency = useLedger((s) => s.currency);
   const viewer = useViewer();
   const units = useLedger((s) => s.units);
   const queueCount = useLedger((s) => queueFor(viewer, s.entries, s.programs, units).actionable.length);
+  const [ready, setReady] = useState(() => useLedger.persist.hasHydrated());
 
   useEffect(() => {
-    void useLedger.persist.rehydrate();
+    setMoneyCurrency(currency);
+  }, [currency]);
+
+  useEffect(() => {
+    const pending = useLedger.persist.rehydrate();
+    if (pending && typeof (pending as Promise<void>).then === "function") {
+      void (pending as Promise<void>).then(() => setReady(true));
+    } else setReady(true);
     if (!("serviceWorker" in navigator)) return;
     const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
     void navigator.serviceWorker.register(`${prefix}/sw.js`).catch(() => undefined);
@@ -86,7 +98,9 @@ export function StewardApp() {
     window.scrollTo(0, 0);
   }, [view]);
 
-  if (!signedIn) return <LoginScreen />;
+  if (!ready) return <div className="min-h-dvh bg-bg" />;
+  if (onboarding !== "done") return <WelcomeScreen />;
+  if (!signedIn || !viewer.id) return <LoginScreen />;
 
   const home = { name: "home" as const, label: "Home", icon: Home, badge: 0 };
   const more = { name: "more" as const, label: "More", icon: Menu, badge: 0 };

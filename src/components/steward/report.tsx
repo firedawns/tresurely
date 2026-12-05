@@ -67,6 +67,11 @@ export function ReportScreen() {
             Next
           </Button>
         </div>
+        {rows.length === 0 ? (
+          <p className="rounded-3xl border border-line px-4 py-6 text-sm text-muted">
+            Nothing to report yet. Claims appear here after a fund has an expense in this week.
+          </p>
+        ) : null}
         {rows.map((row) => (
           <article key={row.programId} className="report-card rounded-3xl bg-surface p-4">
             <h2 className="font-medium">{row.name}</h2>
@@ -151,6 +156,11 @@ export function BalancesScreen() {
             {approved.length} approved claims · {marked.length} marked paid outside the app.
           </p>
         </section>
+        {list.length === 0 ? (
+          <p className="rounded-3xl border border-line px-4 py-6 text-sm text-muted">
+            No fund balances yet. Create a fund and the target, gifts, and approved claims will show here.
+          </p>
+        ) : null}
         {list.map((program) => {
           const committed = committedOn(entries, program.id);
           const waiting = pendingOn(entries, program.id);

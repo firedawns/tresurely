@@ -15,6 +15,7 @@ export function Progress({ spent, budget }: { spent: number; budget: number }) {
 }
 
 export function BudgetLine({ spent, budget }: { spent: number; budget: number }) {
+  if (budget <= 0) return <p className="text-sm text-muted">No target set</p>;
   const left = budget - spent;
   return (
     <p className="text-sm text-muted">

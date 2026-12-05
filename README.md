@@ -2,7 +2,15 @@
 
 Parish treasury for a church family. Fast to log, clear to approve, and it does not move money.
 
-Steward is a phone-sized demo. Sample books live in the browser. Nothing is sent to a server, and there is no real sign-in provider. Amounts are Canadian dollars.
+Steward is a phone-sized app. A new browser starts empty. Nothing is sent to a server, and there is no password, code, or Google sign-in. The default currency is Canadian dollars.
+
+## First visit
+
+The welcome screen offers **Get started** and **Load demo data**. Get started asks for the treasurer’s name and email, then the organization name, its level (country, province or region, city, or local church), and a currency. The next three steps can be skipped: a church and its leader, a first fund (name, purpose, optional target and close date) with its expense link, and invite links for a church leader, coordinator, or member.
+
+The dashboard then shows a Getting started list until it is dismissed. Members only see funds they were invited to. Invite links work on the device that created them, because the books stay in the browser.
+
+**Load demo data** fills the sample church family. **Clear all data**, on More, returns to the welcome screen. Books saved by the previous demo (storage version 4) are cleared on open so they do not look like a parish you created. Load demo data to see that sample again.
 
 The sample tree is Canada, then Ontario, then the cities Toronto and London. Toronto holds St. Brigid and St. Anne. London holds St. Paul. A person sees their own level and the units under it. They do not see the level above them, or a sibling region.
 
@@ -25,7 +33,7 @@ A treasurer adds a fund (name, purpose, required approver, backup, up to two ext
 
 The treasurer is always the last approver. A treasurer can sign for a fund under their level, and cannot sign their own claim. Closing a fund turns off its expense link (`/spend/…`), which accepts claims for that fund only.
 
-Old books saved in this browser before the church family are replaced with this sample the next time the app opens. Use Restore sample parish on More to load it again.
+On More, Load demo data replaces whatever is on this device with the sample. Clear all data wipes it and returns to the welcome screen.
 
 ## Money
 
@@ -38,4 +46,4 @@ npm install
 npm run dev
 ```
 
-Sample data loads in the browser and stays on that device.
+The books stay in the browser. A first visit opens the welcome screen.

@@ -15,6 +15,8 @@ import {
   visiblePrograms,
 } from "@/lib/ledger/select";
 import { canAddFund, canManageFund, canSeeEntry, churchesInScope, treasurerCovers, visibleEntries, visiblePeople } from "@/lib/ledger/scope";
+import { emailOk, gettingStarted } from "@/lib/ledger/setup";
+import { joinUrl } from "@/lib/ledger/links";
 import { BANDS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, ORG, ROLES } from "@/lib/ledger/seed";
 import { canSeeProgram, useLedger, useViewer, type ClaimDraft, type Draft } from "@/lib/ledger/store";
 import { ChurchChips } from "./org";
@@ -54,6 +56,8 @@ export function HomeScreen() {
           {viewer.name.split(" ")[0]}
         </button>
       </header>
+
+      <GettingStartedCard />
 
       {viewer.role === "treasurer" ? (
         <section className="rounded-3xl bg-surface p-5">
@@ -183,9 +187,13 @@ export function HomeScreen() {
             All
           </button>
         </div>
-        {mine.slice(0, 4).map((program) => (
-          <ProgramCard key={program.id} programId={program.id} showChurch={manyChurches} />
-        ))}
+        {mine.length === 0 ? (
+          <p className="rounded-3xl border border-line px-4 py-6 text-sm text-muted">
+            No funds yet. Add a fund when you are ready to take an expense. Members only see funds they are invited to.
+          </p>
+        ) : (
+          mine.slice(0, 4).map((program) => <ProgramCard key={program.id} programId={program.id} showChurch={manyChurches} />)
+        )}
       </section>
 
       {viewer.role === "treasurer" || viewer.role === "admin" ? (
@@ -302,7 +310,11 @@ export function ProgramsScreen({ tab = false }: { tab?: boolean }) {
         {list.map((program) => (
           <ProgramCard key={program.id} programId={program.id} showChurch={manyChurches} />
         ))}
-        {list.length === 0 ? <p className="py-6 text-sm text-muted">Nothing in this band yet.</p> : null}
+        {list.length === 0 ? (
+          <p className="rounded-3xl border border-line px-4 py-6 text-sm text-muted">
+            No funds in this view. Add a fund to open an expense link, or clear the church filter.
+          </p>
+        ) : null}
       </div>
       {canAddFund(viewer) ? (
         <div className="flex flex-col gap-3 px-4 pt-6 pb-4">
@@ -622,7 +634,9 @@ export function ApprovalsScreen({ tab = false }: { tab?: boolean }) {
       )}
       <div className="flex flex-col px-4 pt-2">
         {queue.actionable.length === 0 && queue.blocked.length === 0 ? (
-          <p className="py-10 text-sm text-muted">Nothing is waiting on you.</p>
+          <p className="rounded-3xl border border-line px-4 py-6 text-sm text-muted">
+            Nothing is waiting on you. Claims show up here after someone submits an expense to a fund you can see.
+          </p>
         ) : null}
         {queue.actionable.map((entry) => (
           <EntryRow key={entry.id} entry={entry} />
@@ -872,7 +886,11 @@ export function ActivityScreen({ tab = false }: { tab?: boolean }) {
         {rows.map((entry) => (
           <EntryRow key={entry.id} entry={entry} />
         ))}
-        {rows.length === 0 ? <p className="py-8 text-sm text-muted">Nothing here yet.</p> : null}
+        {rows.length === 0 ? (
+          <p className="rounded-3xl border border-line px-4 py-6 text-sm text-muted">
+            No transactions yet. Record a gift or submit an expense and it will show up here.
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -968,18 +986,80 @@ function PersonCard({ personId }: { personId: string }) {
   );
 }
 
+function GettingStartedCard() {
+  const dismissed = useLedger((s) => s.checklistDismissed);
+  const dismiss = useLedger((s) => s.dismissChecklist);
+  const books = useLedger((s) => s.books);
+  const units = useLedger((s) => s.units);
+  const people = useLedger((s) => s.people);
+  const programs = useLedger((s) => s.programs);
+  const entries = useLedger((s) => s.entries);
+  const go = useLedger((s) => s.go);
+  if (books !== "own" || dismissed) return null;
+  const items = gettingStarted({ units, people, programs, entries });
+  const finished = items.filter((item) => item.done).length;
+  return (
+    <section className="rounded-3xl bg-surface p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-medium">Getting started</h2>
+        <button type="button" className="text-sm text-muted" onClick={dismiss}>
+          Dismiss
+        </button>
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        {finished} of {items.length} done
+      </p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              className="w-full text-left"
+              onClick={() => {
+                if (item.id === "fund") go({ name: "fund", id: "new" });
+                if (item.id === "church") go({ name: "church" });
+                if (item.id === "invite") go({ name: "invite" });
+                if (item.id === "entry") go({ name: "entry", kind: "income" });
+              }}
+            >
+              <span className={item.done ? "text-muted" : "font-medium"}>{item.done ? `Done · ${item.label}` : item.label}</span>
+              <span className="block text-sm text-muted">{item.hint}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function InviteScreen() {
   const viewer = useViewer();
   const invite = useLedger((s) => s.invite);
+  const inviteSomeone = useLedger((s) => s.inviteSomeone);
+  const programs = useLedger((s) => s.programs);
+  const [link, setLink] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState<Role>("member");
   const [bands, setBands] = useState<string[]>(["Youth"]);
+
+  if (viewer.role === "treasurer" || viewer.role === "church_leader") {
+    return (
+      <InviteLinkForm
+        programs={programs}
+        onCreate={(input) => {
+          const id = inviteSomeone(input);
+          setLink(id ? joinUrl(id) : "");
+        }}
+        link={link}
+      />
+    );
+  }
 
   if (viewer.role !== "admin") {
     return (
       <div>
         <BackHeader title="Add a person" />
-        <p className="px-4 py-8 text-sm text-muted">Only an admin adds people.</p>
+        <p className="px-4 py-8 text-sm text-muted">Ask a treasurer to invite you. You only see funds you are added to.</p>
       </div>
     );
   }
@@ -1023,6 +1103,87 @@ export function InviteScreen() {
         <Button type="submit" disabled={!name.trim() || bands.length === 0}>
           Add person
         </Button>
+      </form>
+    </div>
+  );
+}
+
+function InviteLinkForm({
+  programs,
+  onCreate,
+  link,
+}: {
+  programs: Program[];
+  onCreate: (input: { name: string; email: string; role: Role; fundId?: string }) => void;
+  link: string;
+}) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<Role>("church_leader");
+  const [fundId, setFundId] = useState(programs[0]?.id ?? "");
+  const ready = name.trim().length > 1 && (email.trim() === "" || emailOk(email));
+  return (
+    <div>
+      <BackHeader title="Invite someone" hint="The link works on this device" />
+      <form
+        className="flex flex-col gap-4 px-4 pt-3 pb-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready) return;
+          onCreate({
+            name,
+            email,
+            role,
+            fundId: role === "member" || role === "fund_coordinator" ? fundId : undefined,
+          });
+          setName("");
+          setEmail("");
+        }}
+      >
+        <Field label="Name">
+          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="Imani Brooks" />
+        </Field>
+        <Field label="Email, if you have it">
+          <TextInput value={email} onChange={(event) => setEmail(event.target.value)} placeholder="imani@parish.ca" inputMode="email" />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["church_leader", "Church leader"],
+              ["fund_coordinator", "Coordinator"],
+              ["member", "Member"],
+            ] as const
+          ).map(([value, label]) => (
+            <Chip key={value} selected={role === value} onClick={() => setRole(value)}>
+              {label}
+            </Chip>
+          ))}
+        </div>
+        {role !== "church_leader" && programs.length > 0 ? (
+          <Field label="Fund they can see">
+            <select
+              className="h-12 w-full rounded-xl border border-line bg-surface-2 px-3"
+              value={fundId}
+              onChange={(event) => setFundId(event.target.value)}
+            >
+              {programs.map((program) => (
+                <option key={program.id} value={program.id}>
+                  {program.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : null}
+        <Button type="submit" disabled={!ready}>
+          Create invite link
+        </Button>
+        {link ? <p className="break-all text-sm text-muted">{link}</p> : null}
+        {link ? (
+          <Button type="button" variant="ghost" onClick={() => void navigator.clipboard?.writeText(link)}>
+            Copy link
+          </Button>
+        ) : null}
+        <p className="text-sm text-muted">Members only see the fund you attach. There is no email server, so copy the link.</p>
       </form>
     </div>
   );
