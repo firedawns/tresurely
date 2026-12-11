@@ -4,7 +4,7 @@ import { todayISO } from "@/lib/ledger/money";
 import { localDirectory } from "@/lib/ledger/directory";
 import { searchChurches, signUpWithPassword } from "@/lib/ledger/remote-api";
 import { supabaseConfigured } from "@/lib/supabase/client";
-import { CURRENCIES, LEVELS, emailOk } from "@/lib/ledger/setup";
+import { CURRENCIES, LEVELS, emailOk, normalizeEmail, profileBlockReason } from "@/lib/ledger/setup";
 import { useLedger } from "@/lib/ledger/store";
 import type { Role, UnitKind } from "@/lib/ledger/types";
 import { Button, Chip, Field, TextInput } from "./ui";
@@ -70,37 +70,83 @@ function AccountStep() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const shared = supabaseConfigured();
-  const ready = name.trim().length > 1 && emailOk(email) && (!shared || password.length >= 6);
+  const trimmedName = name.trim();
+  const ready = trimmedName.length > 1 && emailOk(email) && (!shared || password.length >= 6);
+  const hint =
+    shared && !error && !ready && (name.length > 0 || email.length > 0 || password.length > 0)
+      ? profileBlockReason(name, email, password, true)
+      : null;
+  const change = (set: (value: string) => void) => (event: { target: { value: string } }) => {
+    set(event.target.value);
+    if (error) setError("");
+  };
   return (
     <Shell>
       <StepLabel n={1} title="Your name" hint="Next you will enter a church ID, or set up a new church." />
       <form
         className="mt-6 flex flex-col gap-4"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (!ready) return;
+          if (submitting) return;
+          const nameToSave = name.trim();
+          const emailToSave = shared ? normalizeEmail(email) : email.trim();
+          const reason = profileBlockReason(nameToSave, emailToSave, password, shared);
+          if (reason) {
+            if (shared) setError(reason);
+            return;
+          }
           void (async () => {
             if (shared) {
-              const message = await signUpWithPassword(name, email, password);
-              if (message) {
-                setError(message);
+              setSubmitting(true);
+              try {
+                const message = await signUpWithPassword(nameToSave, emailToSave, password);
+                if (message) {
+                  setError(message);
+                  return;
+                }
+              } catch (caught) {
+                const message = caught instanceof Error ? caught.message : "";
+                setError(message || "Could not create the account. Check the connection and try again.");
                 return;
+              } finally {
+                setSubmitting(false);
               }
             }
-            saveAccount(name, email);
+            saveAccount(nameToSave, emailToSave);
+            if (useLedger.getState().onboarding === "account") {
+              setError(useLedger.getState().notice ?? "Add your name and a real email.");
+            }
           })();
         }}
       >
         <Field label="Your name">
-          <TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="Thomas Reid" />
+          <TextInput value={name} onChange={change(setName)} autoComplete="name" placeholder="Thomas Reid" />
         </Field>
         <Field label="Email">
-          <TextInput value={email} onChange={(event) => setEmail(event.target.value)} placeholder="thomas@parish.ca" inputMode="email" />
+          <TextInput
+            value={email}
+            onChange={change(setEmail)}
+            placeholder="thomas@parish.ca"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
         </Field>
         {shared ? (
           <Field label="Password">
-            <TextInput type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" />
+            <TextInput
+              type="password"
+              value={password}
+              onChange={change(setPassword)}
+              autoComplete="new-password"
+              placeholder="At least 6 characters"
+            />
           </Field>
         ) : null}
         <p className="text-sm text-muted">
@@ -108,12 +154,18 @@ function AccountStep() {
             ? "Email and password, for this shared demo. No codes and no Google sign-in."
             : "No password, no code, and no Google sign-in. The email is how people know the account. Sign-in on this device is still picking your name."}
         </p>
-        {error ? <p className="text-sm text-bad">{error}</p> : null}
-        <Button type="submit" disabled={!ready}>
-          Continue
+        {error ? (
+          <p role="alert" className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-bad">
+            {error}
+          </p>
+        ) : hint ? (
+          <p className="text-sm text-muted">{hint}</p>
+        ) : null}
+        <Button type="submit" disabled={shared ? submitting : !ready}>
+          {shared && submitting ? "Creating account…" : "Continue"}
         </Button>
         {shared ? (
-          <Button type="button" variant="ghost" onClick={showSignIn}>
+          <Button type="button" variant="ghost" onClick={showSignIn} disabled={submitting}>
             Already have an account? Sign in
           </Button>
         ) : null}
