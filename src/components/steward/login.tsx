@@ -14,6 +14,7 @@ export function LoginScreen() {
 }
 
 function EmailLogin() {
+  const startSetup = useLedger((s) => s.startSetup);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -44,6 +45,9 @@ function EmailLogin() {
           {error ? <p className="text-sm text-bad">{error}</p> : null}
           <Button type="submit" disabled={!ready}>
             Sign in
+          </Button>
+          <Button type="button" variant="ghost" onClick={startSetup}>
+            New here? Create an account
           </Button>
         </form>
       </div>

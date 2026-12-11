@@ -35,6 +35,7 @@ export function WelcomeScreen() {
 
 function Intro() {
   const startSetup = useLedger((s) => s.startSetup);
+  const showSignIn = useLedger((s) => s.openLeaderSignIn);
   const loadDemo = useLedger((s) => s.loadDemo);
   const shared = supabaseConfigured();
   return (
@@ -48,6 +49,11 @@ function Intro() {
       </p>
       <div className="mt-8 flex flex-col gap-3">
         <Button onClick={startSetup}>Get started</Button>
+        {shared ? (
+          <Button variant="ghost" onClick={showSignIn}>
+            Already have an account? Sign in
+          </Button>
+        ) : null}
         <Button variant="ghost" onClick={loadDemo}>
           Load demo data
         </Button>
@@ -59,6 +65,7 @@ function Intro() {
 
 function AccountStep() {
   const saveAccount = useLedger((s) => s.saveAccount);
+  const showSignIn = useLedger((s) => s.openLeaderSignIn);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -105,6 +112,11 @@ function AccountStep() {
         <Button type="submit" disabled={!ready}>
           Continue
         </Button>
+        {shared ? (
+          <Button type="button" variant="ghost" onClick={showSignIn}>
+            Already have an account? Sign in
+          </Button>
+        ) : null}
       </form>
     </Shell>
   );

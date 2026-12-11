@@ -1,3 +1,4 @@
+import { readableAuthError } from "./auth-error";
 import type { DirectoryUnit } from "./directory";
 import type { JoinRequest } from "./types";
 import {
@@ -43,7 +44,7 @@ export async function signUpWithPassword(name: string, email: string, password: 
     password,
     options: { data: { name: name.trim() } },
   });
-  if (error) return error.message;
+  if (error) return readableAuthError(error);
   const session = await remoteSession();
   if (!session) return "Check your email to confirm the account, or turn off email confirmation for this demo.";
   return null;
@@ -53,7 +54,7 @@ export async function signInWithPassword(email: string, password: string): Promi
   const db = supabase();
   if (!db) return "Supabase is not configured.";
   const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
-  return error ? error.message : null;
+  return readableAuthError(error);
 }
 
 export async function signOutRemote(): Promise<void> {
