@@ -52,11 +52,48 @@ export function blankMeta(): SetupMeta {
   };
 }
 
+/** Zero-width characters mobile keyboards sometimes leave in an email. */
+const INVISIBLE = /[\u200B-\u200D\uFEFF\u2060\u00AD]/g;
+
+/** Trim, drop invisible characters, and lowercase. Safe to send to Supabase. */
+export function normalizeEmail(value: string): string {
+  return value.replace(INVISIBLE, "").trim().toLowerCase();
+}
+
 export function emailOk(value: string): boolean {
-  const text = value.trim();
+  const text = value.replace(INVISIBLE, "").trim();
   if (text.length < 5 || text.length > 120 || text.includes(" ")) return false;
   const at = text.indexOf("@");
   return at > 0 && text.indexOf(".", at) > at + 1;
+}
+
+/**
+ * Account and church-id are in progress. A Supabase session must not move them:
+ * sign-up has not finished choosing a church yet.
+ */
+export function profileStepPinned(step: OnboardingStep): boolean {
+  return step === "account" || step === "church-id";
+}
+
+/** Why Continue cannot advance. Null when the account step is ready to submit. */
+export function profileBlockReason(
+  name: string,
+  email: string,
+  password: string,
+  needsPassword: boolean,
+): string | null {
+  const trimmed = name.trim();
+  if (trimmed.length <= 1)
+    return trimmed.length === 0 ? "Add your name." : "Name needs at least two letters.";
+  if (!emailOk(email)) {
+    const cleaned = email.replace(INVISIBLE, "").trim();
+    if (!cleaned) return "Add your email.";
+    if (cleaned.includes(" "))
+      return "That email has a space in it. Delete the space and try again.";
+    return "That email does not look usable.";
+  }
+  if (needsPassword && password.length < 6) return "Password needs at least 6 characters.";
+  return null;
 }
 
 /** Steps after the account and the organization can be skipped. */

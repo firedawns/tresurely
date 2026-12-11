@@ -1,7 +1,15 @@
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { pullLedger, pushLedger, remoteSession, type RemoteSession } from "./remote-api";
 import { stampSession, type LedgerSlice } from "./remote-map";
+import { profileStepPinned } from "./setup";
 import { useLedger } from "./store";
+
+let kickPull: (() => void) | null = null;
+
+/** Run a sync pull now. Used after sign-in so the screen does not wait on the poll. */
+export function kickRemoteSync(): void {
+  kickPull?.();
+}
 
 function sliceOf(state: {
   units: LedgerSlice["units"];
@@ -34,15 +42,31 @@ export function startRemoteSync(): () => void {
   let lastSlice: LedgerSlice | null = null;
   let session: RemoteSession | null = null;
   let timer = 0;
+  let pulling = false;
 
   const apply = (slice: LedgerSlice) => {
     const state = useLedger.getState();
     const people = stampSession(slice.people, session);
-    const mine = session ? people.find((person) => person.authUserId === session?.userId) : undefined;
-    const ownRequest = session
-      ? slice.joinRequests.find((request) => request.email.toLowerCase() === session?.email.toLowerCase())
+    const mine = session
+      ? people.find((person) => person.authUserId === session?.userId)
       : undefined;
-    const inSetup = ["created-id", "churches", "church", "org", "duplicate", "fund", "balance", "invite"].includes(state.onboarding);
+    const ownRequest = session
+      ? slice.joinRequests.find(
+          (request) => request.email.toLowerCase() === session?.email.toLowerCase(),
+        )
+      : undefined;
+    const inSetup = [
+      "created-id",
+      "churches",
+      "church",
+      "org",
+      "duplicate",
+      "fund",
+      "balance",
+      "invite",
+    ].includes(state.onboarding);
+    // Sign-up just created a session. Do not skip the church step or send them back.
+    const pinning = profileStepPinned(state.onboarding);
     applying = true;
     const nextSlice = { ...slice, people };
     useLedger.setState({
@@ -53,7 +77,7 @@ export function startRemoteSync(): () => void {
       events: slice.events,
       registrations: slice.registrations,
       joinRequests: slice.joinRequests,
-      ...(mine
+      ...(mine && !pinning
         ? {
             viewerId: mine.id,
             signedIn: true,
@@ -61,12 +85,26 @@ export function startRemoteSync(): () => void {
             ...(inSetup ? {} : { onboarding: "done" as const }),
           }
         : {}),
-      ...(ownRequest && !mine && !inSetup
+      ...(ownRequest && !mine && !inSetup && !pinning
         ? {
             pendingRequestId: ownRequest.id,
-            pendingAccount: state.pendingAccount ?? { name: ownRequest.name, email: ownRequest.email },
+            pendingAccount: state.pendingAccount ?? {
+              name: ownRequest.name,
+              email: ownRequest.email,
+            },
             onboarding: "pending" as const,
             signedIn: false,
+          }
+        : {}),
+      ...(session &&
+      !mine &&
+      !ownRequest &&
+      !pinning &&
+      state.onboarding === "done" &&
+      !state.signedIn
+        ? {
+            pendingAccount: state.pendingAccount ?? { name: session.name, email: session.email },
+            onboarding: "church-id" as const,
           }
         : {}),
     });
@@ -79,12 +117,21 @@ export function startRemoteSync(): () => void {
     return next.filter((item) => before.get(item.id) !== JSON.stringify(item));
   };
 
+  // A poll that notices the new session can move onboarding before Continue
+  // finishes. Leave the account step alone until sign-up returns.
   const pull = async () => {
-    session = await remoteSession();
-    if (!session) return;
-    const slice = await pullLedger();
-    if (!slice) return;
-    apply(slice);
+    if (useLedger.getState().onboarding === "account") return;
+    if (pulling) return;
+    pulling = true;
+    try {
+      session = await remoteSession();
+      if (!session) return;
+      const slice = await pullLedger();
+      if (!slice) return;
+      apply(slice);
+    } finally {
+      pulling = false;
+    }
   };
 
   const push = async () => {
@@ -105,7 +152,9 @@ export function startRemoteSync(): () => void {
       await pushLedger(slice, session);
       lastSlice = { ...raw, people };
     } catch (error) {
-      useLedger.setState({ notice: error instanceof Error ? error.message : "The shared books rejected that change." });
+      useLedger.setState({
+        notice: error instanceof Error ? error.message : "The shared books rejected that change.",
+      });
     }
   };
 
@@ -130,13 +179,20 @@ export function startRemoteSync(): () => void {
     try {
       await pull();
     } catch (error) {
-      useLedger.setState({ notice: error instanceof Error ? error.message : "Could not open the shared books." });
+      useLedger.setState({
+        notice: error instanceof Error ? error.message : "Could not open the shared books.",
+      });
     } finally {
       ready = true;
     }
   })();
 
-  const unsubscribe = useLedger.subscribe(() => {
+  const pullNow = () => {
+    void pull().catch(() => undefined);
+  };
+  kickPull = pullNow;
+  const unsubscribe = useLedger.subscribe((state, prev) => {
+    if (prev.onboarding === "account" && state.onboarding !== "account") pullNow();
     void push();
   });
   timer = window.setInterval(() => {
@@ -144,6 +200,7 @@ export function startRemoteSync(): () => void {
   }, 4000);
 
   return () => {
+    if (kickPull === pullNow) kickPull = null;
     unsubscribe();
     window.clearInterval(timer);
   };

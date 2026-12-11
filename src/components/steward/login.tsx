@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { signInWithPassword } from "@/lib/ledger/remote-api";
+import { kickRemoteSync } from "@/lib/ledger/remote-sync";
 import { DEMO_PLACE, DEMO_TITLE, ROLES } from "@/lib/ledger/seed";
 import { roleLabel } from "@/lib/ledger/select";
 import { emailOk } from "@/lib/ledger/setup";
@@ -18,6 +19,7 @@ function EmailLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const ready = emailOk(email) && password.length >= 6;
   return (
     <div className="min-h-dvh bg-bg text-fg">
@@ -27,24 +29,51 @@ function EmailLogin() {
         <p className="mt-4 max-w-sm text-sm text-muted">Email and password. The books are shared with the other people on this demo.</p>
         <form
           className="mt-8 flex flex-col gap-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (!ready) return;
+            if (!ready || submitting) return;
+            setError("");
+            setSubmitting(true);
             void (async () => {
-              const message = await signInWithPassword(email, password);
-              setError(message ?? "");
+              try {
+                const message = await signInWithPassword(email, password);
+                if (message) {
+                  setError(message);
+                  return;
+                }
+                kickRemoteSync();
+              } catch (caught) {
+                const message = caught instanceof Error ? caught.message : "";
+                setError(message || "Could not sign in. Check the connection and try again.");
+              } finally {
+                setSubmitting(false);
+              }
             })();
           }}
         >
           <Field label="Email">
-            <TextInput value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
+            <TextInput
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
           </Field>
           <Field label="Password">
             <TextInput type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
           </Field>
-          {error ? <p className="text-sm text-bad">{error}</p> : null}
-          <Button type="submit" disabled={!ready}>
-            Sign in
+          {error ? (
+            <p role="alert" className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-bad">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" disabled={!ready || submitting}>
+            {submitting ? "Signing in…" : "Sign in"}
           </Button>
           <Button type="button" variant="ghost" onClick={startSetup}>
             New here? Create an account
