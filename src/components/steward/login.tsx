@@ -26,7 +26,7 @@ function EmailLogin() {
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line">
         <p className="text-sm text-muted">Tresurely</p>
         <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">Sign in</h1>
-        <p className="mt-4 max-w-sm text-sm text-muted">Email and password. The books are shared with the other people on this demo.</p>
+        <p className="mt-4 max-w-sm text-sm text-muted">Email and password. If you just created an account, confirm the email first, then sign in here.</p>
         <form
           className="mt-8 flex flex-col gap-4"
           noValidate
@@ -102,7 +102,7 @@ function NameLogin() {
         <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">{books === "demo" ? "Tresurely" : "Sign in"}</h1>
         <p className="mt-4 max-w-sm text-sm text-muted">
           {books === "demo"
-            ? "Sample books for a church family. Pick a role, then a person. There is no password, and nothing is paid inside the app."
+            ? "DMW sample books. Pick a role, then a person. This is dummy data. There is no password, and nothing is paid inside the app."
             : "Pick your name. There is no password. People only appear here after they are invited on this device."}
         </p>
 

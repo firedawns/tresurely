@@ -1,3 +1,4 @@
+import { canUseGeneralFund } from "./general-expense.ts";
 import { todayISO } from "./money.ts";
 import type { Entry, Person, Program, Unit } from "./types";
 
@@ -69,6 +70,7 @@ export function canSeeProgram(person: Person, program: Program, units: Unit[]): 
   if (person.role === "treasurer" || person.role === "admin" || person.role === "church_leader") return true;
   if (program.coordinatorId === person.id || program.creatorId === person.id) return true;
   if (assigned(person, program)) return true;
+  if (canUseGeneralFund(person, program, units)) return true;
   return program.memberIds.includes(person.id);
 }
 

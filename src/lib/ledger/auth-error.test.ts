@@ -26,7 +26,11 @@ describe("auth errors", () => {
 
 const already = 'That email is already registered. Tap "Already have an account? Sign in".';
 const confirm =
-  "Check your email to confirm the account, or turn off email confirmation for this demo.";
+  "Check your email to confirm the account, then come back and sign in. For this demo, confirmation can also be turned off in Supabase.";
+const invalidEmail =
+  "That email address cannot be used here. Try a real inbox you can open. Addresses such as example.com are not accepted on the shared demo.";
+const notConfirmed =
+  "This account still needs email confirmation. Open the message we sent, confirm the address, then sign in.";
 const unreachable = "Could not reach the shared books. Check the connection and try again.";
 
 describe("password sign-up", () => {
@@ -73,5 +77,13 @@ describe("password sign-up", () => {
       signUpFailureMessage({ message: "Email signups are disabled" }, null, false),
       plain,
     );
+  });
+
+  it("explains a blocked or unconfirmed email in plain language", () => {
+    assert.equal(
+      signUpFailureMessage({ message: "Email address is invalid", code: "email_address_invalid" }, null, false),
+      invalidEmail,
+    );
+    assert.equal(readableAuthError({ code: "email_not_confirmed", message: "Email not confirmed" }), notConfirmed);
   });
 });

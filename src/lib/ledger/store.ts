@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { placeClaim, repairPrograms, withDefaultApprover } from "./approver";
+import { ensureGeneralFundIn, findGeneralFund } from "./general-expense";
+import type { IntendedUse } from "./roles";
 import { makeChurchCode } from "./church-id";
 import { localDirectory } from "./directory";
 import { insertJoinRequest, lookupChurch, signOutRemote } from "./remote-api";
@@ -58,7 +60,7 @@ type Data = {
   currency: string;
   checklistDismissed: boolean;
   books: BooksKind;
-  pendingAccount: { name: string; email: string } | null;
+  pendingAccount: { name: string; email: string; intendedUse?: IntendedUse } | null;
   pendingRequestId: string | null;
   issuedCode: string | null;
   joinRequests: JoinRequest[];
@@ -133,6 +135,8 @@ type Ledger = Data & {
   addUnitPerson: (name: string, role: Role, unitId: string) => string | null;
   startSetup: () => void;
   saveAccount: (name: string, email: string) => void;
+  saveIntendedUse: (intendedUse: IntendedUse) => void;
+  resumeSharedSession: (session: { name: string; email: string; userId: string }) => void;
   saveOrg: (input: { name: string; city: string; kind: Unit["kind"]; currency: string; craNumber: string }) => void;
   submitChurchId: (code: string) => void;
   startNewOrg: () => void;
@@ -299,7 +303,10 @@ export const useLedger = create<Ledger>()(
         }
         set({ viewerId: id, signedIn: true, view: { name: "home" }, history: [], notice: null });
       },
-      signOut: () => set({ signedIn: false, view: { name: "home" }, history: [], notice: null }),
+      signOut: () => {
+        if (supabaseConfigured()) void signOutRemote();
+        set({ signedIn: false, viewerId: "", view: { name: "home" }, history: [], notice: null });
+      },
       setHomeMode: (homeMode) => set({ homeMode }),
       dismissNotice: () => set({ notice: null }),
       postEntry: (draft) => {
@@ -334,9 +341,22 @@ export const useLedger = create<Ledger>()(
       submitRequest: (draft) => {
         const state = get();
         const viewer = viewerOf(state);
-        const program = state.programs.find((item) => item.id === draft.programId);
+        let programs = state.programs;
+        let program = programs.find((item) => item.id === draft.programId);
+        if (viewer && !draft.programId) {
+          program = findGeneralFund(programs, viewer.unitId);
+          if (!program && canAddFund(viewer)) {
+            const ensured = ensureGeneralFundIn(programs, viewer.unitId, state.people, state.units);
+            programs = ensured.programs;
+            program = ensured.fund;
+          }
+        }
         if (!viewer || !program || !canSeeProgram(viewer, program, state.units)) {
-          set({ notice: "That fund is not open for you." });
+          set({
+            notice: draft.programId
+              ? "That fund is not open for you."
+              : "Ask the treasurer to open general reimbursements, then submit this expense.",
+          });
           return;
         }
         if (!fundAcceptsClaims(program)) {
@@ -356,6 +376,7 @@ export const useLedger = create<Ledger>()(
         const placed = placeClaim(viewer, program, approvalChain(program), state.people, state.units);
         const entry = {
           ...drafted,
+          programId: program.id,
           stepIndex: placed.stepIndex,
           escalatedToId: placed.escalatedToId,
           needsSecondApprover: placed.needsSecondApprover,
@@ -365,6 +386,7 @@ export const useLedger = create<Ledger>()(
         };
         const nav = pop(get);
         set({
+          programs,
           entries: [entry, ...get().entries],
           notice: placed.needsSecondApprover
             ? "Needs a second approver. Invite a treasurer or an admin."
@@ -744,11 +766,14 @@ export const useLedger = create<Ledger>()(
             state.units.flatMap((unit) => (unit.code ? [unit.code] : [])),
           ),
         };
+        const withChurch = [...state.units, church];
+        const general = ensureGeneralFundIn(state.programs, churchId, people, withChurch);
         const settingUp = state.onboarding !== "done";
         const leader = people.find((person) => person.unitId === churchId && person.role === "church_leader");
         set({
-          units: [...state.units, church],
+          units: withChurch,
           people,
+          programs: general.programs,
           notice: `${church.name} is ${church.code}. ${leaderName} joins from their invite link.`,
           ...(settingUp ? {} : { view: { name: "tree" as const }, history: [] }),
         });
@@ -853,7 +878,50 @@ export const useLedger = create<Ledger>()(
           set({ notice: "Add your name and a real email. Tresurely does not send a code." });
           return;
         }
-        set({ pendingAccount: { name: trimmed, email: email.trim() }, onboarding: "church-id", notice: null });
+        set({
+          pendingAccount: { name: trimmed, email: email.trim() },
+          onboarding: "role",
+          notice: null,
+        });
+      },
+      saveIntendedUse: (intendedUse) => {
+        const pending = get().pendingAccount;
+        if (!pending) {
+          set({ onboarding: "account", notice: "Add your name and email first." });
+          return;
+        }
+        set({
+          pendingAccount: { ...pending, intendedUse },
+          onboarding: "church-id",
+          notice: null,
+        });
+      },
+      resumeSharedSession: (session) => {
+        const state = get();
+        const mine = state.people.find(
+          (person) => person.authUserId === session.userId || person.email?.toLowerCase() === session.email.toLowerCase(),
+        );
+        if (mine) {
+          set({
+            viewerId: mine.id,
+            signedIn: true,
+            books: "own",
+            onboarding: "done",
+            pendingAccount: null,
+            notice: null,
+          });
+          return;
+        }
+        set({
+          pendingAccount: {
+            name: state.pendingAccount?.name || session.name,
+            email: session.email,
+            intendedUse: state.pendingAccount?.intendedUse,
+          },
+          onboarding: state.pendingAccount?.intendedUse ? "church-id" : "role",
+          signedIn: false,
+          notice: "Your email is confirmed. Continue setting up this church.",
+        });
       },
       submitChurchId: (code) => {
         const state = get();
@@ -1019,7 +1087,12 @@ export const useLedger = create<Ledger>()(
           code,
           city: input.city.trim(),
         };
-        set({ units: [...state.units, unit], people, issuedCode: code, notice: `${name} is ${code}.` });
+        const units = [...state.units, unit];
+        const programs =
+          input.kind === "church"
+            ? ensureGeneralFundIn(state.programs, unitId, people, units).programs
+            : state.programs;
+        set({ units, people, programs, issuedCode: code, notice: `${name} is ${code}.` });
         return code;
       },
       decideJoinRequest: (id, decision) => {
@@ -1054,6 +1127,12 @@ export const useLedger = create<Ledger>()(
         if (decided.fundId && decided.role === "member") {
           programs = programs.map((program) =>
             program.id === decided.fundId ? { ...program, memberIds: [...program.memberIds, personId] } : program,
+          );
+        }
+        const general = findGeneralFund(programs, decided.unitId);
+        if (general && decided.role === "member" && !general.memberIds.includes(personId)) {
+          programs = programs.map((program) =>
+            program.id === general.id ? { ...program, memberIds: [...program.memberIds, personId] } : program,
           );
         }
         if (decided.fundId && decided.role === "fund_coordinator") {
@@ -1098,9 +1177,13 @@ export const useLedger = create<Ledger>()(
           bands: [],
           unitId,
         };
+        const units = [...state.units, unit];
+        const people = [...state.people, person];
+        const general = ensureGeneralFundIn(state.programs, unitId, people, units);
         set({
-          units: [...state.units, unit],
-          people: [...state.people, person],
+          units,
+          people,
+          programs: general.programs,
           viewerId: personId,
           signedIn: true,
           currency: input.currency || "CAD",
@@ -1187,6 +1270,12 @@ export const useLedger = create<Ledger>()(
             program.id === input.fundId && canSeeProgram(viewer, program, state.units)
               ? { ...program, memberIds: program.memberIds.includes(person.id) ? program.memberIds : [...program.memberIds, person.id] }
               : program,
+          );
+        }
+        const general = findGeneralFund(programs, unitId);
+        if (general && input.role === "member" && !general.memberIds.includes(person.id)) {
+          programs = programs.map((program) =>
+            program.id === general.id ? { ...program, memberIds: [...program.memberIds, person.id] } : program,
           );
         }
         if (input.fundId && input.role === "fund_coordinator") {
@@ -1279,14 +1368,17 @@ export const useLedger = create<Ledger>()(
       },
       loadDemo: () => {
         if (supabaseConfigured()) {
-          set({ notice: "These books are shared. Sign in with your email. Load demo data is only for this device when Supabase is off." });
+          set({
+            notice:
+              "This shared demo keeps real sign-in books on the server. Load demo data only fills sample books on this device when the shared server is off. Sign in, or open the app without the shared settings, to try the DMW sample.",
+          });
           return;
         }
         set({
           ...demoBooks(),
           view: { name: "home" },
           history: [],
-          notice: "Demo books loaded. Pick a person. Nothing here is your parish.",
+          notice: "DMW sample books loaded. Pick a person. This is dummy data, not your church.",
         });
       },
       clearAll: () => {
@@ -1311,7 +1403,7 @@ export const useLedger = create<Ledger>()(
           ...demoBooks(),
           view: { name: "home" },
           history: [],
-          notice: "Demo books loaded again.",
+          notice: "DMW sample books loaded again.",
         });
       },
     }),

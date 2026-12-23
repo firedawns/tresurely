@@ -1,3 +1,4 @@
+import type { IntendedUse } from "./roles";
 import type { Entry, Person, Program, Unit, UnitKind } from "./types";
 
 /** Bump when a saved browser must not keep the previous books. */
@@ -6,6 +7,7 @@ export const STORAGE_VERSION = 6;
 export type OnboardingStep =
   | "welcome"
   | "account"
+  | "role"
   | "church-id"
   | "not-found"
   | "pending"
@@ -26,7 +28,7 @@ export type SetupMeta = {
   currency: string;
   checklistDismissed: boolean;
   books: BooksKind;
-  pendingAccount: { name: string; email: string } | null;
+  pendingAccount: { name: string; email: string; intendedUse?: IntendedUse } | null;
   pendingRequestId: string | null;
   issuedCode: string | null;
 };
@@ -72,7 +74,7 @@ export function emailOk(value: string): boolean {
  * sign-up has not finished choosing a church yet.
  */
 export function profileStepPinned(step: OnboardingStep): boolean {
-  return step === "account" || step === "church-id";
+  return step === "account" || step === "role" || step === "church-id";
 }
 
 /** Why Continue cannot advance. Null when the account step is ready to submit. */
@@ -141,8 +143,8 @@ export function gettingStarted(input: {
     },
     {
       id: "entry",
-      label: "Record a transaction",
-      hint: "A gift or an expense is the first line in the books.",
+      label: "Record a gift or expense",
+      hint: "The first money in or out is the start of the books.",
       done: input.entries.some((entry) => !entry.openingBalance),
     },
     {
@@ -158,7 +160,7 @@ export function gettingStarted(input: {
 /**
  * Versions before 5 were the filled demo parish. They are cleared on purpose
  * so a returning browser does not look like a fresh install that already has
- * St. Brigid. Demo data loads only from Load demo data.
+ * sample books. Demo data loads only from Load demo data.
  */
 export function migrateStored(version: number): "wipe" | "keep" {
   return version < 5 ? "wipe" : "keep";

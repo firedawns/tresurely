@@ -37,7 +37,7 @@ describe("org visibility", () => {
     assert.equal(isInSubtree(units, "london", "brigid"), false);
 
     const toronto = ids(visiblePrograms(person("thomas"), programs, units));
-    assert.deepEqual(toronto, ["anne-choir", "anne-meals", "facilities", "outreach", "youth"]);
+    assert.deepEqual(toronto, ["anne-choir", "anne-meals", "facilities", "general-anne", "general-brigid", "outreach", "youth"]);
 
     const ontario = ids(visiblePrograms(person("claire"), programs, units));
     assert.ok(ontario.includes("paul-food"));
@@ -47,16 +47,16 @@ describe("org visibility", () => {
     assert.equal(canada.length, programs.length);
 
     const london = ids(visiblePrograms(person("owen"), programs, units));
-    assert.deepEqual(london, ["paul-food", "paul-hall"]);
+    assert.deepEqual(london, ["general-paul", "paul-food", "paul-hall"]);
   });
 
   it("limits members, coordinators, and church leaders to their own funds", () => {
-    assert.deepEqual(ids(visiblePrograms(person("jonah"), programs, units)), ["youth"]);
-    assert.deepEqual(ids(visiblePrograms(person("grace"), programs, units)), ["facilities", "outreach"]);
-    assert.deepEqual(ids(visiblePrograms(person("ruth"), programs, units)), ["anne-choir", "anne-meals"]);
-    assert.deepEqual(ids(visiblePrograms(person("imani"), programs, units)), ["anne-choir"]);
-    assert.deepEqual(ids(visiblePrograms(person("noah"), programs, units)), ["anne-meals"]);
-    assert.deepEqual(ids(visiblePrograms(person("amelia"), programs, units)), ["facilities", "outreach", "youth"]);
+    assert.deepEqual(ids(visiblePrograms(person("jonah"), programs, units)), ["general-brigid", "youth"]);
+    assert.deepEqual(ids(visiblePrograms(person("grace"), programs, units)), ["facilities", "general-brigid", "outreach"]);
+    assert.deepEqual(ids(visiblePrograms(person("ruth"), programs, units)), ["anne-choir", "anne-meals", "general-anne"]);
+    assert.deepEqual(ids(visiblePrograms(person("imani"), programs, units)), ["anne-choir", "general-anne"]);
+    assert.deepEqual(ids(visiblePrograms(person("noah"), programs, units)), ["anne-meals", "general-anne"]);
+    assert.deepEqual(ids(visiblePrograms(person("amelia"), programs, units)), ["facilities", "general-brigid", "outreach", "youth"]);
     assert.deepEqual(
       churchesInScope(person("claire"), units).map((unit) => unit.id).sort(),
       ["anne", "brigid", "paul"],

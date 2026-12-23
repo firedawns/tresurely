@@ -13,12 +13,12 @@ People on the demo sign in with email and a password. There is no Google sign-in
 ## 2. Run the database script
 
 1. In the project, open **SQL Editor**.
-2. Paste the contents of `supabase/migrations/0001_ledger.sql` and run it.
+2. Paste the contents of `supabase/migrations/0001_ledger.sql` and run it. If that file was already applied, also run `supabase/migrations/0002_general_fund.sql` so members can submit a general expense.
 3. Optional: paste `supabase/seed.sql` and run that too. It adds Harbour Parish (`HAR-1001`) and St. Mark (`STM-1002`). Sign up later as `demo.treasurer@tresurely.test` to become that treasurer. Change the email in the seed first if you want a different address.
 
 ## 3. Turn off email confirmation
 
-The demo is easier if a new account can sign in immediately.
+The demo is easier if a new account can sign in immediately. If confirmation stays on, the app tells the person to check their email. Use a real inbox: addresses such as `example.com` are rejected.
 
 1. Open **Authentication** → **Providers** → **Email** (or **Authentication** → **Sign In / Providers**).
 2. Leave email and password enabled.

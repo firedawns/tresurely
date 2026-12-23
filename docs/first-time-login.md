@@ -13,6 +13,8 @@ You see a welcome screen with two choices.
 
 Get started asks for your name and email. That is the account. You do not create a password, and you do not sign in with Google. On this device, signing in later is picking your name from the list.
 
+Next it asks how you help: submitting expenses, reviewing them, or looking after the funds. That answer only changes the wording. A leader still confirms the real role.
+
 ## Church ID
 
 The next screen says **Enter your church ID**. A leader gives you a short code such as `STA-4821`. You do not make one up.

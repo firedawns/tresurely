@@ -56,6 +56,7 @@ export function startRemoteSync(): () => void {
         )
       : undefined;
     const inSetup = [
+      "role",
       "created-id",
       "churches",
       "church",
@@ -120,11 +121,16 @@ export function startRemoteSync(): () => void {
   // A poll that notices the new session can move onboarding before Continue
   // finishes. Leave the account step alone until sign-up returns.
   const pull = async () => {
-    if (useLedger.getState().onboarding === "account") return;
     if (pulling) return;
     pulling = true;
     try {
       session = await remoteSession();
+      const state = useLedger.getState();
+      // Account submit is in flight, or the person came back after confirming email.
+      if (state.onboarding === "account") {
+        if (session) useLedger.getState().resumeSharedSession(session);
+        return;
+      }
       if (!session) return;
       const slice = await pullLedger();
       if (!slice) return;

@@ -1,8 +1,8 @@
 import type { Entry, ParishEvent, Person, Program, Registration, TimelineEvent, Unit } from "./types";
 
-export const ORG = "St. Brigid Parish";
+export const ORG = "DMW Sample Parish";
 export const ORG_PLACE = "Toronto";
-export const DEMO_TITLE = "Church family";
+export const DEMO_TITLE = "DMW sample books";
 export const DEMO_PLACE = "Canada";
 export const BANDS = ["Youth", "Outreach", "Facilities"] as const;
 
@@ -41,39 +41,39 @@ function receiptSvg(title: string, amount: string): string {
 
 export function seedUnits(): Unit[] {
   return [
-    { id: UNIT_CANADA, name: "Canada", kind: "national", parentId: null, code: "CAN-2401", city: "Ottawa" },
-    { id: UNIT_ONTARIO, name: "Ontario", kind: "province", parentId: UNIT_CANADA, code: "ONT-3512", city: "Toronto" },
-    { id: UNIT_TORONTO, name: "Toronto", kind: "local", parentId: UNIT_ONTARIO, code: "TOR-6190", city: "Toronto" },
-    { id: UNIT_LONDON, name: "London", kind: "local", parentId: UNIT_ONTARIO, code: "LON-7742", city: "London" },
-    { id: UNIT_BRIGID, name: "St. Brigid", kind: "church", parentId: UNIT_TORONTO, code: "STB-4821", city: "Toronto" },
-    { id: UNIT_ANNE, name: "St. Anne", kind: "church", parentId: UNIT_TORONTO, code: "STA-2638", city: "Toronto" },
-    { id: UNIT_PAUL, name: "St. Paul", kind: "church", parentId: UNIT_LONDON, code: "STP-9054", city: "London" },
+    { id: UNIT_CANADA, name: "DMW Sample Canada", kind: "national", parentId: null, code: "CAN-2401", city: "Ottawa" },
+    { id: UNIT_ONTARIO, name: "DMW Sample Ontario", kind: "province", parentId: UNIT_CANADA, code: "ONT-3512", city: "Toronto" },
+    { id: UNIT_TORONTO, name: "DMW Sample Toronto", kind: "local", parentId: UNIT_ONTARIO, code: "TOR-6190", city: "Toronto" },
+    { id: UNIT_LONDON, name: "DMW Sample London", kind: "local", parentId: UNIT_ONTARIO, code: "LON-7742", city: "London" },
+    { id: UNIT_BRIGID, name: "DMW Sample St. Brigid", kind: "church", parentId: UNIT_TORONTO, code: "STB-4821", city: "Toronto" },
+    { id: UNIT_ANNE, name: "DMW Sample St. Anne", kind: "church", parentId: UNIT_TORONTO, code: "STA-2638", city: "Toronto" },
+    { id: UNIT_PAUL, name: "DMW Sample St. Paul", kind: "church", parentId: UNIT_LONDON, code: "STP-9054", city: "London" },
   ];
 }
 
 export function seedPeople(): Person[] {
   const all = [...BANDS];
   return [
-    { id: CANADA_TREASURER_ID, name: "Naomi Singh", role: "treasurer", bands: all, unitId: UNIT_CANADA },
-    { id: ONTARIO_TREASURER_ID, name: "Claire Beaulieu", role: "treasurer", bands: all, unitId: UNIT_ONTARIO },
-    { id: TREASURER_ID, name: "Thomas Reid", role: "treasurer", bands: all, unitId: UNIT_TORONTO },
-    { id: "owen", name: "Owen Blake", role: "treasurer", bands: all, unitId: UNIT_LONDON },
-    { id: ADMIN_ID, name: "Amelia Costa", role: "admin", bands: all, unitId: UNIT_BRIGID },
-    { id: "daniel", name: "Daniel Mathew", role: "fund_approver", bands: ["Youth", "Facilities"], unitId: UNIT_BRIGID },
-    { id: "priya", name: "Priya Nair", role: "fund_approver", bands: ["Youth", "Outreach"], unitId: UNIT_BRIGID },
-    { id: "sara", name: "Sara Joseph", role: "fund_approver", bands: ["Outreach", "Facilities"], unitId: UNIT_BRIGID },
-    { id: "helen", name: "Helen Okonkwo", role: "fund_approver", bands: ["Facilities", "Outreach"], unitId: UNIT_BRIGID },
-    { id: "jonah", name: "Jonah Lee", role: "member", bands: ["Youth"], unitId: UNIT_BRIGID },
-    { id: "grace", name: "Grace Fernandes", role: "member", bands: ["Outreach", "Facilities"], unitId: UNIT_BRIGID },
-    { id: CHURCH_LEADER_ID, name: "Ruth Abebe", role: "church_leader", bands: [], unitId: UNIT_ANNE },
-    { id: "leah", name: "Leah Thomas", role: "fund_approver", bands: ["Youth", "Outreach"], unitId: UNIT_ANNE },
-    { id: "sam", name: "Sam Patel", role: "fund_approver", bands: ["Outreach", "Facilities"], unitId: UNIT_ANNE },
-    { id: "imani", name: "Imani Brooks", role: "fund_coordinator", bands: ["Youth"], unitId: UNIT_ANNE },
-    { id: "noah", name: "Noah Kim", role: "member", bands: ["Outreach"], unitId: UNIT_ANNE },
-    { id: "nora", name: "Nora Ellis", role: "church_leader", bands: [], unitId: UNIT_PAUL },
-    { id: "maya", name: "Maya Singh", role: "fund_approver", bands: ["Outreach"], unitId: UNIT_PAUL },
-    { id: "chris", name: "Chris Doyle", role: "fund_approver", bands: ["Facilities"], unitId: UNIT_PAUL },
-    { id: "ada", name: "Ada Mensah", role: "member", bands: ["Outreach", "Facilities"], unitId: UNIT_PAUL },
+    { id: CANADA_TREASURER_ID, name: "Sample Naomi Singh", role: "treasurer", bands: all, unitId: UNIT_CANADA },
+    { id: ONTARIO_TREASURER_ID, name: "Sample Claire Beaulieu", role: "treasurer", bands: all, unitId: UNIT_ONTARIO },
+    { id: TREASURER_ID, name: "Sample Thomas Reid", role: "treasurer", bands: all, unitId: UNIT_TORONTO },
+    { id: "owen", name: "Sample Owen Blake", role: "treasurer", bands: all, unitId: UNIT_LONDON },
+    { id: ADMIN_ID, name: "Sample Amelia Costa", role: "admin", bands: all, unitId: UNIT_BRIGID },
+    { id: "daniel", name: "Sample Daniel Mathew", role: "fund_approver", bands: ["Youth", "Facilities"], unitId: UNIT_BRIGID },
+    { id: "priya", name: "Sample Priya Nair", role: "fund_approver", bands: ["Youth", "Outreach"], unitId: UNIT_BRIGID },
+    { id: "sara", name: "Sample Sara Joseph", role: "fund_approver", bands: ["Outreach", "Facilities"], unitId: UNIT_BRIGID },
+    { id: "helen", name: "Sample Helen Okonkwo", role: "fund_approver", bands: ["Facilities", "Outreach"], unitId: UNIT_BRIGID },
+    { id: "jonah", name: "Sample Jonah Lee", role: "member", bands: ["Youth"], unitId: UNIT_BRIGID },
+    { id: "grace", name: "Sample Grace Fernandes", role: "member", bands: ["Outreach", "Facilities"], unitId: UNIT_BRIGID },
+    { id: CHURCH_LEADER_ID, name: "Sample Ruth Abebe", role: "church_leader", bands: [], unitId: UNIT_ANNE },
+    { id: "leah", name: "Sample Leah Thomas", role: "fund_approver", bands: ["Youth", "Outreach"], unitId: UNIT_ANNE },
+    { id: "sam", name: "Sample Sam Patel", role: "fund_approver", bands: ["Outreach", "Facilities"], unitId: UNIT_ANNE },
+    { id: "imani", name: "Sample Imani Brooks", role: "fund_coordinator", bands: ["Youth"], unitId: UNIT_ANNE },
+    { id: "noah", name: "Sample Noah Kim", role: "member", bands: ["Outreach"], unitId: UNIT_ANNE },
+    { id: "nora", name: "Sample Nora Ellis", role: "church_leader", bands: [], unitId: UNIT_PAUL },
+    { id: "maya", name: "Sample Maya Singh", role: "fund_approver", bands: ["Outreach"], unitId: UNIT_PAUL },
+    { id: "chris", name: "Sample Chris Doyle", role: "fund_approver", bands: ["Facilities"], unitId: UNIT_PAUL },
+    { id: "ada", name: "Sample Ada Mensah", role: "member", bands: ["Outreach", "Facilities"], unitId: UNIT_PAUL },
   ];
 }
 
@@ -175,6 +175,40 @@ export function seedPrograms(): Program[] {
       primary: { approverId: "chris", backupId: "maya" },
       extraLevels: [{ approverId: "maya", backupId: "chris" }],
     }),
+    fund({
+      id: "general-brigid",
+      name: "General reimbursements",
+      band: "General",
+      budget: 0,
+      purpose: "SAMPLE dummy fund. Everyday expenses with no ministry event.",
+      unitId: UNIT_BRIGID,
+      memberIds: ["jonah", "grace", "daniel", "priya", "sara", "helen", "amelia"],
+      primary: { approverId: "daniel", backupId: "priya" },
+      extraLevels: [],
+    }),
+    fund({
+      id: "general-anne",
+      name: "General reimbursements",
+      band: "General",
+      budget: 0,
+      purpose: "SAMPLE dummy fund. Everyday expenses with no ministry event.",
+      unitId: UNIT_ANNE,
+      creatorId: CHURCH_LEADER_ID,
+      memberIds: ["noah", "leah", "sam", "imani", "ruth"],
+      primary: { approverId: "leah", backupId: "sam" },
+      extraLevels: [],
+    }),
+    fund({
+      id: "general-paul",
+      name: "General reimbursements",
+      band: "General",
+      budget: 0,
+      purpose: "SAMPLE dummy fund. Everyday expenses with no ministry event.",
+      unitId: UNIT_PAUL,
+      memberIds: ["ada", "maya", "chris", "nora"],
+      primary: { approverId: "maya", backupId: "chris" },
+      extraLevels: [],
+    }),
   ];
 }
 
@@ -205,7 +239,7 @@ export function seedEntries(): Entry[] {
       amount: 420_000,
       programId: null,
       category: "Offering",
-      note: "November general offering",
+      note: "SAMPLE dummy: November general offering",
       date: "2026-11-16",
       status: "posted",
       personId: TREASURER_ID,
@@ -244,7 +278,7 @@ export function seedEntries(): Entry[] {
       amount: 24_860,
       programId: "youth",
       category: "Travel",
-      note: "Van rental for the youth night",
+      note: "SAMPLE dummy: Van rental for the youth night",
       date: "2026-12-01",
       status: "pending",
       personId: "jonah",
@@ -261,7 +295,7 @@ export function seedEntries(): Entry[] {
       amount: 8_640,
       programId: "outreach",
       category: "Food",
-      note: "Welcome table groceries",
+      note: "SAMPLE dummy: Welcome table groceries",
       date: "2026-12-02",
       status: "pending",
       personId: "grace",
@@ -330,7 +364,7 @@ export function seedEntries(): Entry[] {
       amount: 15_000,
       programId: "facilities",
       category: "Honorarium",
-      note: "Guest speaker thank-you",
+      note: "SAMPLE dummy: Guest speaker thank-you",
       date: "2026-12-01",
       status: "rejected",
       personId: "grace",
@@ -356,7 +390,7 @@ export function seedEntries(): Entry[] {
       amount: 22_000,
       programId: "youth",
       category: "Venue",
-      note: "Hall kitchen deposit",
+      note: "SAMPLE dummy: Hall kitchen deposit",
       date: "2026-12-02",
       status: "approved",
       personId: "jonah",
@@ -481,7 +515,7 @@ export function seedEntries(): Entry[] {
       amount: 18_200,
       programId: "paul-food",
       category: "Food",
-      note: "Friday pantry restock",
+      note: "SAMPLE dummy: Friday pantry restock",
       date: "2026-12-02",
       status: "approved",
       personId: "ada",
@@ -492,6 +526,101 @@ export function seedEntries(): Entry[] {
         stamp("tl-pantry-1", "2026-12-02T15:00:00.000Z", "ada", "submitted", "Rice, oil, and tins.", "Submitted"),
         stamp("tl-pantry-2", "2026-12-02T18:00:00.000Z", "maya", "approved", "Matches the pantry list.", "Fund approver"),
         stamp("tl-pantry-3", "2026-12-03T11:00:00.000Z", "owen", "approved", "Approved. Pay outside the app.", "Treasurer"),
+      ],
+    },
+    {
+      id: "open-youth",
+      kind: "income",
+      amount: 250_000,
+      programId: "youth",
+      category: "Opening balance",
+      note: "SAMPLE dummy: Opening balance",
+      date: "2026-11-01",
+      status: "posted",
+      personId: TREASURER_ID,
+      reviewNote: "",
+      externalName: "",
+      taxDeductible: false,
+      receiptName: "",
+      receiptDataUrl: "",
+      stepIndex: 0,
+      timeline: [],
+      paidNote: null,
+      openingBalance: true,
+    },
+    {
+      id: "open-outreach",
+      kind: "income",
+      amount: 180_000,
+      programId: "outreach",
+      category: "Opening balance",
+      note: "SAMPLE dummy: Opening balance",
+      date: "2026-11-01",
+      status: "posted",
+      personId: TREASURER_ID,
+      reviewNote: "",
+      externalName: "",
+      taxDeductible: false,
+      receiptName: "",
+      receiptDataUrl: "",
+      stepIndex: 0,
+      timeline: [],
+      paidNote: null,
+      openingBalance: true,
+    },
+    {
+      id: "open-facilities",
+      kind: "income",
+      amount: 640_000,
+      programId: "facilities",
+      category: "Opening balance",
+      note: "SAMPLE dummy: Opening balance",
+      date: "2026-11-01",
+      status: "posted",
+      personId: TREASURER_ID,
+      reviewNote: "",
+      externalName: "",
+      taxDeductible: false,
+      receiptName: "",
+      receiptDataUrl: "",
+      stepIndex: 0,
+      timeline: [],
+      paidNote: null,
+      openingBalance: true,
+    },
+    {
+      id: "claim-general-paper",
+      ...emptyClaim,
+      amount: 2_450,
+      programId: "general-brigid",
+      category: "Supplies",
+      note: "SAMPLE dummy: Printer paper for the office",
+      date: "2026-12-05",
+      status: "pending",
+      personId: "jonah",
+      receiptName: "",
+      receiptDataUrl: "",
+      stepIndex: 0,
+      timeline: [
+        stamp("tl-paper-1", "2026-12-05T10:00:00.000Z", "jonah", "submitted", "No event needed. Office paper.", "Submitted"),
+      ],
+    },
+    {
+      id: "claim-solo-treasurer",
+      ...emptyClaim,
+      amount: 1_200,
+      programId: "general-brigid",
+      category: "Other",
+      note: "SAMPLE dummy: Needs a second approver",
+      date: "2026-12-05",
+      status: "pending",
+      personId: TREASURER_ID,
+      receiptName: "",
+      receiptDataUrl: "",
+      stepIndex: 1,
+      needsSecondApprover: true,
+      timeline: [
+        stamp("tl-solo-1", "2026-12-05T11:00:00.000Z", TREASURER_ID, "submitted", "Dummy claim waiting on a second person.", "Submitted"),
       ],
     },
     {
@@ -516,54 +645,11 @@ export function seedEntries(): Entry[] {
   ];
 }
 
+/** Demo books stay on accounting. Parish events are left empty on purpose. */
 export function seedEvents(): ParishEvent[] {
-  return [
-    {
-      id: "potluck",
-      title: "Advent parish potluck",
-      date: "2026-12-14",
-      time: "12:30",
-      place: "Parish hall",
-      blurb: "Bring a dish to share. Families sign up with a headcount so the hall can set tables.",
-      unitId: UNIT_BRIGID,
-    },
-    {
-      id: "retreat",
-      title: "Youth winter retreat",
-      date: "2027-01-17",
-      time: "09:00",
-      place: "Queen of Apostles centre",
-      blurb: "One night away for the youth group. Register yourself and say if a parent is coming along.",
-      unitId: UNIT_BRIGID,
-    },
-  ];
+  return [];
 }
 
 export function seedRegistrations(): Registration[] {
-  return [
-    {
-      id: "reg-jonah",
-      eventId: "potluck",
-      personId: "jonah",
-      headcount: 4,
-      note: "Bringing rice and a salad.",
-      at: "2026-12-01T18:00:00.000Z",
-    },
-    {
-      id: "reg-grace",
-      eventId: "potluck",
-      personId: "grace",
-      headcount: 2,
-      note: "",
-      at: "2026-12-02T12:00:00.000Z",
-    },
-    {
-      id: "reg-daniel",
-      eventId: "retreat",
-      personId: "daniel",
-      headcount: 1,
-      note: "Driving the van.",
-      at: "2026-11-28T16:00:00.000Z",
-    },
-  ];
+  return [];
 }
