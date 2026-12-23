@@ -116,9 +116,16 @@ export function localDirectory(units: Unit[], requests: JoinRequest[]): ChurchDi
   };
 }
 
-export function resolveInvite(code: string, token: string, units: Unit[], people: { id: string; unitId: string }[]): boolean {
+export function resolveInvite(
+  code: string,
+  token: string,
+  units: Unit[],
+  people: { id: string; unitId: string; inviteToken?: string }[],
+): boolean {
   const key = normalizeChurchId(code);
   const unit = units.find((item) => item.code && normalizeChurchId(item.code) === key);
   if (!unit) return false;
-  return people.some((person) => person.id === token && person.unitId === unit.id);
+  return people.some(
+    (person) => person.unitId === unit.id && (person.id === token || person.inviteToken === token),
+  );
 }

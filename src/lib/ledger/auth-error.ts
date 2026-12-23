@@ -7,9 +7,15 @@ const ALREADY_REGISTERED =
 const UNREACHABLE = "Could not reach the shared books. Check the connection and try again.";
 
 const CONFIRM_EMAIL =
-  "Check your email to confirm the account, or turn off email confirmation for this demo.";
+  "Check your email to confirm the account, then come back and sign in. For this demo, confirmation can also be turned off in Supabase.";
 
 const SIGN_UP_FAILED = "Could not create the account. Check the connection and try again.";
+
+const INVALID_EMAIL =
+  "That email address cannot be used here. Try a real inbox you can open. Addresses such as example.com are not accepted on the shared demo.";
+
+const EMAIL_NOT_CONFIRMED =
+  "This account still needs email confirmation. Open the message we sent, confirm the address, then sign in.";
 
 type AuthFailure = { message?: string; code?: string | null };
 
@@ -24,6 +30,19 @@ export function readableAuthError(error: AuthFailure | null): string | null {
     blob.includes("email signups are disabled")
   ) {
     return EMAIL_PROVIDER_OFF;
+  }
+  if (
+    blob.includes("email_address_invalid") ||
+    (blob.includes("email address") && blob.includes("invalid"))
+  ) {
+    return INVALID_EMAIL;
+  }
+  if (
+    blob.includes("email_not_confirmed") ||
+    blob.includes("email not confirmed") ||
+    blob.includes("confirm your email")
+  ) {
+    return EMAIL_NOT_CONFIRMED;
   }
   return message;
 }
@@ -40,7 +59,7 @@ function alreadyRegistered(error: AuthFailure): boolean {
 
 function unreachable(message: string): boolean {
   const blob = message.toLowerCase();
-  return /lock|timed out|timeout|failed to fetch|network request failed|load failed|fetcherror/.test(
+  return /\block\b|timed out|timeout|failed to fetch|network request failed|load failed|fetcherror/.test(
     blob,
   );
 }

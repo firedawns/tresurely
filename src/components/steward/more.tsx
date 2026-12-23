@@ -3,6 +3,7 @@ import { ORG } from "@/lib/ledger/seed";
 import { isInSubtree } from "@/lib/ledger/scope";
 import { roleLabel } from "@/lib/ledger/select";
 import { useLedger, useViewer } from "@/lib/ledger/store";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import type { HomeMode } from "@/lib/ledger/types";
 import { Button, Chip } from "./ui";
 
@@ -63,13 +64,13 @@ export function MoreScreen() {
 
       <div className="mt-6 flex flex-col gap-3">
         <Button variant="ghost" onClick={() => go({ name: "claims" })}>
-          My claims
-        </Button>
-        <Button variant="ghost" onClick={() => go({ name: "events" })}>
-          Upcoming events
+          My expenses
         </Button>
         <Button variant="ghost" onClick={() => go({ name: "entry", kind: "expense" })}>
           Submit an expense
+        </Button>
+        <Button variant="ghost" onClick={() => go({ name: "events" })}>
+          Parish events
         </Button>
         {viewer.role === "church_leader" || treasurer ? (
           <Button variant="ghost" onClick={() => go({ name: "fund", id: "new" })}>
@@ -111,7 +112,7 @@ export function MoreScreen() {
           CRA donation receipts
         </Button>
         <Button variant="ghost" onClick={signOut}>
-          Switch person
+          {supabaseConfigured() ? "Sign out" : "Switch person"}
         </Button>
         {confirmDemo ? (
           <Button
@@ -125,7 +126,7 @@ export function MoreScreen() {
           </Button>
         ) : (
           <Button variant="ghost" onClick={() => setConfirmDemo(true)}>
-            {books === "demo" ? "Reload demo data" : "Load demo data"}
+            {books === "demo" ? "Reload DMW sample" : "Load demo data"}
           </Button>
         )}
         <button type="button" onClick={clearAll} className="h-11 text-sm text-muted">

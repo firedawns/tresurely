@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Calendar, Home, Inbox, Landmark, Menu, Receipt, Users } from "lucide-react";
+import { Home, Inbox, Landmark, Menu, Receipt, Users } from "lucide-react";
 import { queueFor } from "@/lib/ledger/chain";
 import { setMoneyCurrency } from "@/lib/ledger/money";
 import { browserPathPrefix } from "@/lib/preview-path-prefix";
@@ -129,8 +129,8 @@ export function StewardApp() {
           : viewer.role === "fund_coordinator"
             ? [home, { name: "programs" as const, label: "Funds", icon: Landmark, badge: 0 }, more]
         : viewer.role === "fund_approver"
-          ? [home, { name: "approvals" as const, label: "Review", icon: Inbox, badge: queueCount }, { name: "events" as const, label: "Events", icon: Calendar, badge: 0 }, more]
-          : [home, { name: "claims" as const, label: "Claims", icon: Receipt, badge: 0 }, { name: "events" as const, label: "Events", icon: Calendar, badge: 0 }, more];
+          ? [home, { name: "approvals" as const, label: "Review", icon: Inbox, badge: queueCount }, { name: "programs" as const, label: "Funds", icon: Landmark, badge: 0 }, more]
+          : [home, { name: "claims" as const, label: "Expenses", icon: Receipt, badge: 0 }, { name: "programs" as const, label: "Funds", icon: Landmark, badge: 0 }, more];
 
   return (
     <div className="min-h-dvh bg-bg text-fg">

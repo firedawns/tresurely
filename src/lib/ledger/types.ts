@@ -48,6 +48,8 @@ export type Person = {
   email?: string;
   /** Set when this person was invited. They confirm it on the join link. */
   invitedById?: string;
+  /** Secret on the invite link. Not the person id. */
+  inviteToken?: string;
   /** False until they finish the join form. Missing means they can sign in. */
   inviteAccepted?: boolean;
 };
@@ -154,6 +156,7 @@ export type JoinRequest = {
   role: Role | null;
   fundId: string | null;
   personId: string | null;
+  requesterAuthId?: string;
   createdAt: string;
   decidedAt?: string;
 };

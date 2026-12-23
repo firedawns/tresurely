@@ -8,7 +8,7 @@ Tresurely is a phone-sized app. A new browser starts empty. Nothing is sent to a
 
 A plain-language walkthrough is in [docs/first-time-login.md](docs/first-time-login.md).
 
-The welcome screen offers **Get started** and **Load demo data**. Get started asks for a name and email, then a church ID. There is no password, no code, and no Google sign-in.
+The welcome screen offers **Get started** and **Load demo data**. Get started asks for a name and email, then how you help (submit expenses, review them, or look after the funds), then a church ID. There is no password, no code, and no Google sign-in.
 
 - **ID found, and the person opened an invite link** (the link carries the church ID plus a token): they join directly with the invited role.
 - **ID found, with no invite:** Tresurely files a join request. The person sees Request pending and no funds, balances, or claims. A church leader or treasurer approves a role (and a fund, for a member or coordinator) or declines.
@@ -22,9 +22,11 @@ A new fund with no approver named uses the church leader on a church fund, or th
 
 Church ID lookup, the name-and-city search, and join requests go through a small directory (`lookupById`, `searchByNameCity`, `createJoinRequest`, `listJoinRequests`, `decideJoinRequest` in `src/lib/ledger/directory.ts`). Today that directory reads the books in this browser. There is no server yet. A hosting decision is due 8 December 2026, and a server can replace those methods later without changing the screens.
 
-**Load demo data** fills the sample church family. **Clear all data**, on More, returns to the welcome screen. Books saved by the previous demo (storage version 4) are cleared on open so they do not look like a parish you created. Load demo data to see that sample again.
+**Load demo data** fills DMW sample books. **Clear all data**, on More, returns to the welcome screen. Sample data is never loaded on a fresh visit.
 
-The sample tree is Canada, then Ontario, then the cities Toronto and London. Toronto holds St. Brigid and St. Anne. London holds St. Paul. A person sees their own level and the units under it. They do not see the level above them, or a sibling region.
+The sample tree is DMW Sample Canada, then Ontario, then Toronto and London. Toronto holds DMW Sample St. Brigid and St. Anne. London holds St. Paul. Names are labeled Sample so testers can see they are dummy books. A person sees their own level and the units under it. They do not see the level above them, or a sibling region.
+
+A new church also gets a **General reimbursements** fund, so someone can submit an everyday expense with a fund and a category and without creating an event.
 
 ## Demo sign-in
 

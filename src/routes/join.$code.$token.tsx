@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { resolveInvite } from "@/lib/ledger/directory";
+import { claimInvite, lookupInvite, remoteSession } from "@/lib/ledger/remote-api";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import { inviteContext } from "@/lib/ledger/join";
 import { emailOk } from "@/lib/ledger/setup";
 import { useLedger } from "@/lib/ledger/store";
@@ -23,7 +25,11 @@ function JoinRoute() {
   const [email, setEmail] = useState("");
   const [seeded, setSeeded] = useState(false);
   const invited = resolveInvite(code, token, units, people);
-  const person = invited ? people.find((item) => item.id === token) : undefined;
+  const person = invited
+    ? people.find((item) => item.id === token || item.inviteToken === token)
+    : undefined;
+  const [remoteInvite, setRemoteInvite] = useState<{ id: string; name: string; email: string } | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
 
   useEffect(() => {
     const persist = useLedger.persist;
@@ -50,6 +56,22 @@ function JoinRoute() {
     setSeeded(true);
   }, [person, seeded]);
 
+  useEffect(() => {
+    if (!ready || person || !supabaseConfigured()) return;
+    void remoteSession().then((session) => {
+      if (!session) {
+        setNeedsSignIn(true);
+        return;
+      }
+      return lookupInvite(token).then((found) => {
+        if (!found) return;
+        setRemoteInvite(found);
+        setName(found.name);
+        setEmail(found.email);
+      });
+    });
+  }, [person, ready, token]);
+
   const context = person ? inviteContext(person, people, units, programs) : null;
   const readyForm = name.trim().length > 1 && emailOk(email);
 
@@ -58,7 +80,13 @@ function JoinRoute() {
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line">
         <p className="text-sm text-muted">Tresurely</p>
         {!ready ? <p className="mt-6 text-sm text-muted">Opening the books…</p> : null}
-        {ready && !person ? (
+        {ready && needsSignIn && !person ? (
+          <>
+            <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">Sign in to join</h1>
+            <p className="mt-4 text-sm text-muted">Open Tresurely, sign in with the invited email, then open this invite link again.</p>
+          </>
+        ) : null}
+        {ready && !person && !remoteInvite && !needsSignIn ? (
           <>
             <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">Invite not on this device</h1>
             <p className="mt-4 text-sm text-muted">
@@ -82,6 +110,34 @@ function JoinRoute() {
             </Button>
           </>
         ) : null}
+        {ready && !person && remoteInvite ? (
+          <>
+            <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">Join this church</h1>
+            <p className="mt-4 text-sm text-muted">Sign in with the invited email, then confirm your name to join.</p>
+            <form
+              className="mt-6 flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!readyForm) return;
+                void (async () => {
+                  const claimed = await claimInvite(token, name, email);
+                  if (!claimed) return;
+                  if (completeJoin(claimed, name, email)) void navigate({ to: "/" });
+                })();
+              }}
+            >
+              <Field label="Your name">
+                <TextInput value={name} onChange={(event) => setName(event.target.value)} />
+              </Field>
+              <Field label="Email">
+                <TextInput value={email} onChange={(event) => setEmail(event.target.value)} inputMode="email" />
+              </Field>
+              <Button type="submit" disabled={!readyForm}>
+                Join
+              </Button>
+            </form>
+          </>
+        ) : null}
         {ready && person && context && person.inviteAccepted !== true ? (
           <>
             <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">Join {context.orgName}</h1>
@@ -95,7 +151,13 @@ function JoinRoute() {
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!readyForm) return;
-                if (completeJoin(person.id, name, email)) void navigate({ to: "/" });
+                void (async () => {
+                  if (supabaseConfigured()) {
+                    const claimed = await claimInvite(token, name, email);
+                    if (!claimed) return;
+                  }
+                  if (completeJoin(person.id, name, email)) void navigate({ to: "/" });
+                })();
               }}
             >
               <Field label="Your name">

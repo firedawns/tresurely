@@ -203,7 +203,7 @@ export async function pushLedger(slice: LedgerSlice, session: RemoteSession | nu
   const db = supabase();
   if (!db) return;
   const people = stampSession(slice.people, session);
-  const entries = [];
+  const entries: typeof slice.entries = [];
   for (const entry of slice.entries) {
     let next = entry;
     if (entry.receiptDataUrl.startsWith("data:")) {
@@ -216,20 +216,65 @@ export async function pushLedger(slice: LedgerSlice, session: RemoteSession | nu
     }
     entries.push(next);
   }
-  const writes: Array<PromiseLike<{ error: { message: string } | null }>> = [];
-  if (slice.units.length) writes.push(db.from("units").upsert(slice.units.map(unitToRow)));
-  if (people.length) writes.push(db.from("people").upsert(people.map(personToRow)));
-  if (slice.programs.length) writes.push(db.from("funds").upsert(slice.programs.map(fundToRow)));
-  if (entries.length) writes.push(db.from("entries").upsert(entries.map(entryToRow)));
+  // Write parents before children. A parallel upsert can insert people before
+  // their church exists, which is one way a signed-in account ends up with no rows.
+  const writes: Array<{ run: () => PromiseLike<{ error: { message: string } | null }> }> = [];
+  if (slice.units.length) writes.push({ run: () => db.from("units").upsert(slice.units.map(unitToRow)) });
+  if (people.length) writes.push({ run: () => db.from("people").upsert(people.map(personToRow)) });
+  if (slice.programs.length) writes.push({ run: () => db.from("funds").upsert(slice.programs.map(fundToRow)) });
+  if (entries.length) writes.push({ run: () => db.from("entries").upsert(entries.map(entryToRow)) });
   if (slice.events.length)
-    writes.push(db.from("parish_events").upsert(slice.events.map(eventToRow)));
+    writes.push({ run: () => db.from("parish_events").upsert(slice.events.map(eventToRow)) });
   if (slice.registrations.length)
-    writes.push(db.from("registrations").upsert(slice.registrations.map(registrationToRow)));
+    writes.push({ run: () => db.from("registrations").upsert(slice.registrations.map(registrationToRow)) });
   if (slice.joinRequests.length)
-    writes.push(db.from("join_requests").upsert(slice.joinRequests.map(joinToRow)));
-  const results = await Promise.all(writes);
-  const error = results.find((result) => result.error)?.error;
-  if (error) throw new Error(error.message);
+    writes.push({ run: () => db.from("join_requests").upsert(slice.joinRequests.map(joinToRow)) });
+  for (const write of writes) {
+    const result = await write.run();
+    if (result.error) throw new Error(result.error.message);
+  }
+}
+
+export async function claimInvite(token: string, name: string, email: string): Promise<string | null> {
+  const db = supabase();
+  if (!db) return null;
+  const { data, error } = await db.rpc("claim_invite", {
+    invite_token: token,
+    person_name: name,
+    person_email: email,
+  });
+  if (error) return null;
+  return typeof data === "string" ? data : null;
+}
+
+export async function claimOpenSeat(): Promise<string | null> {
+  const db = supabase();
+  if (!db) return null;
+  const { data, error } = await db.rpc("claim_open_seat");
+  if (error) return null;
+  return typeof data === "string" ? data : null;
+}
+
+export async function lookupInvite(token: string): Promise<{
+  id: string;
+  name: string;
+  email: string;
+  unitId: string;
+  inviteAccepted: boolean;
+} | null> {
+  const db = supabase();
+  if (!db) return null;
+  const { data, error } = await db.rpc("lookup_invite", { invite_token: token });
+  if (error || !data || typeof data !== "object") return null;
+  const row = data as { id?: string; name?: string; email?: string; unit_id?: string; invite_accepted?: boolean };
+  if (!row.id) return null;
+  return {
+    id: row.id,
+    name: row.name ?? "",
+    email: row.email ?? "",
+    unitId: row.unit_id ?? "",
+    inviteAccepted: Boolean(row.invite_accepted),
+  };
 }
 
 export async function insertJoinRequest(request: JoinRequest): Promise<string | null> {

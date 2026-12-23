@@ -24,11 +24,11 @@ describe("remote rows", () => {
     assert.deepEqual(fundFromRow(fundToRow(fund)), fund);
   });
 
-  it("stamps the signed-in account onto the matching email", () => {
+  it("does not attach an account to a person by email alone", () => {
     const people = stampSession(
       [{ id: "p1", name: "Ada", email: "Ada@Parish.ca", role: "member", bands: [], unitId: "stb" }],
       { userId: "11111111-1111-4111-8111-111111111111", email: "ada@parish.ca" },
     );
-    assert.equal(people[0]?.authUserId, "11111111-1111-4111-8111-111111111111");
+    assert.equal(people[0]?.authUserId, undefined);
   });
 });

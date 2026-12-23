@@ -69,7 +69,7 @@ export function deductibleOn(entries: Entry[], programId: string): number {
 }
 
 export function programName(programs: Program[], id: string | null): string {
-  if (!id) return "General purse";
+  if (!id) return "General church money";
   return programs.find((program) => program.id === id)?.name ?? "Fund";
 }
 

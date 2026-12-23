@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { fundUrl, joinUrl } from "@/lib/ledger/links";
 import { todayISO } from "@/lib/ledger/money";
 import { localDirectory } from "@/lib/ledger/directory";
-import { searchChurches, signUpWithPassword } from "@/lib/ledger/remote-api";
+import { remoteSession, searchChurches, signUpWithPassword } from "@/lib/ledger/remote-api";
 import { supabaseConfigured } from "@/lib/supabase/client";
+import { churchStepHint, INTENDED_USES } from "@/lib/ledger/roles";
 import { CURRENCIES, LEVELS, emailOk, normalizeEmail, profileBlockReason } from "@/lib/ledger/setup";
 import { useLedger } from "@/lib/ledger/store";
 import type { Role, UnitKind } from "@/lib/ledger/types";
@@ -20,6 +21,7 @@ function Shell({ children }: { children: ReactNode }) {
 export function WelcomeScreen() {
   const step = useLedger((s) => s.onboarding);
   if (step === "account") return <AccountStep />;
+  if (step === "role") return <RoleStep />;
   if (step === "church-id") return <ChurchIdStep />;
   if (step === "not-found") return <NotFoundStep />;
   if (step === "pending") return <PendingStep />;
@@ -40,12 +42,12 @@ function Intro() {
   const shared = supabaseConfigured();
   return (
     <Shell>
-      <p className="text-sm text-muted">Church fund bookkeeping</p>
+      <p className="text-sm text-muted">Church money, kept simple</p>
       <h1 className="font-display mt-2 text-5xl leading-none tracking-tight">Tresurely</h1>
       <p className="mt-4 max-w-sm text-sm text-muted">
         {shared
           ? "This demo shares one set of books. Sign in with your email and a password. Tresurely does not send money."
-          : "Tresurely keeps the books for a church family. You record gifts and expenses, and a claim walks through the people who must approve it. Tresurely does not send money."}
+          : "Keep track of gifts and expenses for your church. Someone checks each expense, then the treasurer gives the last yes. Tresurely does not send money."}
       </p>
       <div className="mt-8 flex flex-col gap-3">
         <Button onClick={startSetup}>Get started</Button>
@@ -58,13 +60,18 @@ function Intro() {
           Load demo data
         </Button>
       </div>
-      <p className="mt-6 text-sm text-muted">Demo data is a sample parish. It is not loaded until you ask for it.</p>
+      <p className="mt-6 text-sm text-muted">
+        {shared
+          ? "Load demo data is for the on-device sample. This shared demo uses real sign-in, so sample books stay off until the shared settings are removed."
+          : "Load demo data fills DMW sample books. It is dummy data, and it is not loaded until you ask."}
+      </p>
     </Shell>
   );
 }
 
 function AccountStep() {
   const saveAccount = useLedger((s) => s.saveAccount);
+  const resumeSharedSession = useLedger((s) => s.resumeSharedSession);
   const showSignIn = useLedger((s) => s.openLeaderSignIn);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -82,9 +89,15 @@ function AccountStep() {
     set(event.target.value);
     if (error) setError("");
   };
+  useEffect(() => {
+    if (!shared) return;
+    void remoteSession().then((session) => {
+      if (session) resumeSharedSession(session);
+    });
+  }, [resumeSharedSession, shared]);
   return (
     <Shell>
-      <StepLabel n={1} title="Your name" hint="Next you will enter a church ID, or set up a new church." />
+      <StepLabel n={1} title="Your name" hint="Next we ask how you help at church, then a church ID." />
       <form
         className="mt-6 flex flex-col gap-4"
         noValidate
@@ -151,8 +164,8 @@ function AccountStep() {
         ) : null}
         <p className="text-sm text-muted">
           {shared
-            ? "Email and password, for this shared demo. No codes and no Google sign-in."
-            : "No password, no code, and no Google sign-in. The email is how people know the account. Sign-in on this device is still picking your name."}
+            ? "Email and password for this shared demo. Use a real inbox. Addresses such as example.com are not accepted. If we ask you to confirm the email, open that message, then sign in."
+            : "No password and no Google sign-in. The email is how people know you. On this device, signing in is picking your name."}
         </p>
         {error ? (
           <p role="alert" className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-bad">
@@ -174,16 +187,37 @@ function AccountStep() {
   );
 }
 
+function RoleStep() {
+  const saveIntendedUse = useLedger((s) => s.saveIntendedUse);
+  return (
+    <Shell>
+      <StepLabel n={2} title="How do you help?" hint="This only sets the wording. A church leader still confirms your real role." />
+      <div className="mt-6 flex flex-col gap-3">
+        {INTENDED_USES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => saveIntendedUse(item.id)}
+            className="rounded-3xl bg-surface px-5 py-4 text-left"
+          >
+            <span className="block font-medium">{item.title}</span>
+            <span className="text-sm text-muted">{item.hint}</span>
+          </button>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
 function ChurchIdStep() {
   const submitChurchId = useLedger((s) => s.submitChurchId);
   const startNewOrg = useLedger((s) => s.startNewOrg);
+  const intendedUse = useLedger((s) => s.pendingAccount?.intendedUse);
   const [code, setCode] = useState("");
   return (
     <Shell>
       <h1 className="font-display text-4xl leading-none tracking-tight">Enter your church ID</h1>
-      <p className="mt-3 text-sm text-muted">
-        A leader shares a code such as STA-4821. You do not invent one. An ID on its own does not open the books.
-      </p>
+      <p className="mt-3 text-sm text-muted">{churchStepHint(intendedUse)}</p>
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
@@ -351,7 +385,7 @@ function OrgStep({ initialName = "", initialCity = "" }: { initialName?: string;
   const ready = name.trim().length > 1 && city.trim().length > 1;
   return (
     <Shell>
-      <StepLabel n={2} title="Your organization" hint="The level you sit at. Churches are created under it." />
+      <StepLabel n={3} title="Your church" hint="Start with this church or the wider group it belongs to." />
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
@@ -526,7 +560,7 @@ function FundStep() {
   if (opened) {
     return (
       <Shell>
-        <StepLabel n={4} title="Expense link" hint="Anyone with this link can submit a claim to this fund only." />
+        <StepLabel n={5} title="Expense link" hint="Anyone with this link can send an expense to this fund only." />
         <p className="mt-6 break-all rounded-3xl bg-surface px-4 py-4 text-sm">{link}</p>
         <div className="mt-4 flex flex-col gap-3">
           <Button type="button" variant="ghost" onClick={() => void navigator.clipboard?.writeText(link)}>
@@ -542,7 +576,7 @@ function FundStep() {
 
   return (
     <Shell>
-      <StepLabel n={4} title="First fund" hint="Optional. A church fund is approved by its church leader. Otherwise you are the approver, and you still sign last." />
+      <StepLabel n={5} title="First fund" hint="Optional. A general reimbursements fund is already open, so people can submit everyday expenses without creating an event." />
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
@@ -594,7 +628,7 @@ function BalanceStep() {
   if (programs.length === 0) {
     return (
       <Shell>
-        <StepLabel n={5} title="Opening balance" hint="Optional. Create a fund first if you want to record what is already in it." />
+        <StepLabel n={6} title="Opening balance" hint="Optional. Create a fund first if you want to record what is already in it." />
         <Button className="mt-6" variant="ghost" onClick={skip}>
           Skip for now
         </Button>
@@ -604,7 +638,7 @@ function BalanceStep() {
 
   return (
     <Shell>
-      <StepLabel n={5} title="Opening balance" hint="Optional. What is already in the fund, as of a date. This is not a gift." />
+      <StepLabel n={6} title="Opening balance" hint="Optional. What is already in the fund, as of a date. This is not a gift." />
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
@@ -664,7 +698,7 @@ function InviteStep() {
 
   return (
     <Shell>
-      <StepLabel n={6} title="Invite people" hint="Pick a church, then add people. The link carries that church ID plus a token." />
+      <StepLabel n={7} title="Invite people" hint="Pick a church, then add people. The link carries that church ID." />
       <form
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
@@ -758,7 +792,7 @@ function InviteStep() {
 function StepLabel({ n, title, hint }: { n: number; title: string; hint: string }) {
   return (
     <div>
-      <p className="text-sm text-muted">Step {n} of 6</p>
+      <p className="text-sm text-muted">Step {n} of 7</p>
       <h1 className="font-display mt-2 text-4xl leading-none tracking-tight">{title}</h1>
       <p className="mt-3 text-sm text-muted">{hint}</p>
     </div>

@@ -1,5 +1,5 @@
 import { supabaseConfigured } from "@/lib/supabase/client";
-import { pullLedger, pushLedger, remoteSession, type RemoteSession } from "./remote-api";
+import { claimOpenSeat, pullLedger, pushLedger, remoteSession, type RemoteSession } from "./remote-api";
 import { stampSession, type LedgerSlice } from "./remote-map";
 import { profileStepPinned } from "./setup";
 import { useLedger } from "./store";
@@ -56,6 +56,7 @@ export function startRemoteSync(): () => void {
         )
       : undefined;
     const inSetup = [
+      "role",
       "created-id",
       "churches",
       "church",
@@ -120,12 +121,18 @@ export function startRemoteSync(): () => void {
   // A poll that notices the new session can move onboarding before Continue
   // finishes. Leave the account step alone until sign-up returns.
   const pull = async () => {
-    if (useLedger.getState().onboarding === "account") return;
     if (pulling) return;
     pulling = true;
     try {
       session = await remoteSession();
+      const state = useLedger.getState();
+      // Account submit is in flight, or the person came back after confirming email.
+      if (state.onboarding === "account") {
+        if (session) useLedger.getState().resumeSharedSession(session);
+        return;
+      }
       if (!session) return;
+      await claimOpenSeat();
       const slice = await pullLedger();
       if (!slice) return;
       apply(slice);

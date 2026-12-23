@@ -10,7 +10,7 @@ export function SimpleHome() {
 
   const actions: { label: string; onClick: () => void }[] = [];
   if (role === "fund_approver" || role === "treasurer") {
-    actions.push({ label: "Approve claims", onClick: () => go({ name: "approvals" }) });
+    actions.push({ label: "Review expenses", onClick: () => go({ name: "approvals" }) });
   }
   if (role === "admin") {
     actions.push({ label: "People and roles", onClick: () => go({ name: "people" }) });
@@ -34,8 +34,7 @@ export function SimpleHome() {
   if (role === "treasurer") {
     actions.push({ label: "Fund balances", onClick: () => go({ name: "balances" }) });
   }
-  actions.push({ label: "My claims", onClick: () => go({ name: "claims" }) });
-  actions.push({ label: "Upcoming events", onClick: () => go({ name: "events" }) });
+  actions.push({ label: "My expenses", onClick: () => go({ name: "claims" }) });
 
   return (
     <div className="flex min-h-[calc(100dvh-7rem)] flex-col px-4 pt-6">

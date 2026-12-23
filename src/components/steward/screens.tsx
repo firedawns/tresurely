@@ -33,6 +33,7 @@ export function HomeScreen() {
   const people = useLedger((s) => s.people);
   const units = useLedger((s) => s.units);
   const go = useLedger((s) => s.go);
+  const booksKind = useLedger((s) => s.books);
   const mine = visiblePrograms(viewer, programs, units);
   const visible = visibleEntries(viewer, entries, programs, units);
   const home = units.find((unit) => unit.id === viewer.unitId);
@@ -61,6 +62,12 @@ export function HomeScreen() {
         </button>
       </header>
 
+      {booksKind === "demo" ? (
+        <p className="rounded-3xl border border-line px-4 py-3 text-sm text-muted">
+          DMW sample books. This is dummy data for trying expenses and approvals. It is not a real church.
+        </p>
+      ) : null}
+
       <GettingStartedCard />
       <JoinRequestBadge />
 
@@ -69,8 +76,8 @@ export function HomeScreen() {
           <p className="text-sm text-muted">Gifts on the books</p>
           <p className="font-display text-5xl leading-none tracking-tight tabular-nums">{money(gifts)}</p>
           <p className="mt-3 text-sm text-muted">
-            {queue.actionable.length} claims are waiting for you. You see {home?.name} and the churches under it. Approved claims are
-            paid outside the app.
+            {queue.actionable.length} expenses are waiting for you. You see {home?.name} and the churches under it. Approved expenses
+            are paid outside the app.
           </p>
         </section>
       ) : null}
@@ -115,7 +122,7 @@ export function HomeScreen() {
         <section className="rounded-3xl bg-surface p-5">
           <p className="text-sm text-muted">Your bands</p>
           <p className="mt-1 text-lg font-medium">{viewer.bands.join(" · ") || home?.name || "Your church"}</p>
-          <p className="mt-2 text-sm text-muted">You only see funds you have been added to. A claim follows that fund’s approvers, then the treasurer.</p>
+          <p className="mt-2 text-sm text-muted">You can send a general expense, or use a fund you were added to. Someone checks it, then the treasurer.</p>
         </section>
       ) : null}
 
@@ -178,7 +185,7 @@ export function HomeScreen() {
 
       {mineOpen.length > 0 ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-muted">Your open claims</h2>
+          <h2 className="text-sm font-medium text-muted">Your open expenses</h2>
           {mineOpen.map((entry) => (
             <EntryRow key={entry.id} entry={entry} />
           ))}
@@ -194,7 +201,7 @@ export function HomeScreen() {
         </div>
         {mine.length === 0 ? (
           <p className="rounded-3xl border border-line px-4 py-6 text-sm text-muted">
-            No funds yet. Add a fund when you are ready to take an expense. Members only see funds they are invited to.
+            No funds yet. A general reimbursements fund opens with the church, so everyday expenses do not need an event.
           </p>
         ) : (
           mine.slice(0, 4).map((program) => <ProgramCard key={program.id} programId={program.id} showChurch={manyChurches} />)
@@ -503,21 +510,37 @@ export function EntryScreen({ kind, programId, entryId }: { kind: Kind; programI
   const books = seesAllFunds(viewer);
   const income = kind === "income" && books && !entryId;
   const allowed = visiblePrograms(viewer, programs, units).filter((program) => income || !program.closed);
+  const general = allowed.find((program) => program.band === "General" && program.unitId === viewer.unitId) ?? allowed.find((program) => program.band === "General");
   const categories = income ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   const [amount, setAmount] = useState(existing?.amount ?? 0);
   const [category, setCategory] = useState(existing?.category ?? categories[0]);
-  const [chosen, setChosen] = useState<string | null>(existing?.programId ?? programId ?? allowed[0]?.id ?? null);
+  const [chosen, setChosen] = useState<string | null>(
+    existing?.programId ?? programId ?? (income ? allowed[0]?.id ?? null : general?.id ?? allowed[0]?.id ?? null),
+  );
   const [note, setNote] = useState(existing?.note ?? "");
   const [date, setDate] = useState(existing?.date ?? todayISO());
   const [receiptName, setReceiptName] = useState(existing?.receiptName ?? "");
   const [receiptDataUrl, setReceiptDataUrl] = useState(existing?.receiptDataUrl ?? "");
   const [receiptError, setReceiptError] = useState("");
 
-  const title = entryId ? "Update claim" : income ? "Record a gift" : "Submit an expense";
+  const title = entryId ? "Update expense" : income ? "Record a gift" : "Submit an expense";
 
   function save() {
     if (amount <= 0 || !note.trim() || !date) return;
+    if (!income && !chosen && !general) {
+      submitRequest({
+        kind: "expense",
+        amount,
+        programId: null,
+        category,
+        note: note.trim(),
+        date,
+        receiptName,
+        receiptDataUrl,
+      });
+      return;
+    }
     if (!income && !chosen) return;
     if (income) {
       const draft: Draft = { kind: "income", amount, programId: chosen, category, note: note.trim(), date };
@@ -542,7 +565,11 @@ export function EntryScreen({ kind, programId, entryId }: { kind: Kind; programI
     <div>
       <BackHeader
         title={title}
-        hint={income ? "Recorded in the parish books. Not an official CRA receipt." : "It follows this fund’s approvers, then the treasurer."}
+        hint={
+          income
+            ? "Saved in the church books. This is not an official tax receipt."
+            : "Pick a fund and a category. You do not need to create an event first."
+        }
       />
       <div className="flex flex-col gap-4 px-4 pt-2 pb-6">
         <div className="rounded-3xl bg-surface px-4 py-6 text-center">
@@ -556,7 +583,7 @@ export function EntryScreen({ kind, programId, entryId }: { kind: Kind; programI
             </Chip>
           ))}
         </div>
-        <Field label={income ? "Fund, if this gift is tagged" : "Fund"}>
+        <Field label={income ? "Fund, if this gift belongs to one" : "Fund"}>
           <div className="flex flex-col gap-2">
             {income ? (
               <button
@@ -564,10 +591,21 @@ export function EntryScreen({ kind, programId, entryId }: { kind: Kind; programI
                 onClick={() => setChosen(null)}
                 className={`h-12 rounded-xl px-4 text-left text-sm ${chosen === null ? "bg-accent text-accent-fg" : "border border-line bg-surface-2"}`}
               >
-                General purse
+                General church money
               </button>
-            ) : null}
-            {allowed.map((program) => (
+            ) : (
+              <button
+                type="button"
+                onClick={() => setChosen(general?.id ?? null)}
+                className={`h-12 rounded-xl px-4 text-left text-sm ${chosen === (general?.id ?? null) || (!chosen && !general) ? "bg-accent text-accent-fg" : "border border-line bg-surface-2"}`}
+              >
+                General expense
+                <span className={chosen === (general?.id ?? null) ? "text-accent-fg/70" : "text-muted"}> · no event needed</span>
+              </button>
+            )}
+            {allowed
+              .filter((program) => income || program.id !== general?.id)
+              .map((program) => (
               <button
                 key={program.id}
                 type="button"
@@ -612,8 +650,8 @@ export function EntryScreen({ kind, programId, entryId }: { kind: Kind; programI
             ) : null}
           </Field>
         )}
-        <Button onClick={save} disabled={amount <= 0 || !note.trim() || !date || (!income && !chosen)}>
-          {entryId ? "Send update" : income ? "Save gift" : "Submit for approval"}
+        <Button onClick={save} disabled={amount <= 0 || !note.trim() || !date || (!income && !chosen && !general && allowed.length > 0)}>
+          {entryId ? "Send update" : income ? "Save gift" : "Send for approval"}
         </Button>
       </div>
     </div>
@@ -1140,14 +1178,14 @@ export function JoinRequestsScreen() {
 function GettingStartedCard() {
   const dismissed = useLedger((s) => s.checklistDismissed);
   const dismiss = useLedger((s) => s.dismissChecklist);
-  const books = useLedger((s) => s.books);
+  const booksKind = useLedger((s) => s.books);
   const units = useLedger((s) => s.units);
   const people = useLedger((s) => s.people);
   const programs = useLedger((s) => s.programs);
   const entries = useLedger((s) => s.entries);
   const go = useLedger((s) => s.go);
   const viewer = useViewer();
-  if (books !== "own" || dismissed) return null;
+  if (booksKind !== "own" || dismissed) return null;
   if (viewer.role !== "treasurer" && viewer.role !== "admin" && viewer.role !== "church_leader") return null;
   const items = gettingStarted({ units, people, programs, entries });
   const finished = items.filter((item) => item.done).length;

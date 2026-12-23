@@ -55,6 +55,7 @@ describe("first run", () => {
 
   it("keeps sign-up on the account and church steps while a session appears", () => {
     assert.equal(profileStepPinned("account"), true);
+    assert.equal(profileStepPinned("role"), true);
     assert.equal(profileStepPinned("church-id"), true);
     assert.equal(profileStepPinned("welcome"), false);
     assert.equal(profileStepPinned("done"), false);
