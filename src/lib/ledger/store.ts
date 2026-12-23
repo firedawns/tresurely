@@ -751,6 +751,7 @@ export const useLedger = create<Ledger>()(
               bands: [],
               unitId: churchId,
               invitedById: viewer.id,
+              inviteToken: `${uid()}${uid()}`,
               inviteAccepted: false,
             },
           ];
@@ -898,9 +899,7 @@ export const useLedger = create<Ledger>()(
       },
       resumeSharedSession: (session) => {
         const state = get();
-        const mine = state.people.find(
-          (person) => person.authUserId === session.userId || person.email?.toLowerCase() === session.email.toLowerCase(),
-        );
+        const mine = state.people.find((person) => person.authUserId === session.userId);
         if (mine) {
           set({
             viewerId: mine.id,
@@ -1075,6 +1074,7 @@ export const useLedger = create<Ledger>()(
               bands: [],
               unitId,
               invitedById: viewer.id,
+              inviteToken: `${uid()}${uid()}`,
               inviteAccepted: false,
             },
           ];
@@ -1122,6 +1122,8 @@ export const useLedger = create<Ledger>()(
           bands: [],
           unitId: decided.unitId,
           inviteAccepted: true,
+          invitedById: viewer.id,
+          authUserId: decided.requesterAuthId,
         };
         let programs = state.programs;
         if (decided.fundId && decided.role === "member") {
@@ -1262,6 +1264,7 @@ export const useLedger = create<Ledger>()(
           bands: [],
           unitId,
           invitedById: viewer.id,
+          inviteToken: `${uid()}${uid()}`,
           inviteAccepted: false,
         };
         let programs = state.programs;
@@ -1290,7 +1293,7 @@ export const useLedger = create<Ledger>()(
           programs,
           notice: `${person.name} can open their invite link on this device.`,
         });
-        return person.id;
+        return person.inviteToken ?? person.id;
       },
       acceptInvite: (personId) => {
         const person = get().people.find((item) => item.id === personId);

@@ -1,5 +1,5 @@
 import { supabaseConfigured } from "@/lib/supabase/client";
-import { pullLedger, pushLedger, remoteSession, type RemoteSession } from "./remote-api";
+import { claimOpenSeat, pullLedger, pushLedger, remoteSession, type RemoteSession } from "./remote-api";
 import { stampSession, type LedgerSlice } from "./remote-map";
 import { profileStepPinned } from "./setup";
 import { useLedger } from "./store";
@@ -132,6 +132,7 @@ export function startRemoteSync(): () => void {
         return;
       }
       if (!session) return;
+      await claimOpenSeat();
       const slice = await pullLedger();
       if (!slice) return;
       apply(slice);

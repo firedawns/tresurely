@@ -357,10 +357,10 @@ create policy people_insert on public.people for insert to authenticated
     )
   );
 
+-- Linking an invited row is not allowed by email alone. See 0003_invite_claim.sql.
 create policy people_update on public.people for update to authenticated
   using (
     id = public.current_person_id()
-    or (lower(email) = public.jwt_email() and auth_user_id is null)
     or (public.is_leader() and public.unit_visible(unit_id))
   )
   with check (

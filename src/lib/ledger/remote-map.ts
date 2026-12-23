@@ -48,6 +48,7 @@ export function personToRow(person: Person): Row {
     unit_id: person.unitId,
     invited_by_id: person.invitedById ?? null,
     invite_accepted: person.inviteAccepted ?? null,
+    invite_token: person.inviteToken ?? null,
   };
 }
 
@@ -214,6 +215,7 @@ export function joinToRow(request: JoinRequest): Row {
     role: request.role,
     fund_id: request.fundId,
     person_id: request.personId,
+    requester_auth_id: request.requesterAuthId ?? null,
     created_at: request.createdAt,
     decided_at: request.decidedAt ?? null,
   };
@@ -230,18 +232,17 @@ export function joinFromRow(row: Row): JoinRequest {
     role: (row.role as JoinRequest["role"]) ?? null,
     fundId: (row.fund_id as string | null) ?? null,
     personId: (row.person_id as string | null) ?? null,
+    requesterAuthId: (row.requester_auth_id as string | null) ?? undefined,
     createdAt: String(row.created_at),
     decidedAt: (row.decided_at as string | null) ?? undefined,
   };
 }
 
-/** Attach the signed-in account to the person row that uses the same email. */
+/** Keep a person linked only when the shared books already attached this account. */
 export function stampSession(people: Person[], session: { userId: string; email: string } | null): Person[] {
   if (!session) return people;
-  const email = session.email.toLowerCase();
   return people.map((person) => {
     if (person.authUserId === session.userId) return person;
-    if (person.email?.toLowerCase() === email && !person.authUserId) return { ...person, authUserId: session.userId };
     return person;
   });
 }

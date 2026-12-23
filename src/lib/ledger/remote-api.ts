@@ -235,6 +235,48 @@ export async function pushLedger(slice: LedgerSlice, session: RemoteSession | nu
   }
 }
 
+export async function claimInvite(token: string, name: string, email: string): Promise<string | null> {
+  const db = supabase();
+  if (!db) return null;
+  const { data, error } = await db.rpc("claim_invite", {
+    invite_token: token,
+    person_name: name,
+    person_email: email,
+  });
+  if (error) return null;
+  return typeof data === "string" ? data : null;
+}
+
+export async function claimOpenSeat(): Promise<string | null> {
+  const db = supabase();
+  if (!db) return null;
+  const { data, error } = await db.rpc("claim_open_seat");
+  if (error) return null;
+  return typeof data === "string" ? data : null;
+}
+
+export async function lookupInvite(token: string): Promise<{
+  id: string;
+  name: string;
+  email: string;
+  unitId: string;
+  inviteAccepted: boolean;
+} | null> {
+  const db = supabase();
+  if (!db) return null;
+  const { data, error } = await db.rpc("lookup_invite", { invite_token: token });
+  if (error || !data || typeof data !== "object") return null;
+  const row = data as { id?: string; name?: string; email?: string; unit_id?: string; invite_accepted?: boolean };
+  if (!row.id) return null;
+  return {
+    id: row.id,
+    name: row.name ?? "",
+    email: row.email ?? "",
+    unitId: row.unit_id ?? "",
+    inviteAccepted: Boolean(row.invite_accepted),
+  };
+}
+
 export async function insertJoinRequest(request: JoinRequest): Promise<string | null> {
   const db = supabase();
   if (!db) return "Supabase is not configured.";
