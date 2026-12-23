@@ -8,7 +8,7 @@ import { localDirectory } from "./directory";
 import { insertJoinRequest, lookupChurch, signOutRemote } from "./remote-api";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { approvalChain, canDecide, fundConfigValid } from "./chain";
-import { uid } from "./money";
+import { inviteSecret, uid } from "./money";
 import { roleLabel } from "./select";
 import {
   canAddChurch,
@@ -751,7 +751,7 @@ export const useLedger = create<Ledger>()(
               bands: [],
               unitId: churchId,
               invitedById: viewer.id,
-              inviteToken: `${uid()}${uid()}`,
+              inviteToken: inviteSecret(),
               inviteAccepted: false,
             },
           ];
@@ -1074,7 +1074,7 @@ export const useLedger = create<Ledger>()(
               bands: [],
               unitId,
               invitedById: viewer.id,
-              inviteToken: `${uid()}${uid()}`,
+              inviteToken: inviteSecret(),
               inviteAccepted: false,
             },
           ];
@@ -1264,7 +1264,7 @@ export const useLedger = create<Ledger>()(
           bands: [],
           unitId,
           invitedById: viewer.id,
-          inviteToken: `${uid()}${uid()}`,
+          inviteToken: inviteSecret(),
           inviteAccepted: false,
         };
         let programs = state.programs;

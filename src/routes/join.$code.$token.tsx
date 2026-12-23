@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { resolveInvite } from "@/lib/ledger/directory";
-import { claimInvite, lookupInvite } from "@/lib/ledger/remote-api";
+import { claimInvite, lookupInvite, remoteSession } from "@/lib/ledger/remote-api";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { inviteContext } from "@/lib/ledger/join";
 import { emailOk } from "@/lib/ledger/setup";
@@ -29,6 +29,7 @@ function JoinRoute() {
     ? people.find((item) => item.id === token || item.inviteToken === token)
     : undefined;
   const [remoteInvite, setRemoteInvite] = useState<{ id: string; name: string; email: string } | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
 
   useEffect(() => {
     const persist = useLedger.persist;
@@ -57,11 +58,17 @@ function JoinRoute() {
 
   useEffect(() => {
     if (!ready || person || !supabaseConfigured()) return;
-    void lookupInvite(token).then((found) => {
-      if (!found) return;
-      setRemoteInvite(found);
-      setName(found.name);
-      setEmail(found.email);
+    void remoteSession().then((session) => {
+      if (!session) {
+        setNeedsSignIn(true);
+        return;
+      }
+      return lookupInvite(token).then((found) => {
+        if (!found) return;
+        setRemoteInvite(found);
+        setName(found.name);
+        setEmail(found.email);
+      });
     });
   }, [person, ready, token]);
 
@@ -73,7 +80,13 @@ function JoinRoute() {
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-10 pb-10 md:border-x md:border-line">
         <p className="text-sm text-muted">Tresurely</p>
         {!ready ? <p className="mt-6 text-sm text-muted">Opening the books…</p> : null}
-        {ready && !person && !remoteInvite ? (
+        {ready && needsSignIn && !person ? (
+          <>
+            <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">Sign in to join</h1>
+            <p className="mt-4 text-sm text-muted">Open Tresurely, sign in with the invited email, then open this invite link again.</p>
+          </>
+        ) : null}
+        {ready && !person && !remoteInvite && !needsSignIn ? (
           <>
             <h1 className="font-display mt-3 text-4xl leading-none tracking-tight">Invite not on this device</h1>
             <p className="mt-4 text-sm text-muted">

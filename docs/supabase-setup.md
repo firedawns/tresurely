@@ -13,7 +13,7 @@ People on the demo sign in with email and a password. There is no Google sign-in
 ## 2. Run the database script
 
 1. In the project, open **SQL Editor**.
-2. Paste the contents of `supabase/migrations/0001_ledger.sql` and run it. If that file was already applied, also run `supabase/migrations/0002_general_fund.sql` and `supabase/migrations/0003_invite_claim.sql`.
+2. Paste the contents of `supabase/migrations/0001_ledger.sql` and run it. If that file was already applied, also run `supabase/migrations/0002_general_fund.sql`, `supabase/migrations/0003_invite_claim.sql`, and `supabase/migrations/0004_people_guard.sql`.
 3. Optional: paste `supabase/seed.sql` and run that too. It adds Harbour Parish (`HAR-1001`) and St. Mark (`STM-1002`). Sign up later as `demo.treasurer@tresurely.test` to become that treasurer. Change the email in the seed first if you want a different address.
 
 ## 3. Turn off email confirmation
